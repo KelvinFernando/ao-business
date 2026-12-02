@@ -1326,6 +1326,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 .overview-row.has-note { flex-wrap: wrap; }
 .overview-row-note { flex: 1 0 100%; margin-top: -4px; padding-left: 40px; }
 @media (max-width: 960px) { .overview-row.has-note .overview-row-note { display: none; } }
+.overview-row-meta { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Running total: "{n} of 5 complete" on the Application overview link, and the spine dot. */
 .overview-count { margin-left: auto; color: var(--color-grey600); font-size: 14px; line-height: 20px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .overview-home.current .overview-count { color: var(--color-blue800); }
