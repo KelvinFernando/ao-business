@@ -1,7 +1,7 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check, ChevronDown, CircleCheck, Download, ExternalLink, FileText, Lock, Pencil } from 'lucide-react'
 import { Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton } from '../components/ui'
-import { boolArray, chosenPackage, maskedPhone, ownershipTotal, text, useApp, type PackageId } from '../state/AppState'
+import { array, boolArray, chosenPackage, maskedPhone, ownershipTotal, text, useApp, type PackageId } from '../state/AppState'
 import { registrationLabel, registrationsOf } from '../flow/registrations'
 import { PACKAGE_PRICES, REVIEW_TIME, SIGNING_BUTTON_LABELS } from '../config/placeholders'
 
@@ -14,17 +14,47 @@ export function DefinitionGrid({ items }: { items: [string, ReactNode, boolean?]
   return <dl className="definition-grid">{items.map(([label,value,full]) => <div className={`definition ${full ? 'full' : ''}`} key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 }
 
-export function PackageSelector({ recommendation = false, suggested = 'digital' }: { recommendation?: boolean; suggested?: PackageId }) {
-  const { state, setPackage, setStartingPackage } = useApp()
-  const packages = [
-    {id:'digital' as const,name:'Digital Package',fee:PACKAGE_PRICES.digital,sub:'$0/month with the eligible business credit card¹ · Ideal for your online transactions',desc:'For businesses that bank online.'},
-    {id:'hybrid' as const,name:'Hybrid Package',fee:PACKAGE_PRICES.hybrid,sub:'10 digital² or assisted⁶ transactions per month · unlimited cheque deposits · 2 Interac e-Transfer® transactions⁵',desc:'For businesses with fewer transactions.'},
-    {id:'premium' as const,name:'Premium Package',fee:PACKAGE_PRICES.premium,sub:'$0 with a balance of $80,000 or more* · unlimited digital, 100 assisted transactions · unlimited Interac e-Transfer®',desc:'For businesses with more transactions.'},
-  ]
-  return <Card className="package-list" aria-label="Transaction package">{packages.map((pkg) => {
-    const selected = recommendation ? chosenPackage(state) === pkg.id : state.startingPackage === pkg.id
-    return <Fragment key={pkg.id}><label className={`package-row ${selected ? 'selected' : ''}`}><input id={`package-${pkg.id}`} type="radio" name="package" checked={selected} onChange={() => recommendation ? setPackage(pkg.id) : setStartingPackage(pkg.id)}/><span className="radio-dot"/><div className="package-details"><div className="row-between"><div className="row wrap"><span className="package-title">{pkg.name}</span>{recommendation && pkg.id===suggested && <Badge tone="primary">Suggested for you</Badge>}{recommendation && pkg.id===state.startingPackage && <Badge tone="tint">You started with this</Badge>}</div><span className="package-price">{pkg.fee}/month</span></div><p className="small muted">{recommendation ? `${pkg.fee}/month · ${pkg.sub}` : pkg.sub}</p>{!recommendation && selected && pkg.id==='digital' && <ul className="check-list small package-features"><li><Check size={16}/>Unlimited digital transactions²</li><li><Check size={16}/>Unlimited cheque deposits by ABM, mobile³ and scanner⁴</li><li><Check size={16}/>12 outgoing Interac e-Transfer® transactions⁵</li><li><Check size={16}/>Unlimited batch deposits with Clover, processed next business day⁸</li></ul>}{recommendation && selected && <><p className="small text-success"><Check size={16}/> Matches your answers</p><div className="package-expanded"><div><strong>Why it may fit</strong><ul className="check-list small" style={{marginTop:12}}><li><Check size={16}/>Business credit card for the equipment purchase you’re planning.</li><li><Check size={16}/>Lower-cost international payments. You said you pay suppliers abroad.</li></ul></div><div><strong>What’s included</strong><ul className="check-list small" style={{marginTop:12}}><li><Check size={16}/>Unlimited digital transactions²</li><li><Check size={16}/>Unlimited cheque deposits by ABM, mobile³ and scanner⁴</li><li><Check size={16}/>12 outgoing Interac e-Transfers⁵ per month</li><li><Check size={16}/>Clover batch deposits⁸</li></ul><LinkButton onClick={() => window.open('about:blank','_blank','noopener')}>Full details and fees</LinkButton></div></div></>}</div></label>{recommendation && pkg.id==='digital' && <div className="panel row-between" style={{borderRadius:0}}><strong>Other packages you can choose</strong><Button variant="secondary" small onClick={() => window.dispatchEvent(new CustomEvent('dco-compare-packages'))}>Compare all packages</Button></div>}</Fragment>
-  })}</Card>
+/* 08-2 Your package. The suggested package is the featured card; the other two are compact radio rows.
+   All three share one radio group, so choosing never reorders the page. No footnote markers: no footnote text exists. */
+const recommendedPackages = {
+  digital: { name: 'Digital Package', fee: PACKAGE_PRICES.digital, line: 'For businesses that bank mostly online.', offer: '$0 with the eligible business credit card', features: ['Unlimited digital transactions', 'Unlimited cheque deposits by ABM, mobile and scanner', '12 outgoing Interac e-Transfer® transactions a month', 'Clover batch deposits'] },
+  hybrid: { name: 'Hybrid Package', fee: PACKAGE_PRICES.hybrid, line: '10 digital or assisted transactions a month. For some in-branch banking.', offer: '', features: ['10 digital or assisted transactions a month', 'Unlimited cheque deposits', '2 Interac e-Transfer® transactions a month'] },
+  premium: { name: 'Premium Package', fee: PACKAGE_PRICES.premium, line: 'Payroll, wires and foreign exchange. $0 with a balance of $80,000 or more.', offer: '', features: [] },
+} as const
+
+export function PackageRecommendation({ suggested = 'digital' }: { suggested?: PackageId }) {
+  const { state, setPackage } = useApp()
+  const chosen = chosenPackage(state)
+  const featured = recommendedPackages[suggested]
+  const others = (['digital', 'hybrid', 'premium'] as const).filter((id) => id !== suggested)
+  const reasons = [
+    array(state.data.international).includes('Pay suppliers abroad') ? 'You pay suppliers abroad, and it has lower-cost international payments.' : '',
+    array(state.data.projects).includes('Equipment') ? 'You’re planning an equipment purchase, and it pairs with a business credit card.' : '',
+  ].filter(Boolean)
+  const fitsAnswers = suggested === state.startingPackage
+  const showReasons = fitsAnswers && reasons.length > 0
+  return <>
+    <Card className={`package-feature ${chosen === suggested ? 'selected' : ''}`}>
+      <label className="package-feature-head">
+        <input id={`package-${suggested}`} type="radio" name="package" checked={chosen === suggested} onChange={() => setPackage(suggested)}/>
+        <span className="radio-dot"/>
+        <span className="package-feature-name"><span className="package-title">{featured.name}</span><span className="small muted">{featured.line}</span></span>
+        <Badge tone={fitsAnswers ? 'success' : 'primary'} className="package-feature-badge">{fitsAnswers ? <><Check size={14} aria-hidden="true"/>Fits your answers</> : 'Suggested for you'}</Badge>
+      </label>
+      <div className="package-feature-price"><span className="package-feature-fee">{featured.fee}/month</span>{featured.offer && <span className="small muted">{featured.offer}</span>}</div>
+      <div className={`package-feature-columns ${showReasons ? '' : 'single'}`}>
+        {showReasons && <div><h3 className="package-feature-label">Why it fits you</h3><ul className="package-plain-list small">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>}
+        <div><h3 className="package-feature-label">What you get</h3><ul className="package-plain-list small">{featured.features.map((item) => <li key={item}>{item}</li>)}</ul><LinkButton onClick={() => window.open('about:blank','_blank','noopener')}>Full details and fees</LinkButton></div>
+      </div>
+    </Card>
+    <Card className="package-others" aria-labelledby="package-others-title">
+      <div className="package-others-head"><h2 id="package-others-title">Or choose another package</h2><LinkButton onClick={() => window.dispatchEvent(new CustomEvent('dco-compare-packages'))}>Compare all three side by side</LinkButton></div>
+      <div className="package-others-list">{others.map((id) => {
+        const pkg = recommendedPackages[id]
+        return <label key={id} className={`package-option ${chosen === id ? 'selected' : ''}`}><input id={`package-${id}`} type="radio" name="package" checked={chosen === id} onChange={() => setPackage(id)}/><span className="radio-dot"/><span className="package-option-copy"><strong>{pkg.name}</strong><span className="small muted">{pkg.line}</span></span><span className="package-option-fee">{pkg.fee}/month</span></label>
+      })}</div>
+    </Card>
+  </>
 }
 
 export function ConsentForm({ signer = false }: { signer?: boolean }) {

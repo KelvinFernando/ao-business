@@ -3,8 +3,9 @@ import { useLocation } from 'react-router-dom'
 import { ArrowRight, Bell, Check, Clock3, Mail } from 'lucide-react'
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField } from '../components/ui'
 import { array, bool, chosenPackage, ownershipTotal, reviewLocked, sectionStatus, text, useApp } from '../state/AppState'
-import { AgreementForm, DefinitionGrid, PackageSelector, PageHeader, ReviewCards } from './shared'
-import { ADVISOR_CALLBACK, PACKAGE_PRICES, PHONE, REVIEW_TIME } from '../config/placeholders'
+import { AgreementForm, DefinitionGrid, PackageRecommendation, PageHeader, ReviewCards } from './shared'
+import { applicationSectionOrder, sectionConfigs } from '../flow/sections'
+import { ADVISOR_CALLBACK, PACKAGE_PRICES, PHONE, REVIEW_TIME, SHORT_INCLUDED_LIST } from '../config/placeholders'
 
 const packageInfo={digital:['Digital Package',PACKAGE_PRICES.digital],hybrid:['Hybrid Package',PACKAGE_PRICES.hybrid],premium:['Premium Package',PACKAGE_PRICES.premium]} as const
 
@@ -60,23 +61,27 @@ export function RecommendationScreen({ hybrid = false }: { hybrid?: boolean }) {
   const isHybrid = hybrid || variant === 'suggest-hybrid'
   const suggested = isHybrid ? 'hybrid' : 'digital'
   const [startingName] = packageInfo[state.startingPackage]
+  const [chosenName] = packageInfo[chosenPackage(state)]
   const [manualCompare, setManualCompare] = useState(false)
   useEffect(() => { const open = () => setManualCompare(true); window.addEventListener('dco-compare-packages', open); return () => window.removeEventListener('dco-compare-packages', open) }, [])
   const compareOpen = manualCompare || variant === 'compare'
   const closeCompare = () => { setManualCompare(false); if (variant === 'compare') go('08-2-recommendation') }
-  const lead = suggested === state.startingPackage ? `You started with the ${startingName}, and your answers say it still fits. Keep it, or pick another below. You can change it until you sign.` : `You started with the ${startingName}. Your answers suggest the Hybrid Package. Keep it, or pick another below. You can change it until you sign.`
+  const stillFits = suggested === state.startingPackage
+  const title = stillFits ? `The ${startingName} still fits` : `The ${packageInfo[suggested][0]} may fit better`
+  const changeAnswers = <LinkButton onClick={() => go('08-1-needs')}>Change answers</LinkButton>
+  const lead = stillFits
+    ? <>It matches your answers. Switch any time before you sign. {changeAnswers}</>
+    : <>You said you make about 15 assisted (in-branch) transactions a month. The {startingName} doesn’t include assisted transactions, so fees may apply. Switch any time before you sign. {changeAnswers}</>
+  const nextSection = applicationSectionOrder[applicationSectionOrder.indexOf('package') + 1]
+  const continueLabel = chosenPackage(state) === state.startingPackage ? `Keep ${chosenName}` : `Choose ${chosenName}`
   return <>
-    <PageHeader eyebrow="Package and services · Part 2 of 2" title="Here’s a package that may fit your business" lead={lead}/>
-    <Card><div className="row-between"><span className="eyebrow">BASED ON YOUR ANSWERS</span><LinkButton onClick={() => go('08-1-needs')}>Change my answers</LinkButton></div><div className="badges">{['6 to 20 employees, paid every 2 weeks', 'Pays suppliers abroad', 'Equipment purchase coming up'].map((item) => <Badge key={item}>{item} <LinkButton aria-label={`Edit ${item}`} onClick={() => go('08-1-needs')}>Edit</LinkButton></Badge>)}</div></Card>
-    {isHybrid && <Alert title="Based on your answers, the Hybrid Package may fit better">You said you make about 15 assisted (in-branch) transactions a month. The Digital Package doesn’t include assisted transactions, so fees may apply. The Hybrid Package includes 10 digital or assisted transactions for {PACKAGE_PRICES.hybrid}/month. <LinkButton onClick={() => document.getElementById('package-hybrid')?.scrollIntoView({ block: 'center' })}>Review Hybrid Package</LinkButton></Alert>}
-    <PackageSelector recommendation suggested={suggested}/>
-    <Card title="Included with every business account" subtitle="Whatever package you choose, you get these at no extra cost."><div className="definition-grid">{['Online banking', 'Mobile banking', 'Bill payments', 'Government remittances', 'Mobile cheque deposit', 'Interac e-Transfer Autodeposit', 'Unlimited incoming Interac e-Transfers'].map((item) => <span key={item}><Check className="text-success" size={16}/> {item}</span>)}</div></Card>
-    <Card><div className="row-between"><div><h2>Need more advanced capabilities?</h2><p className="small muted">Direct deposit and payroll, scanner deposit, electronic funds transfer (EFT), pre-authorized debit (PAD), wire transfers, foreign exchange, and treasury and cash management.</p></div><Button variant="secondary" onClick={() => document.getElementById('package-premium')?.scrollIntoView({ block: 'center' })}>See the Premium Package</Button></div></Card>
-    {bool(state.data.payrollOptIn) && <Card><div className="row-between"><h2>Optional solutions from our partners</h2><Badge tone="outline">Not part of your package</Badge></div><p className="small muted">Because you’d like to learn about payroll solutions. Nothing is set up now, and these have their own terms and fees.</p>{[['partnerPayments', 'Payment solutions by {Partner}', 'Accept debit and credit cards in store and online.'], ['partnerPayroll', 'Payroll services by {Partner}', 'Pay employees and send government remittances on time.']].map(([key, title, body]) => <div className="row-between" key={key}><div><strong>{title}</strong><p className="small muted">{body}</p></div><Checkbox checked={bool(state.data[key])} onChange={(value) => set(key, value)} label="Have an advisor tell me more"/></div>)}</Card>}
-    <div className="panel row-between"><div><strong>Not sure this is the right fit?</strong><p className="small">A business banking specialist can help you choose. We’ll call you within {ADVISOR_CALLBACK}.</p></div><LinkButton onClick={() => { set('requestCall', true); showToast(`A specialist will call you within ${ADVISOR_CALLBACK}`) }}>Request a call</LinkButton></div>
+    <PageHeader eyebrow="Package and services · Part 2 of 2" title={title} lead={lead}/>
+    <PackageRecommendation suggested={suggested}/>
+    <Checkbox checked={bool(state.data.partnerFollowUp)} onChange={(value) => set('partnerFollowUp', value)} label="Have an advisor tell me about payment and payroll solutions from our partners (optional)" helper="Nothing is set up now. Partner solutions have their own terms and fees."/>
+    {!SHORT_INCLUDED_LIST && <Card title="Included with every business account" subtitle="Whatever package you choose, you get these at no extra cost."><div className="definition-grid">{['Online banking', 'Mobile banking', 'Bill payments', 'Government remittances', 'Mobile cheque deposit', 'Interac e-Transfer Autodeposit', 'Unlimited incoming Interac e-Transfers'].map((item) => <span key={item}><Check className="text-success" size={16}/> {item}</span>)}</div></Card>}
+    <p className="small muted package-closing-note">Nothing is charged now. Fees start after approval.{SHORT_INCLUDED_LIST ? ' Every package includes online and mobile banking, bill payments and unlimited incoming Interac e-Transfers.' : ''} <LinkButton onClick={() => { set('requestCall', true); showToast(`A specialist will call you within ${ADVISOR_CALLBACK}`) }}>Request a call</LinkButton></p>
     {bool(state.data.requestCall) && <Alert tone="success">A business banking specialist will call you within {ADVISOR_CALLBACK}.</Alert>}
-    <Alert title="What happens next">Nothing is charged now. Fees start after approval and you can change package later.</Alert>
-    <ActionBar back={variant === 'edit-review' ? '09-1-review' : '08-1-needs'} continueLabel="Finish Package and services" onContinue={() => { setSection('package', { status: 'complete' }); go(variant === 'edit-review' ? '09-1-review' : ownershipTotal(state) === 100 ? '05-1-people-exact' : '05-1-people-under') }}/>
+    <ActionBar back={variant === 'edit-review' ? '09-1-review' : '08-1-needs'} hint={variant === 'edit-review' ? undefined : `Next: ${sectionConfigs[nextSection].label}`} continueLabel={continueLabel} onContinue={() => { setSection('package', { status: 'complete' }); go(variant === 'edit-review' ? '09-1-review' : ownershipTotal(state) === 100 ? '05-1-people-exact' : '05-1-people-under') }}/>
     <PackageCompareModal open={compareOpen} onClose={closeCompare}/>
   </>
 }
