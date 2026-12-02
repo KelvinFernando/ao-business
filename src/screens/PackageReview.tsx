@@ -100,9 +100,14 @@ export function CompareScreen() {
 function ReviewLocked() {
   const { state, go, setSection } = useApp()
   const unfinished = applicationSectionOrder.filter((section) => sectionStatus(state, section).status !== 'complete')
-  const toFix = new Set(state.pendingAttention.map((entry) => entry.section)).size
+  const fixSections = new Set(state.pendingAttention.map((entry) => entry.section))
+  const toFix = fixSections.size
+  // Sections still to finish that are not already counted as needing a fix.
+  const toFinish = unfinished.filter((section) => !fixSections.has(section)).length
   const plural = (count: number) => `${count} ${count === 1 ? 'section' : 'sections'}`
-  const sentence = toFix > 0 ? `Fix ${plural(toFix)} to review and sign.` : `Finish ${unfinished.length} more ${unfinished.length === 1 ? 'section' : 'sections'} to review and sign.`
+  const sentence = toFix > 0
+    ? (toFinish > 0 ? `Fix ${plural(toFix)} and finish ${toFinish} more to review and sign.` : `Fix ${plural(toFix)} to review and sign.`)
+    : `Finish ${toFinish} more ${toFinish === 1 ? 'section' : 'sections'} to review and sign.`
   const open = (section: ApplicationSectionId) => {
     if (sectionStatus(state, section).status === 'not_started') setSection(section, { status: 'in_progress', progress: { done: 0, total: sectionConfigs[section].parts.length } })
     go(routeForSection(state, section))
@@ -111,7 +116,7 @@ function ReviewLocked() {
     <PageHeader eyebrow="Review and sign" title="Review and sign is locked" lead={`Complete all ${applicationSectionOrder.length} sections and fix anything that needs attention before you review and sign.`}/>
     <Alert tone="warning">{sentence}</Alert>
     <Card className="overview-list-card" aria-labelledby="locked-list-title">
-      <div className="overview-list-heading"><h2 id="locked-list-title">Still to do</h2><p className="small muted">Sections open in order</p></div>
+      <div className="overview-list-heading"><h2 id="locked-list-title">Still to do</h2><p className="small muted">Each section opens after the one before it.</p></div>
       <ul className="overview-list">{unfinished.map((section) => {
         const current = sectionStatus(state, section)
         const available = isSectionAvailable(state, section)
@@ -175,7 +180,7 @@ export function SubmittedScreen() {
   const submittedOn = `${formatLongDate(sent)}, ${formatTime(sent)}`
   return <>
     <span className="icon-circle success large"><Check size={32}/></span>
-    <PageHeader title="Your part is done, Marie" lead={`We received the application for ${state.legalName}${state.legalName.endsWith('.') ? '' : '.'} ${otherSigners.length ? 'Our review starts once Luc Gagnon verifies their identity and signs.' : 'Our review starts now.'}`}/>
+    <PageHeader title="Your part is done, Marie" lead={`We received the application for ${state.legalName}${state.legalName.endsWith('.') ? '' : '.'} ${otherSigners.length ? 'Our review starts once Luc Gagnon verifies identity and signs.' : 'Our review starts now.'}`}/>
     <Card className="status-card"><p><Mail size={16}/> We’ve emailed a confirmation to {text(state.data.email)}.</p><p><Bell size={16}/> We’ll email you and update your application status page at each stage.</p><p><Clock3 size={16}/> Review usually takes {REVIEW_TIME} after everyone signs. We’ll only contact you if we need more information.</p></Card>
     <Card className="application-summary"><div className="summary-heading"><span className="muted">Business account application</span><div className="row-between"><h2>{state.legalName}</h2>{otherSigners.length === 0 && <Badge tone="tint">In progress with us</Badge>}</div></div>{otherSigners.length > 0 && <p>Your application is on hold until every authorized signer completes their part.</p>}<hr className="divider"/><DefinitionGrid items={[["Reference", state.reference], ["Submitted on", submittedOn], ["Product", packageInfo[chosenPackage(state)][0]]]}/></Card>
     {otherSigners.length > 0 && <Card title="What Luc needs to do" subtitle="We emailed Luc a secure link that’s unique to Luc."><ol className="number-list">{[

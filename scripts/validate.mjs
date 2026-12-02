@@ -35,7 +35,7 @@ await page.evaluate(() => sessionStorage.clear())
 await page.reload()
 await clickButton('Start my application')
 if (!page.url().includes('02-1-prequal')) failures.push('happy path: start did not reach prequalification')
-// Audit N5 (PREQUAL_START_BLANK): a fresh start shows the 7 gates unanswered, and Continue asks for answers first.
+// Audit N5 (PREQUAL_START_BLANK): a fresh start shows the 9 gates unanswered, and Continue asks for answers first.
 // This used to click Continue straight away on pre-answered gates.
 const prequalGroups = ['supportedStructure', 'registeredInCanada', 'applicantIsOwnerSigner', 'ownersMax4', 'signersAllOwners', 'ownersAllIndividuals', 'all18', 'allInCanada', 'onBehalf']
 if (await page.locator('.question-row input[type=radio]:checked').count() !== 0) failures.push('prequal: fresh start is not blank')
@@ -311,11 +311,25 @@ for (const route of ['04-1-business-details', '04-4-industry', '05-1-people-exac
   if (count !== 1) failures.push(`F3: ${route} shows ${count} "Finish later" controls`)
 }
 // Audit N5: no {token} placeholders on any route.
+// Single-word tokens always fail. Multi-word tokens fail too (Copy-1 G7: "{business hours}" slipped past the
+// single-word check while ADVISOR_HOURS already held the value), except the intentional Legal/Compliance and
+// unsourced placeholders below, which Copy Review lists for Kelvin.
+const intentionalTokens = new Set([
+  '{Branch hours}', '{Video call hours}', '{IDV vendor}', '{Accepted document 1}', '{Accepted document 2}', '{Accepted document 3}',
+  '{document requested}', '{what happens}', '{last 4}', '{Error reference}', '{Answer pending}',
+  // Runtime content from the reviewer or the customer's upload, not a value the prototype holds.
+  '{Reviewer’s explanation of what’s needed and why.}', '{file name}', '{Reason, e.g. part of the document is cut off or the image is blurry}',
+])
+const intentionalToken = (token) => intentionalTokens.has(token) || /Compliance|consent|Bureau names|How to switch between/.test(token)
 for (const route of routes) {
   await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
   await page.waitForTimeout(60)
-  const token = (await page.locator('body').innerText()).match(/\{[a-zA-Z]+\}/)
+  const text = await page.locator('body').innerText()
+  const token = text.match(/\{[a-zA-Z]+\}/)
   if (token) failures.push(`N5: ${route} shows ${token[0]}`)
+  for (const multi of text.match(/\{[^{}\n]*\s[^{}\n]*\}/g) ?? []) {
+    if (!intentionalToken(multi)) failures.push(`N5: ${route} shows multi-word token ${multi}`)
+  }
 }
 console.log(JSON.stringify({ routes: routes.length, failures, errors: [...new Set(errors)] }, null, 2))
 await browser.close()

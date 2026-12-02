@@ -58,7 +58,7 @@ export interface DemoState extends AppModel {
 }
 
 // Pre-qualification answers. MVP assumption: these are NOT retained into the application (see docs/dao-iteration-notes.md).
-// A fresh start shows the 7 gates unanswered (PREQUAL_START_BLANK, audit N5). Demo presets keep these seeded answers.
+// A fresh start shows the 9 gates unanswered (PREQUAL_START_BLANK, audit N5). Demo presets keep these seeded answers.
 const seededPrequal: Record<string, unknown> = {
   supportedStructure: 'Yes', registeredInCanada: 'Yes', applicantIsOwnerSigner: 'Yes', ownersMax4: 'Yes', signersAllOwners: 'Yes',
   ownersAllIndividuals: 'Yes', all18: 'Yes', allInCanada: 'Yes', onBehalf: 'No',

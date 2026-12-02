@@ -3,7 +3,7 @@ import { CalendarDays, ChevronRight, Copy, CreditCard, FileText, Info, ListCheck
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton, OtpInput, YesNo } from '../components/ui'
 import { chosenPackage, personMaskedPhone, text, useApp } from '../state/AppState'
 import { PageHeader } from './shared'
-import { APPLICATION_TIME, CHANGE_MOBILE_INLINE, CODE_EXPIRY_MINUTES, MAX_OWNERS, PACKAGE_PRICES, PHONE_WAIT_MINUTES } from '../config/placeholders'
+import { ADVISOR_HOURS, APPLICATION_TIME, CHANGE_MOBILE_INLINE, CODE_EXPIRY_MINUTES, MAX_OWNERS, PACKAGE_PRICES, PHONE_WAIT_MINUTES } from '../config/placeholders'
 
 const packageLabel = (id: ReturnType<typeof chosenPackage>) => id === 'hybrid' ? 'Hybrid Package' : id === 'premium' ? 'Premium Package' : 'Digital Package'
 
@@ -80,7 +80,7 @@ export function AssistanceScreen() {
   const { showToast } = useApp()
   return <>
     <PageHeader title="Let’s open your account with an advisor" lead="Based on your answers, you can’t open this account online. An advisor can open it with you, by phone, by video or in a branch."/>
-    <div className="stack-sm">{([[<CalendarDays/>, 'Book a meeting with an advisor', 'Pick a time that works for you.', 'Recommended'], [<Phone/>, 'Call us at 1 888 XXX-XXXX', `{Business hours}. Average wait ${PHONE_WAIT_MINUTES} minutes.`, ''], [<MapPin/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <button key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></button>)}</div>
+    <div className="stack-sm">{([[<CalendarDays/>, 'Book a meeting with an advisor', 'Pick a time that works for you.', 'Recommended'], [<Phone/>, 'Call us at 1 888 XXX-XXXX', `Monday to Friday, ${ADVISOR_HOURS} (Eastern time). Average wait ${PHONE_WAIT_MINUTES} minutes.`, ''], [<MapPin/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <button key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></button>)}</div>
     <Card className="bordered assistance-prepare"><strong>To make your meeting faster, have these ready</strong><p>• Your business registration documents</p><p>• Names of the owners and the people who will sign</p><p>• Valid photo ID for each person who will sign</p></Card>
     <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
   </>
@@ -173,6 +173,6 @@ export function PhoneScreen({ wrong = false, signer = false }: { wrong?: boolean
         ? <div className="change-mobile"><Field id="changeMobile" label="Mobile phone number" type="tel" prefix="+1" inputMode="tel" autoComplete="tel-national" value={mobileDraft} onChange={setMobileDraft} helper="It must be able to receive text messages." helperPosition="after" width="w320" error={mobileError}/><div className="row"><Button variant="secondary" onClick={sendToNewMobile}>Send a new code</Button><LinkButton onClick={() => { setEditingMobile(false); setMobileDraft(text(state.data.mobile)); setMobileError(undefined) }}>Cancel</LinkButton></div></div>
         : <><div className="otp-group"><OtpInput value={value} onChange={(v) => set(key, v)} error={error}/><p className="helper">The code expires in {CODE_EXPIRY_MINUTES} minutes.</p></div><div className="row"><Button onClick={confirm}>Verify</Button>{resend}</div><p className="small">Wrong number? <LinkButton onClick={() => CHANGE_MOBILE_INLINE ? setEditingMobile(true) : go('02-5-about-you')}>Change it</LinkButton></p></>}
     </section>
-    {wrong && <div className="support-path"><Phone size={20}/><div><strong>Still not working?</strong><p>An advisor can confirm it’s you and help you continue. Call 1 888 XXX-XXXX, {'{business hours}'}.</p></div></div>}
+    {wrong && <div className="support-path"><Phone size={20}/><div><strong>Still not working?</strong><p>An advisor can confirm it’s you and help you continue. Call 1 888 XXX-XXXX, Monday to Friday, {ADVISOR_HOURS} (Eastern time).</p></div></div>}
   </>
 }

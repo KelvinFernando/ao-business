@@ -171,6 +171,8 @@ button.rail-label:hover { color: var(--color-primary); }
 /* B3: no green text on the green tint; the fill and icon carry the meaning. */
 :is(.alert.success, .panel.success) { color: var(--color-success-on-tint); }
 :is(.alert.success, .panel.success) .text-success { color: var(--color-success-on-tint); }
+/* G5: blue links fail 4.5:1 on the error and success tints; ink keeps the underline and passes (9.73 and 10.26). */
+:is(.alert, .panel):is(.error, .success) .link { color: var(--color-text); }
 .alert.warning { background: var(--color-warning-bg); }
 .alert.error { background: var(--color-error-bg); }
 .alert-content { display: flex; flex-direction: column; gap: 4px; flex: 1; }
@@ -583,6 +585,13 @@ button.rail-label:hover { color: var(--color-primary); }
 .ownership-tick-label { position: absolute; top: calc(100% + 6px); inset-inline-start: var(--tick); translate: -50% 0; font-size: 12px; line-height: 16px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .ownership-total.over { border: 2px solid var(--color-error); border-radius: 8px; padding: 8px 14px; }
 @media (forced-colors: active) { .ownership-tick { background: CanvasText; forced-color-adjust: none; } }
+/* Forced colors: the checked dot, checked box and selected tile are state, not decoration, so they keep a system colour. */
+@media (forced-colors: active) {
+  .radio-row input:checked + .radio-dot::after, .choice-tile:has(input:checked) .radio-dot::after, .package-row input:checked + .radio-dot::after { forced-color-adjust: none; background: Highlight; }
+  .radio-row input:checked + .radio-dot, .choice-tile:has(input:checked) .radio-dot, .package-row input:checked + .radio-dot { border-color: Highlight; }
+  .checkbox-row input:checked + .checkbox-box, .choice-tile:has(input:checked) .checkbox-box { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .choice-tile:has(input:checked) { border-color: Highlight; }
+}
 .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
 #ownership .row-between > strong { font-variant-numeric: tabular-nums; }
 .swatch { width: 12px; height: 12px; display: inline-block; margin-right: 6px; }
@@ -1296,8 +1305,8 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .link { white-space: normal; }
   .package-closing-note .link { white-space: nowrap; }
   .person-head > .link, .row-between > .link, .row > .link, .row.wrap > .link, span > .link { min-width: 44px; justify-content: center; }
-  p .link, .alert-body > .link { min-height: 0; }
-  p .link::after, .alert-body > .link::after { inset: -14px -4px; }
+  p .link, .alert-body > .link, .overview-row-copy h3 > .link { min-height: 0; }
+  p .link::after, .alert-body > .link::after, .overview-row-copy h3 > .link::after { inset: -14px -4px; }
   p a, .signer-privacy a, .step-label a { position: relative; }
   p a::after, .signer-privacy a::after, .step-label a::after { content: ""; position: absolute; inset: -14px -4px; }
   .badges:has(> .badge > .link) { gap: 20px 8px; }
