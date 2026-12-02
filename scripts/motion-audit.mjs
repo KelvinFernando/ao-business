@@ -122,6 +122,10 @@ await page.reload()
 await click('Start my application')
 await wait(200)
 check('L1-shown-prequal', await page.locator('.overview-home:visible').count() === 1 && (await railState()).countText === '0 of 5 complete', `02-1-prequal: ${(await railState()).countText}`)
+// Audit N5 (PREQUAL_START_BLANK): a fresh pre-qualification is blank, so answer the gates before Continue.
+for (const name of ['supportedStructure', 'registeredInCanada', 'applicantIsOwnerSigner', 'ownersMax4', 'signersAllOwners', 'ownersAllIndividuals', 'all18', 'allInCanada', 'onBehalf']) {
+  await page.getByRole('radiogroup', { name, exact: true }).getByText(name === 'onBehalf' ? 'No' : 'Yes', { exact: true }).click()
+}
 await click('Continue')
 await wait(200)
 await click('Continue')
