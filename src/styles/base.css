@@ -1404,7 +1404,8 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 .package-closing-note { max-width: 65ch; }
 @media (max-width: 640px) {
   .package-feature-head { flex-wrap: wrap; }
-  .package-feature-badge { order: 3; margin-left: 40px; }
+  .package-feature-name { flex-basis: calc(100% - 40px); }
+  .package-feature-badge { margin-left: 40px; }
   .package-feature-columns { grid-template-columns: 1fr; padding-left: 0; }
   .package-feature-price { padding-left: 0; }
   .package-feature-columns > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--color-divider); padding-top: 16px; }
@@ -1435,3 +1436,4 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .signer-start-row > .btn { width: 100%; }
   .signer-start-row > .link { align-self: center; min-height: 44px; }
 }
+.status-foot .phone { white-space: nowrap; }
