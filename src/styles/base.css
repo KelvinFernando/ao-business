@@ -635,7 +635,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .application-summary .definition dt { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-text-muted); }
 .application-summary .definition dd { font-size: 14px; line-height: 20px; font-weight: 600; }
 .summary-heading { display: flex; flex-direction: column; gap: 4px; }
-.content-column.screen-09-1-review > .card, .content-column.screen-09-3-review-dependency > .card, .content-column.screen-09-5-submit-failed > .card { padding: 24px 32px; gap: 16px; }
+.content-column.screen-09-1-review > .card, .content-column.screen-09-3-review-dependency > .card { padding: 24px 32px; gap: 16px; }
 .screen-09-3-review-dependency > .alert, .screen-09-5-submit-failed > .alert { padding: 12px 16px; }
 .screen-09-3-review-dependency > .alert .alert-title { line-height: 20px; }
 .screen-09-3-review-dependency > .warning-outline { gap: 8px; padding: 20px 24px; }
@@ -650,9 +650,9 @@ button.rail-label:hover { color: var(--color-primary); }
 .content-column.screen-08-2-recommendation > .card:nth-of-type(3), .content-column.screen-08-2b-suggest-hybrid > .card:nth-of-type(3) { padding: 24px 32px; gap: 12px; }
 .content-column.screen-08-2-recommendation > .card:nth-of-type(3) .definition-grid span, .content-column.screen-08-2b-suggest-hybrid > .card:nth-of-type(3) .definition-grid span { display: flex; align-items: center; gap: 6px; }
 .content-column.screen-08-2-recommendation > .card:nth-of-type(4), .content-column.screen-08-2b-suggest-hybrid > .card:nth-of-type(4) { padding: 32px; gap: 24px; }
-.screen-09-6-agreement .card, .screen-11-7-signer-agreement .card { gap: 16px; }
-.screen-09-6-agreement .checkbox-row, .screen-11-7-signer-agreement .checkbox-row { min-height: 24px; }
-.screen-09-6-agreement .number-list, .screen-11-7-signer-agreement .number-list { gap: 16px; }
+.screen-09-6-agreement .card, .screen-09-5-submit-failed .card, .screen-11-7-signer-agreement .card { gap: 16px; }
+.screen-09-6-agreement .checkbox-row, .screen-09-5-submit-failed .checkbox-row, .screen-11-7-signer-agreement .checkbox-row { min-height: 24px; }
+.screen-09-6-agreement .number-list, .screen-09-5-submit-failed .number-list, .screen-11-7-signer-agreement .number-list { gap: 16px; }
 .screen-09-6-agreement .card > .alert .alert-body, .screen-11-7-signer-agreement .card > .alert .alert-body { font-size: 14px; line-height: 20px; }
 .status-column .data-table { table-layout: fixed; }
 .status-column .data-table th:nth-child(1) { width: 140px; }
@@ -824,7 +824,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .status-card.waiting .status-card-heading { gap: 4px; }
 .screen-10-2-action-required > .status-card.action { gap: 20px; padding: 24px 32px; }
 .status-card.action > p, .status-card.action > div > p, .status-card.action li { font-size: 14px; line-height: 20px; }
-.content-column.screen-09-3-review-dependency > .card:nth-of-type(1), .content-column.screen-09-3-review-dependency > .card:nth-of-type(3), .content-column.screen-09-3-review-dependency > .card:nth-of-type(6), .content-column.screen-09-5-submit-failed > .card:nth-of-type(1), .content-column.screen-09-5-submit-failed > .card:nth-of-type(3), .content-column.screen-09-5-submit-failed > .card:nth-of-type(6) { padding: 16px 24px; }
+.content-column.screen-09-3-review-dependency > .card:nth-of-type(1), .content-column.screen-09-3-review-dependency > .card:nth-of-type(3), .content-column.screen-09-3-review-dependency > .card:nth-of-type(6) { padding: 16px 24px; }
 .screen-11-6-signer-identity > .card:first-of-type { padding: 20px 24px; }
 .screen-11-6-signer-identity .idv-phone { padding: 20px 24px; }
 .screen-11-6-signer-identity > .page-heading .lead { font-size: 16px; line-height: 24px; }
@@ -1437,3 +1437,47 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .signer-start-row > .link { align-self: center; min-height: 44px; }
 }
 .status-foot .phone { white-space: nowrap; }
+
+/* DE-4 · Review and sign: 09-1 section rows on native <details>, 09-6 documents, signature and what happens next. */
+.content-column > .card.review-sections { padding-top: 8px; padding-bottom: 8px; gap: 0; }
+.review-row { position: relative; }
+.review-row + .review-row { border-top: 1px solid var(--color-divider); }
+.review-details > summary { list-style: none; display: flex; align-items: flex-start; gap: 12px; padding: 20px 64px 20px 0; cursor: pointer; border-radius: var(--radius-input); }
+.review-details > summary::-webkit-details-marker { display: none; }
+.review-chevron { flex: 0 0 20px; margin-top: 2px; color: var(--color-text-muted); rotate: -90deg; }
+.review-details[open] .review-chevron { rotate: 0deg; }
+.review-row-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.review-row-label { font-weight: 600; }
+.review-row-summary { font-size: var(--text-small); line-height: 20px; color: var(--color-text-muted); text-wrap: pretty; }
+.review-edit { position: absolute; top: 10px; right: 0; min-height: 44px; }
+.review-row-body { display: flex; flex-direction: column; gap: 16px; padding: 0 0 24px 32px; }
+.review-people { list-style: none; display: flex; flex-direction: column; }
+.review-people li { display: grid; grid-template-columns: minmax(0, 1fr) auto 48px; align-items: baseline; gap: 4px 24px; padding: 12px 0; border-top: 1px solid var(--color-divider); }
+.review-people li:last-child { border-bottom: 1px solid var(--color-divider); }
+.review-person-role { color: var(--color-text-muted); font-size: var(--text-small); }
+.review-person-share { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.review-signing, .review-footnote, .sign-statement { max-width: 65ch; }
+@media (prefers-reduced-motion: no-preference) {
+  .review-chevron { transition: rotate 200ms ease-out; }
+}
+.sign-docs { list-style: none; display: flex; flex-direction: column; }
+.sign-docs li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--color-divider); }
+.sign-docs li:last-child { border-bottom: 1px solid var(--color-divider); }
+.sign-doc-icon { color: var(--color-primary); }
+.sign-doc-meta { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sign-doc-actions { display: flex; align-items: center; gap: 16px; }
+.sign-doc-actions .link { min-height: 44px; }
+.sign-after { display: flex; flex-direction: column; gap: 12px; padding: 0 4px; }
+.sign-after-title { font-family: var(--font-body); font-size: var(--text-h6); line-height: 24px; font-weight: 600; }
+@media (max-width: 640px) {
+  .review-details > summary { padding-right: 48px; }
+  .review-row-body { padding-left: 0; }
+  .review-people li { grid-template-columns: minmax(0, 1fr) auto; }
+  .review-person-role { grid-column: 1; grid-row: 2; }
+  .review-person-share { grid-column: 2; grid-row: 1; }
+  .sign-docs li { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .sign-doc-meta { grid-column: 2; grid-row: 2; }
+  .sign-doc-actions { grid-column: 3; grid-row: 1 / span 2; }
+  .sign-fields { flex-direction: column; gap: 16px; }
+  .sign-fields > .field { width: 100%; }
+}

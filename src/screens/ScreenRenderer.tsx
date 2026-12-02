@@ -2,7 +2,7 @@ import type { ScreenDef } from '../flow/registry'
 import { AboutYouScreen, AssistanceScreen, NotSupportedScreen, PhoneScreen, PrequalScreen, StartScreen } from './Entry'
 import { AddressScreen, BusinessDetailsScreen, DocumentsScreen, FindBusinessScreen, IndustryScreen, PeopleScreen, PersonScreen, SigningScreen } from './Business'
 import { DeclarationsScreen, IdvAnotherWayScreen, IdvCheckingScreen, IdvHandoffScreen, IdvReadyScreen, IdvRetryScreen, IdvVerifiedScreen, PersonalInfoScreen, PurposeFundsScreen, TaxResidencyScreen } from './IdentityTax'
-import { AgreementForm, CompareScreen, EditBusinessScreen, NeedsScreen, RecommendationScreen, ReviewScreen, SubmittedScreen } from './PackageReview'
+import { AgreementForm, CompareScreen, EditBusinessScreen, NeedsScreen, RecommendationScreen, ReviewScreen, SignScreen, SubmittedScreen } from './PackageReview'
 import { OverviewScreen } from './Overview'
 import { ConsentForm } from './shared'
 import { ActionStatusScreen, ApprovedStatusScreen, DeclinedStatusScreen, ExpiredLinkScreen, InvitationEmailScreen, NotExpectingScreen, ResumeScreen, ReviewStatusScreen, SavedScreen, SignerDoneScreen, SignerOverviewScreen, SignerPersonalInfoScreen, WaitingStatusScreen } from './StatusSigner'
@@ -51,8 +51,8 @@ export function ScreenRenderer({ screen }: { screen: ScreenDef }) {
     case '09-2-edit-business': return <EditBusinessScreen/>
     case '09-3-review-dependency': return <ReviewScreen dependency/>
     case '09-7-change-impact': return <IndustryScreen impact/>
-    case '09-6-agreement': return <AgreementForm/>
-    case '09-5-submit-failed': return <ReviewScreen dependency failed/>
+    case '09-6-agreement': return <SignScreen/>
+    case '09-5-submit-failed': return <SignScreen failed/>
     case '09-4-submitted': return <SubmittedScreen/>
     case '10-1-status-waiting-signer': return <WaitingStatusScreen/>
     case '10-1b-reminder-sent': return <WaitingStatusScreen reminder/>

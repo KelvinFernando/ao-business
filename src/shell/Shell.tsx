@@ -40,6 +40,12 @@ const packageName = (value: ReturnType<typeof chosenPackage>) => value === 'hybr
 /* Same words the rail's status line shows, so a spine tooltip reads like the folded label. */
 const spineStatusWord = (entry: RailEntry) => entry.ready && entry.status === 'complete' ? 'Ready' : entry.status === 'not_started' ? 'Not started' : entry.status === 'in_progress' ? 'In progress' : entry.status === 'needs_attention' ? 'Needs attention' : entry.status === 'waiting' ? `Waiting for ${entry.waitingOn?.[0] ?? 'someone'}` : entry.status === 'locked' ? 'Locked' : 'Complete'
 
+/* Review and sign is two steps; they show as rail sub-steps (no separate progress bar). 09-2 edits live in their own sections. */
+const reviewSubsteps = [
+  { label: 'Check your answers', routes: ['09-1-review', '09-3-review-dependency'] },
+  { label: 'Sign and submit', routes: ['09-6-agreement', '09-5-submit-failed'] },
+]
+
 interface RailEntry { key: string; label: string; status: Status; reason?: string; waitingOn?: string[]; current: boolean; onClick?: () => void; substeps: { label: string; current: boolean }[]; ready?: boolean }
 
 function useRailEntries(screen: ScreenDef): RailEntry[] {
@@ -69,7 +75,7 @@ function useRailEntries(screen: ScreenDef): RailEntry[] {
       const available = isSectionAvailable(state, section)
       return { key: section, label: config.label, status: available ? current.status : 'locked', reason: available ? reasonFor(section, current) : undefined, waitingOn: current.waitingOn, current: currentSection === section, onClick: available ? () => openSection(section) : undefined, substeps: config.parts.length > 1 ? config.parts.map((part, index) => ({ label: part.label, current: currentPart === index + 1 })) : [] }
     }),
-    { key: 'review', label: 'Review and sign', status: review.status, current: currentSection === 'review', onClick: review.status === 'locked' ? undefined : () => go('09-1-review'), substeps: [], ready: review.status === 'complete' },
+    { key: 'review', label: 'Review and sign', status: review.status, current: currentSection === 'review', onClick: review.status === 'locked' ? undefined : () => go('09-1-review'), substeps: reviewSubsteps.map((substep) => ({ label: substep.label, current: substep.routes.includes(screen.id) })), ready: review.status === 'complete' },
   ]
 }
 

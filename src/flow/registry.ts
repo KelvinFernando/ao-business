@@ -65,7 +65,7 @@ export const screens: ScreenDef[] = [
   s('09-3-review-dependency','09.3','Edit added a question','09 Review & submit','p-3-0','2Z0-0','flow',{step:7,baseId:'09-1-review',variant:'dependency'}),
   s('09-7-change-impact','F2','Change-impact dialog','09 Review & submit','p-14-0','10LA-0','overlay',{baseId:'04-4-industry',variant:'impact'}),
   s('09-6-agreement','09.6','Account agreement','09 Review & submit','p-3-0','H1J-0','flow',{step:7}),
-  s('09-5-submit-failed','09.5','Submit failed','09 Review & submit','p-3-0','CMJ-0','flow',{step:7,baseId:'09-1-review',variant:'failed'}),
+  s('09-5-submit-failed','09.5','Submit failed','09 Review & submit','p-3-0','CMJ-0','flow',{step:7,baseId:'09-6-agreement',variant:'failed'}),
   s('09-4-submitted','09.4','Application submitted','09 Review & submit','p-14-0','10MR-0','status',{width:640}),
   s('10-1-status-waiting-signer','10.1','Waiting for another signer','10 Application status','p-4-0','7VB-0','status',{width:640}),
   s('10-1b-reminder-sent','10.1b','Reminder sent','10 Application status','p-4-0','EJT-0','status',{width:640,baseId:'10-1-status-waiting-signer',variant:'reminder'}),

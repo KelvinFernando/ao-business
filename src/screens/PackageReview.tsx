@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, Bell, Check, Clock3, Mail } from 'lucide-react'
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField } from '../components/ui'
 import { array, bool, chosenPackage, ownershipTotal, reviewLocked, sectionStatus, text, useApp } from '../state/AppState'
-import { AgreementForm, DefinitionGrid, PackageRecommendation, PageHeader, ReviewCards } from './shared'
+import { AgreementForm, DefinitionGrid, PackageRecommendation, PageHeader, ReviewCards, SignAndSubmitForm } from './shared'
 import { applicationSectionOrder, sectionConfigs } from '../flow/sections'
 import { ADVISOR_CALLBACK, PACKAGE_PRICES, PHONE, REVIEW_TIME, SHORT_INCLUDED_LIST } from '../config/placeholders'
 
@@ -92,18 +92,30 @@ export function CompareScreen() {
   return <><PageHeader eyebrow="Package and services · Part 2 of 2" title="Compare business packages" lead="See what each package includes side by side. Your recommended package is selected, but you can pick any of them."/><Card style={{overflowX:'auto'}}><table className="data-table compare-table"><thead><tr><th>Select a package</th>{(['digital','hybrid','premium'] as const).map(id=><th key={id} className={chosenPackage(state)===id?'selected':''}><label className="stack-sm"><input type="radio" name="compare-package" checked={chosenPackage(state)===id} onChange={()=>setPackage(id)}/><span>{packageInfo[id][0]}</span>{id===chosenPackage(state)&&<Badge tone="primary">Your chosen package</Badge>}</label></th>)}</tr></thead><tbody>{rows.map(row=><tr key={row[0]}>{row.map((cell,i)=><td key={i} className={i>0&&chosenPackage(state)===(['digital','hybrid','premium'] as const)[i-1]?'selected':''}>{cell}</td>)}</tr>)}<tr><td/>{[0,1,2].map(i=><td key={i}><a href="about:blank" target="_blank" rel="noopener">Full details and fees</a></td>)}</tr></tbody></table></Card><p className="small muted">Fees as of {'{date}'} · source nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now. Fees start after approval and you can change package later.</p><ActionBar back="08-2-recommendation" continueLabel={`Continue with ${name} – ${fee}/month`} onContinue={()=>go('09-1-review')}/></>
 }
 
-export function ReviewScreen({ dependency = false, failed = false }: { dependency?: boolean; failed?: boolean }) {
+function ReviewLocked() {
+  const { state, go } = useApp()
+  return <><PageHeader eyebrow="Review and sign" title="Review and sign is locked" lead="Complete all five sections and fix anything that needs attention before you review and sign."/><Alert tone="warning" title="Locked">{sectionStatus(state, 'review').reason}</Alert><Button variant="secondary" onClick={() => go('01-0-overview')}>Back to application overview</Button></>
+}
+
+/* Review and sign is two steps: 09-1 Check your answers (Part 1 of 2), 09-6 Sign and submit (Part 2 of 2). */
+export function ReviewScreen({ dependency = false }: { dependency?: boolean }) {
   const { state, go } = useApp()
   const location = useLocation()
-  const locked = reviewLocked(state)
   void dependency
-  useEffect(() => { if (location.hash === '#sign') document.getElementById('sign')?.scrollIntoView() }, [location.hash])
-  if (locked) return <><PageHeader eyebrow="Review and sign" title="Review and sign is locked" lead="Complete all five sections and fix anything that needs attention before you review and sign."/><Alert tone="warning" title="Locked">{sectionStatus(state, 'review').reason}</Alert><Button variant="secondary" onClick={() => go('01-0-overview')}>Back to application overview</Button></>
+  // Old links to the embedded agreement (#sign) now open the sign step.
+  if (location.hash === '#sign') return <Navigate to="/09-6-agreement" replace/>
+  if (reviewLocked(state)) return <ReviewLocked/>
   return <>
-    <PageHeader eyebrow="Review and sign · 1 page" title="Review and sign" lead="Check your answers, then sign at the bottom of this page. To fix something, select Edit. You’ll come straight back here."/>
+    <PageHeader eyebrow="Review and sign · Part 1 of 2" title="Check your answers" lead="Open a section to see everything in it. Edit takes you there and brings you straight back."/>
     <ReviewCards/>
-    <div id="sign"><AgreementForm embedded failed={failed}/></div>
+    <ActionBar back="01-0-overview" continueLabel="Looks right, continue to sign" onContinue={() => go('09-6-agreement')}/>
   </>
+}
+
+export function SignScreen({ failed = false }: { failed?: boolean }) {
+  const { state } = useApp()
+  if (reviewLocked(state)) return <ReviewLocked/>
+  return <SignAndSubmitForm failed={failed}/>
 }
 
 export function EditBusinessScreen() {

@@ -21,7 +21,6 @@ const redirects: Record<string, string> = {
   '07-3-declarations-error': '07-1-tax-residency?v=error',
   '09-2-edit-business': '04-1-business-details',
   '09-3-review-dependency': '04-4-industry?v=impact',
-  '09-6-agreement': '09-1-review#sign',
   '12-9-resume-welcome-back': '01-0-overview?v=returning',
 }
 

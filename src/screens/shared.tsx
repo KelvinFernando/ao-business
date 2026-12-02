@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { Check, ChevronDown, CircleCheck, Download, ExternalLink, FileText, Lock, Pencil } from 'lucide-react'
-import { Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton } from '../components/ui'
-import { array, boolArray, chosenPackage, maskedPhone, ownershipTotal, text, useApp, type PackageId } from '../state/AppState'
+import { Check, ChevronDown, Download, ExternalLink, FileText } from 'lucide-react'
+import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton } from '../components/ui'
+import { array, bool, boolArray, chosenPackage, maskedPhone, ownershipTotal, text, useApp, type PackageId, type Person } from '../state/AppState'
 import { registrationLabel, registrationsOf } from '../flow/registrations'
-import { PACKAGE_PRICES, REVIEW_TIME, SIGNING_BUTTON_LABELS } from '../config/placeholders'
+import { sectionConfigs, type ApplicationSectionId } from '../flow/sections'
+import { formatLongDate } from '../components/dates'
+import { COMBINED_AGREEMENT_CHECK, OPEN_ONLY_DOCUMENTS, PACKAGE_PRICES, PHONE, REVIEW_TIME, SHORT_SIGNING_STATEMENT, SIGNING_BUTTON_LABELS } from '../config/placeholders'
 
 /** `eyebrowIcon` is only used by the Application overview: its eyebrow carries the rail link's home icon. */
 export function PageHeader({ eyebrow, eyebrowIcon, title, lead, children }: { eyebrow?: string; eyebrowIcon?: ReactNode; title: string; lead?: ReactNode; children?: ReactNode }) {
@@ -111,53 +113,161 @@ export function SigningAuthorityLater() {
   return <div className="panel legal-placeholder"><strong className="xsmall text-warning">PROCESS TO BE CONFIRMED</strong><p className="small"><strong>Need to change signing rules later?</strong> {'{How to switch between one and two signers, or change who can sign, after the account is open — and where to do it.}'}</p></div>
 }
 
+/* 09-1 Check your answers. One card, one native <details> row per application section, closed by default.
+   Edit sits beside the row, outside <summary>, so the disclosure button never holds a second control. */
+const countWord = (answer: string) => answer.split(' ')[0]?.toLowerCase() ?? ''
+const joinNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+const packageNames: Record<PackageId, string> = { digital: 'Digital Package', hybrid: 'Hybrid Package', premium: 'Premium Package' }
+const roleWords = (person: Person) => [person.owner ? 'Owner' : '', person.signer ? 'Authorized signer' : ''].filter(Boolean).join(' · ')
+
+function ReviewRow({ label, summary, editLabel, onEdit, children }: { label: string; summary: string; editLabel: string; onEdit: () => void; children: ReactNode }) {
+  return <div className="review-row">
+    <details className="review-details">
+      <summary><ChevronDown size={20} className="review-chevron" aria-hidden="true"/><span className="review-row-text"><span className="review-row-label">{label}</span><span className="review-row-summary">{summary}</span></span></summary>
+      <div className="review-row-body">{children}</div>
+    </details>
+    <LinkButton className="review-edit" aria-label={editLabel} onClick={onEdit}>Edit</LinkButton>
+  </div>
+}
+
 export function ReviewCards() {
   const { go, state } = useApp()
   const selected = chosenPackage(state)
-  const packageName = selected === 'hybrid' ? 'Hybrid Package' : selected === 'premium' ? 'Premium Package' : 'Digital Package'
-  const packageFee = PACKAGE_PRICES[selected]
-  const marie = state.people.find((person) => person.id === 'marie')
+  const marie = state.people.find((person) => person.primary)
+  const invitees = state.people.filter((person) => person.signer && !person.primary).map((person) => `${person.firstName} ${person.lastName}`)
+  const idType = text(state.data.idType, 'driver’s licence')
+  const homeShort = text(state.data.homeAddress).split(',').slice(0, 2).join(',')
+  const taxCountries = state.taxCountries.map((country) => country.country).filter(Boolean)
+  const pep = text(state.data.pep)
+  const daySigners = text(state.data.daySigners)
+  const followUp = bool(state.data.partnerFollowUp)
+  const edit = (route: string) => () => go(route, 'edit-review')
+  const label = (section: ApplicationSectionId) => sectionConfigs[section].label
   const address = `${text(state.data.street)}, ${text(state.data.city)} ${text(state.data.province)} ${text(state.data.postal)}`
-  const edit = (route: string) => <LinkButton onClick={() => go(route, 'edit-review')}><Pencil size={16}/>Edit</LinkButton>
   return <>
-    <Card><div className="row-between"><h2>Business information</h2>{edit('04-1-business-details')}</div><DefinitionGrid items={[
-      ['Legal name', state.legalName], ['Trade name', text(state.data.operatingName)],
-      ['Business structure', text(state.data.structure)], ['Business phone', text(state.data.businessPhone)],
-      ['Website', text(state.data.website)], ['Account language', state.language === 'fr' ? 'Français' : 'English'],
-      ...registrationsOf(state.data).filter((registration) => registration.jurisdiction).map((registration, index): [string, string] => [index === 0 ? 'Primary registration' : `Registration ${index + 1}`, registrationLabel(registration)]),
-      ['Business address', address], ['Mailing address', text(state.data.mailingSame) === 'Yes' ? 'Same as business address' : text(state.data.homeMailing)],
-      ['Own or lease the property', text(state.data.ownLease)], ['Operating since', text(state.data.operatingSince)],
-      ['Fiscal year end', text(state.data.fiscalYearEnd)],
-    ]}/></Card>
-    <Card><div className="row-between"><h2>Business activities</h2>{edit('04-4-industry')}</div><DefinitionGrid items={[
-      ['What the business does', text(state.data.description), true],
-      ['Main activity', `${text(state.data.industry)} (${Number(state.data.mainPercent)}%)`], ['Other activities', text(state.data.otherActivities) === 'Yes' ? `Café or coffee shop (${Number(state.data.otherPercent)}%)` : 'No'],
-      ['People working in the business', state.employees ?? 'Not answered'], ['Expected annual revenue', text(state.data.revenue)],
-    ]}/></Card>
-    <Card><div className="row-between"><h2>Your package</h2><LinkButton onClick={() => go('08-2-recommendation', 'edit-review')}><Pencil size={16}/>Change</LinkButton></div><DefinitionGrid items={[
-      ['Package', packageName], ['Monthly fee', `${packageFee} a month`],
-      ['Partner solutions of interest', state.data.partnerPayroll ? 'Payroll services by {Partner}' : 'None'],
-      ['Specialist follow-up', state.data.requestCall ? 'Yes, contact me about these' : 'No'],
-    ]}/></Card>
-    <Card><div className="row-between"><h2>Owners and signers</h2>{edit('05-1-people-exact')}</div><div className="stack-sm">{state.people.map((person) => <div className="row-between" key={person.id}><div><strong>{person.firstName} {person.lastName}{person.primary ? ' (you)' : ''}</strong><p>{person.title}{person.owner ? ` · Owns ${person.ownership}%` : ''}{person.signer ? ' · Authorized signer' : ''}</p>{!person.primary && <p className="small muted">{person.email}<br/>We’ll email {person.firstName} after you sign.</p>}</div><Badge tone={person.primary ? 'success' : 'tint'}>{person.primary ? 'Details complete' : 'Will be invited at submission'}</Badge></div>)}</div><div className="panel"><CircleCheck size={16} color="var(--color-success)"/> Total ownership declared: {ownershipTotal(state)}%</div></Card>
-    <Card><div className="row-between"><h2>Signing requirements</h2>{edit('05-3-signing')}</div><DefinitionGrid items={[
-      ['Opening accounts', text(state.data.openingSigners)], ['Day-to-day transactions', text(state.data.daySigners)],
-      ['Loans and credit', text(state.data.loanSigners)], ['Signing Authority Resolution', text(state.data.daySigners) === 'One signer' ? 'Not required' : 'You’ll upload it after you submit'],
-    ]}/><SigningAuthorityLater/></Card>
-    <Card><div className="row-between"><h2>Your information</h2>{edit('06-0-personal-info')}</div><DefinitionGrid items={[
-      ['Email', text(state.data.email)], ['Mobile phone', maskedPhone(marie?.mobile ?? '')],
-      ['Home address', text(state.data.homeAddress)], ['Mailing address', text(state.data.homeMailingSame) === 'Yes' ? 'Same as home address' : text(state.data.homeMailing)],
-      ['Occupation', text(state.data.occupation)], ['Employment', text(state.data.employment)],
-      ['Role in the company', `${text(state.data.marieTitle, 'President')}, owner and authorized signer`], ['Preferred language', state.language === 'fr' ? 'Français' : 'English'],
-    ]}/></Card>
-    <Card className="grey"><div className="row-between"><h2><Lock size={18}/> Identity verification</h2><Badge tone="success"><Check size={14}/>Verified</Badge></div><p className="small">Why we ask: by law, we must confirm the identity of everyone who opens a business account.</p><DefinitionGrid items={[["Legal name", `${text(state.data.firstName)} ${text(state.data.lastName)}`], ["Date of birth", `** / ** / ${text(state.data.dobYear)}`]]}/><p className="small muted">Verified with your driver’s licence. Verified details can’t be changed here.</p></Card>
-    <Card><div className="row-between"><h2>Tax and declarations</h2>{edit('07-1-tax-residency')}</div><p className="small">Why we ask: Canadian and international tax rules require us to confirm where the business pays tax and who owns or controls it.</p><DefinitionGrid items={[
-      ['Business is a tax resident of', state.taxCountries.map((country) => country.country).filter(Boolean).join(', ')],
-      ['Business is a U.S. person', state.usPerson ? 'Yes' : 'No'],
-      ['U.S. taxpayer number', state.usPerson ? text(state.data.usTinNumber, 'Not answered') : 'Not applicable'],
-      ['Account used on behalf of someone else', text(state.data.thirdParty, 'Not answered')],
-      ['Politically exposed person', text(state.data.pep) === 'No' ? 'No one in this application' : text(state.data.pep, 'Not answered')],
-      ...(text(state.data.monthlyCash) ? [['Cash handled in a typical month', text(state.data.monthlyCash)] as [string, string]] : []),
-    ]}/></Card>
+    <section className="card review-sections" aria-label="Your answers">
+      <ReviewRow label={label('business')} editLabel={`Edit ${label('business')}`} onEdit={edit('04-1-business-details')}
+        summary={`${state.legalName} · ${text(state.data.structure)} · ${text(state.data.street)}, ${text(state.data.city)} · ${text(state.data.industry)}, ${state.employees ?? 0} people`}>
+        <DefinitionGrid items={[
+          ['Legal name', state.legalName], ['Trade name', text(state.data.operatingName)],
+          ['Business structure', text(state.data.structure)], ['Business phone', text(state.data.businessPhone)],
+          ['Website', text(state.data.website)], ['Account language', state.language === 'fr' ? 'Français' : 'English'],
+          ...registrationsOf(state.data).filter((registration) => registration.jurisdiction).map((registration, index): [string, string] => [index === 0 ? 'Primary registration' : `Registration ${index + 1}`, registrationLabel(registration)]),
+          ['Business address', address], ['Mailing address', text(state.data.mailingSame) === 'Yes' ? 'Same as business address' : text(state.data.homeMailing)],
+          ['Own or lease the property', text(state.data.ownLease)], ['Operating since', text(state.data.operatingSince)],
+          ['Fiscal year end', text(state.data.fiscalYearEnd)],
+          ['What the business does', text(state.data.description), true],
+          ['Main activity', `${text(state.data.industry)} (${Number(state.data.mainPercent)}%)`], ['Other activities', text(state.data.otherActivities) === 'Yes' ? `Café or coffee shop (${Number(state.data.otherPercent)}%)` : 'No'],
+          ['People working in the business', state.employees ?? 'Not answered'], ['Expected annual revenue', text(state.data.revenue)],
+        ]}/>
+      </ReviewRow>
+      <ReviewRow label={label('package')} editLabel={`Edit ${label('package')}`} onEdit={edit('08-2-recommendation')}
+        summary={`${packageNames[selected]} · ${PACKAGE_PRICES[selected]} a month · ${followUp ? 'partner follow-up requested' : 'no partner follow-up'}`}>
+        <DefinitionGrid items={[
+          ['Package', packageNames[selected]], ['Monthly fee', `${PACKAGE_PRICES[selected]} a month`],
+          ['Advisor follow-up about payment terminals and payroll partners', followUp ? 'Yes' : 'No', true],
+        ]}/>
+      </ReviewRow>
+      <ReviewRow label={label('people')} editLabel={`Edit ${label('people')}`} onEdit={edit('05-1-people-exact')}
+        summary={`${state.people.length} people · ownership adds up to ${ownershipTotal(state)}%`}>
+        <ul className="review-people">{state.people.map((person) => <li key={person.id}>
+          <span className="review-person-name"><strong>{person.firstName} {person.lastName}</strong>{person.primary ? ' (you)' : ''} · {person.title}</span>
+          <span className="review-person-role">{roleWords(person)}</span>
+          <span className="review-person-share">{person.owner ? `${person.ownership}%` : '—'}</span>
+        </li>)}</ul>
+        <p className="review-signing">Signing: {countWord(text(state.data.openingSigners))} {countWord(text(state.data.openingSigners)) === 'one' ? 'signer' : 'signers'} to open accounts, {countWord(text(state.data.loanSigners))} for loans, {countWord(daySigners)} for day-to-day transactions.{invitees.length > 0 && ` ${joinNames(invitees)} ${invitees.length === 1 ? 'gets' : 'get'} an email after you submit.`}{daySigners !== 'One signer' && ' You’ll upload a Signing Authority Resolution after you submit.'}</p>
+      </ReviewRow>
+      <ReviewRow label={label('you_id')} editLabel={`Edit ${label('you_id')}`} onEdit={edit('06-0-personal-info')}
+        summary={`${text(state.data.firstName)} ${text(state.data.lastName)} · ${homeShort} · identity verified`}>
+        <DefinitionGrid items={[
+          ['Legal name', `${text(state.data.firstName)} ${text(state.data.lastName)}`], ['Date of birth', `** / ** / ${text(state.data.dobYear)}`],
+          ['Email', text(state.data.email)], ['Mobile phone', maskedPhone(marie?.mobile ?? '')],
+          ['Home address', text(state.data.homeAddress)], ['Mailing address', text(state.data.homeMailingSame) === 'Yes' ? 'Same as home address' : text(state.data.homeMailing)],
+          ['Occupation', text(state.data.occupation)], ['Employment', text(state.data.employment)],
+          ['Role in the company', `${text(state.data.marieTitle, marie?.title ?? 'President')}, owner and authorized signer`], ['Preferred language', state.language === 'fr' ? 'Français' : 'English'],
+        ]}/>
+        <p className="small muted">Why we ask: by law, we must confirm the identity of everyone who opens a business account.</p>
+      </ReviewRow>
+      <ReviewRow label={label('tax')} editLabel={`Edit ${label('tax')}`} onEdit={edit('07-1-tax-residency')}
+        summary={`Business tax resident of ${joinNames(taxCountries)} · ${state.usPerson ? 'a U.S. person' : 'not a U.S. person'} · ${pep === 'No' ? 'no politically exposed persons' : 'politically exposed person declared'}`}>
+        <DefinitionGrid items={[
+          ['Business is a tax resident of', taxCountries.join(', ')],
+          ['Business is a U.S. person', state.usPerson ? 'Yes' : 'No'],
+          ['U.S. taxpayer number', state.usPerson ? text(state.data.usTinNumber, 'Not answered') : 'Not applicable'],
+          ['Account used on behalf of someone else', text(state.data.thirdParty, 'Not answered')],
+          ['Politically exposed person', pep === 'No' ? 'No one in this application' : text(state.data.pep, 'Not answered')],
+          ...(text(state.data.monthlyCash) ? [['Cash handled in a typical month', text(state.data.monthlyCash)] as [string, string]] : []),
+        ]}/>
+        <p className="small muted">Why we ask: Canadian and international tax rules require us to confirm where the business pays tax and who owns or controls it.</p>
+      </ReviewRow>
+    </section>
+    <p className="review-footnote small muted">Your identity was verified with your {idType}, so your legal name and date of birth can’t be changed here. If either is wrong, call us at <span className="phone">{PHONE}</span>. Once you submit, you can’t change your answers online.</p>
+  </>
+}
+
+/* 09-6 Sign and submit (applicant). Legal-pending wording sits behind flags in placeholders.ts (OQ-87).
+   The signer's agreement (11-7) stays on AgreementForm. */
+export function SignAndSubmitForm({ failed = false }: { failed?: boolean }) {
+  const { state, set, go, showToast, setSubmitFailNext, markSubmitted } = useApp()
+  const marie = state.people.find((person) => person.primary)
+  const expected = marie ? `${marie.firstName} ${marie.lastName}` : 'Marie Tremblay'
+  const invitees = state.people.filter((person) => person.signer && !person.primary).map((person) => `${person.firstName} ${person.lastName}`)
+  const checks = boolArray(state.data.agreementChecks, 3)
+  const signature = text(state.data.signature)
+  const [attempts, setAttempts] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const attempted = attempts > 0
+  const docs = [['Account Agreement for business banking', '24'], ['Fee Guide for business services', '12'], ['Privacy Notice', '6']]
+  const combinedError = 'Check this box to confirm you’ve read and agree to the three documents.'
+  const missing = COMBINED_AGREEMENT_CHECK ? (checks.every(Boolean) ? [] : [0]) : checks.map((check, index) => !check ? index : -1).filter((index) => index >= 0)
+  const signatureValid = signature.trim().toLowerCase() === expected.toLowerCase()
+  const [today] = useState(() => formatLongDate(new Date())) // signature date: today, fixed for this visit
+  const submit = () => {
+    setAttempts((count) => count + 1)
+    if (missing.length || !signatureValid) return
+    setBusy(true)
+    window.setTimeout(() => { setBusy(false); if (state.submitFailNext) { setSubmitFailNext(false); go('09-5-submit-failed', 'failed') } else { markSubmitted(); go('09-4-submitted') } }, 1200)
+  }
+  const errorItems = [
+    ...missing.map((index) => ({ id: `agreement-check-${index}`, label: COMBINED_AGREEMENT_CHECK ? combinedError : `Confirm that you have read the ${docs[index][0]}.` })),
+    ...(!signatureValid ? [{ id: 'signature', label: `Type your full legal name exactly as shown: ${expected}.` }] : []),
+  ]
+  const statement = `By signing, you confirm that your answers are accurate and complete, and that you’re authorized to open this account for ${state.legalName}${state.legalName.endsWith('.') ? '' : '.'} National Bank will verify your identity and may share information with fraud-prevention services. A typed signature on these three documents has the same legal effect as a handwritten one.`
+  return <>
+    {failed && <Alert tone="error" title="We couldn’t submit your application">Your answers are still here. Check your connection and select {SIGNING_BUTTON_LABELS.applicant} again. If it still doesn’t work, call us at <span className="phone">{PHONE}</span>.</Alert>}
+    {attempted && errorItems.length > 0 && <ErrorSummary key={attempts} title="There’s information to confirm" items={errorItems}/>}
+    <PageHeader eyebrow="Review and sign · Part 2 of 2" title="Sign and submit" lead={`You’re signing for ${state.legalName} as its ${(marie?.title ?? 'President').toLowerCase()} and an authorized signer.`}/>
+    {!SHORT_SIGNING_STATEMENT && <Card title="What signing means" subtitle="When you sign, you confirm that:"><ul className="check-list">{[`The information you gave is accurate and complete, and you’re authorized to open this account for ${state.legalName}.`, 'National Bank will verify your identity and may share information with fraud-prevention services.', 'The account terms and fees in the documents below apply.', 'Your typed e-signature has the same legal effect as a handwritten one.'].map((item) => <li key={item}><Check size={16}/>{item}</li>)}</ul></Card>}
+    <Card title="Three documents to read" subtitle={OPEN_ONLY_DOCUMENTS ? 'Each opens in a new tab. We email you copies after you submit.' : 'Open each document to read it. You can download or print a copy.'}>
+      <ul className="sign-docs">{docs.map(([name, pages]) => <li key={name}>
+        <FileText size={20} className="sign-doc-icon" aria-hidden="true"/>
+        <strong className="sign-doc-name">{name}</strong>
+        <span className="sign-doc-meta small muted">PDF · {pages} pages</span>
+        <span className="sign-doc-actions">
+          <a className="link" href="about:blank" target="_blank" rel="noopener" aria-label={`Open ${name} (PDF, opens in a new tab)`}>Open</a>
+          {!OPEN_ONLY_DOCUMENTS && <><LinkButton onClick={() => showToast('PDF download started')}><Download size={14}/>Download PDF</LinkButton><LinkButton onClick={() => window.print()}>Print</LinkButton></>}
+        </span>
+      </li>)}</ul>
+      {COMBINED_AGREEMENT_CHECK
+        ? <Checkbox id="agreement-check-0" checked={checks.every(Boolean)} onChange={(value) => set('agreementChecks', [value, value, value])} label="I’ve read and agree to the Account Agreement, the Fee Guide and the Privacy Notice." error={attempted && missing.length ? combinedError : undefined}/>
+        : docs.map(([name], index) => <Checkbox id={`agreement-check-${index}`} key={name} checked={checks[index]} onChange={(value) => set('agreementChecks', checks.map((check, i) => i === index ? value : check))} label={`I have read and understand the ${name}.`} error={attempted && !checks[index] ? `Confirm that you have read the ${name}.` : undefined}/>)}
+    </Card>
+    <Card title="Electronic signature">
+      <div className="form-row sign-fields">
+        <Field id="signature" label="Type your full legal name" helper={`It must match your verified ID: ${expected}.`} helperPosition="after" autoComplete="name" value={signature} onChange={(value) => set('signature', value)} error={attempted && !signatureValid ? `Type your full legal name exactly as shown: ${expected}.` : undefined}/>
+        <Field id="signature-date" label="Date" value={today} readOnly width="w296"/>
+      </div>
+      {SHORT_SIGNING_STATEMENT ? <p className="sign-statement small">{statement}</p> : <Alert>Your electronic signature has the same legal value as a handwritten signature. It applies to the 3 documents above.</Alert>}
+    </Card>
+    <section className="sign-after" aria-labelledby="sign-after-title">
+      <h2 id="sign-after-title" className="sign-after-title">After you submit</h2>
+      <p>Once you submit, you can’t change your answers online.</p>
+      <ol className="number-list">
+        {invitees.length > 0 && <li><span className="number-circle">1</span>We email {joinNames(invitees)} so they can verify their identity and sign.</li>}
+        <li><span className="number-circle">{invitees.length > 0 ? 2 : 1}</span>We review your application. It usually takes {REVIEW_TIME}.</li>
+        <li><span className="number-circle">{invitees.length > 0 ? 3 : 2}</span>You can follow every step on your application status page.</li>
+      </ol>
+    </section>
+    <ActionBar back="09-1-review" backLabel="Back to review" continueLabel={SIGNING_BUTTON_LABELS.applicant} onContinue={submit} busy={busy}/>
   </>
 }
