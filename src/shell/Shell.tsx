@@ -132,7 +132,7 @@ function MobileProgress({ screen, entries, count }: { screen: ScreenDef; entries
 
 /**
  * Running total trigger: when an application section becomes complete while the shell is mounted, post it to the
- * link once (tick, spine dot, digit roll) and announce it once. Load, refresh, return and preset loads
+ * link once (tick and digit roll) and announce it once. Load, refresh, return and preset loads
  * render the count silently. The post waits for the next screen to commit, so it measures the rail it will land in.
  */
 function useRunningTotal(screenId: string, complete: boolean[]) {
@@ -150,7 +150,7 @@ function useRunningTotal(screenId: string, complete: boolean[]) {
       if (!post) return
       pending.current = null
       postCompletion(post.sections, post.from)
-      window.setTimeout(() => { if (liveRef.current) liveRef.current.textContent = post.message }, motionMs('dot'))
+      if (liveRef.current) liveRef.current.textContent = post.message
     }
     if (before.epoch !== presetEpoch) { pending.current = null; return }
     if (before.key !== key) {
