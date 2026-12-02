@@ -1267,6 +1267,31 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .person-head > .grow { flex: 1 1 calc(100% - 64px); min-width: 0; }
   .person-head > .grow + * { margin-left: 64px; }
   h1, h2, h3, .btn, .badge, .person-head strong { overflow-wrap: break-word; }
+
+  /* Phones, all text: html's overflow-wrap: anywhere lets flex items and table columns shrink below
+     their longest word, so words split mid-word. break-word still breaks a word that cannot fit its
+     line, but no longer shrinks min-content. */
+  html { overflow-wrap: break-word; }
+  /* Icon + text + action rows (document list, uploaded files): actions wrap under the text,
+     lined up with it, so the text keeps the full row width. */
+  .stack-sm > .row:has(> svg:first-child + .grow), .file-row { flex-wrap: wrap; row-gap: 8px; }
+  .stack-sm > .row:has(> svg:first-child + .grow) > .grow, .file-row > .grow { flex: 1 1 calc(100% - 48px); min-width: 0; }
+  .stack-sm > .row:has(> svg:first-child + .grow) > .grow + *, .file-row > .grow + * { margin-left: 48px; }
+  .stack-sm > .row:has(> svg:first-child + .grow) > a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+  /* A file name has no spaces: let it break anywhere once it has the full row width. */
+  .file-row > .grow > strong { overflow-wrap: anywhere; }
+  /* Tables keep whole words and scroll sideways inside their own container. */
+  .card:has(> .data-table) { overflow-x: auto; overscroll-behavior-x: contain; }
+  /* Short tables (signing rules, signer overview): tighter cells so all columns fit at 360. */
+  .screen-05-3-signing .data-table :is(th, td), .screen-11-3-signer-overview .data-table :is(th, td) { padding-left: 8px; padding-right: 8px; }
+  /* Signer done: each person becomes a stacked block; the header row stays for screen readers. */
+  .screen-11-8-signer-done .data-table :is(tbody, tr, td) { display: block; }
+  .screen-11-8-signer-done .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .screen-11-8-signer-done .data-table tr { padding: 16px 0; border-bottom: 1px solid var(--color-divider); }
+  .screen-11-8-signer-done .data-table tr:last-child { border-bottom: 0; }
+  .screen-11-8-signer-done .data-table td { padding: 0; border-bottom: 0; }
+  .screen-11-8-signer-done .data-table td:first-child { font-weight: 700; font-size: 16px; line-height: 24px; }
+  .screen-11-8-signer-done .data-table td + td { margin-top: 4px; }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
