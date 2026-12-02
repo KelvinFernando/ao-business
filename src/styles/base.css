@@ -877,7 +877,8 @@ button.rail-label:hover { color: var(--color-primary); }
 .content-column.screen-11-7-signer-agreement > .card { padding: 24px 32px; }
 
 .glass { background: linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.42)); -webkit-backdrop-filter: blur(24px) saturate(180%) contrast(1.05); backdrop-filter: blur(24px) saturate(180%) contrast(1.05); border: 1px solid rgba(255,255,255,.75); box-shadow: 0 12px 40px rgba(0,49,77,.18),0 2px 6px rgba(0,49,77,.10),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25); position: fixed; isolation: isolate; }
-.prototype-bar { z-index: 9999; bottom: 24px; left: 50%; transform: translateX(-50%); min-height: 56px; max-width: calc(100vw - 48px); padding: 8px; border-radius: 999px; display: flex; align-items: center; gap: 6px; }
+/* width: max-content stops the bar shrink-wrapping to the 50vw left of its left: 50% anchor, which crushed the variant chips. */
+.prototype-bar { z-index: 9999; bottom: 24px; left: 50%; transform: translateX(-50%); min-height: 56px; width: max-content; max-width: calc(100vw - 48px); padding: 8px; border-radius: 999px; display: flex; align-items: center; gap: 6px; }
 .prototype-bar.glass { background: linear-gradient(135deg,rgba(255,255,255,.46),rgba(255,255,255,.20)); -webkit-backdrop-filter: blur(32px) saturate(195%) contrast(1.06); backdrop-filter: blur(32px) saturate(195%) contrast(1.06); border-color: rgba(255,255,255,.58); box-shadow: 0 16px 44px rgba(0,49,77,.16),0 3px 10px rgba(0,49,77,.08),inset 0 1px 0 rgba(255,255,255,.78),inset 0 -1px 0 rgba(255,255,255,.18); }
 .prototype-bar.dragging { transition: none; }
 .prototype-badge { position: absolute; right: -58px; bottom: calc(100% + 2px); width: 160px; height: 100px; pointer-events: none; filter: drop-shadow(0 5px 8px rgba(0,49,77,.10)); transform-origin: 72% 100%; animation: prototype-badge-exit 2s ease-in-out 28s forwards; transition: filter .14s ease-out; }
@@ -908,8 +909,13 @@ button.rail-label:hover { color: var(--color-primary); }
 .glass-btn { height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--color-grey900); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .glass-btn:hover { background: rgba(255,255,255,.38); }
 .glass-btn.selected { background: rgba(255,255,255,.82); color: var(--color-primary-hover); box-shadow: 0 1px 3px rgba(0,49,77,.15),inset 0 1px 0 rgba(255,255,255,.9); font-weight: 600; }
-.screen-jump { max-width: 230px; }
-.variant-chips { display: flex; gap: 2px; max-width: 270px; overflow-x: auto; scrollbar-width: none; }
+.screen-jump { max-width: 230px; min-width: 0; }
+.screen-jump > * { flex-shrink: 0; }
+.screen-jump > .screen-jump-title { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.variant-chips { display: flex; gap: 2px; max-width: 270px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.variant-chips > span { white-space: nowrap; }
+/* The chip row clips overflow, so pull the focus ring inside each chip. */
+.variant-chips .glass-btn:focus-visible { outline-offset: -2px; }
 .persona-toggle { display: flex; padding: 2px; border-radius: 999px; background: rgba(213,213,213,.28); }
 .prototype-panel { z-index: 9998; bottom: 92px; left: 50%; transform: translateX(-50%); width: 440px; max-width: calc(100vw - 32px); max-height: 70vh; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px; animation: glass-in .18s cubic-bezier(.16,1,.3,1); }
 @keyframes glass-in { from { opacity: 0; translate: 0 var(--panel-enter-y,8px); } to { opacity: 1; translate: 0 0; } }
@@ -924,6 +930,35 @@ button.rail-label:hover { color: var(--color-primary); }
 .prototype-action-row { display: flex; flex-wrap: wrap; gap: 4px; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: rgba(255,255,255,.96); } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: rgba(255,255,255,.98); backdrop-filter: none; } }
+
+/* ≤960: the one-row bar no longer fits, so dock it as two rows above the home indicator.
+   Row 1 moves between screens. Row 2 picks the variant and the persona.
+   !important beats the inline drag position: dragging is a wide, mouse-only convenience. */
+@media (max-width: 960px) {
+  html { scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+  .prototype-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "prev jump jump next" "variants variants persona persona";
+    gap: 4px 6px;
+    top: auto !important;
+    right: 16px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 16px !important;
+    transform: none !important;
+    width: auto;
+    max-width: 560px;
+    margin-inline: auto;
+    border-radius: 28px;
+  }
+  .prototype-prev { grid-area: prev; }
+  .prototype-next { grid-area: next; }
+  .prototype-bar .screen-jump { grid-area: jump; max-width: none; }
+  .prototype-bar .variant-chips { grid-area: variants; max-width: none; align-self: center; }
+  .prototype-bar .persona-toggle { grid-area: persona; justify-self: end; }
+  .prototype-grip { display: none; }
+  .prototype-badge { right: 8px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } .spinner { animation: none; } }
 
 /* Team review changes (Nov 2026) */
@@ -1130,7 +1165,6 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 
 /* ≤640: phone. */
 @media (max-width: 640px) {
-  html { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 
   /* Type */
   h1 { font-size: 32px; line-height: 38px; }
@@ -1227,10 +1261,8 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .side-panel-body { padding: 20px 16px; }
   .side-panel-footer { padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap; }
 
-  /* Prototype bar: one row, scrolls inside, clear of the home indicator. */
-  .prototype-bar { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); overflow-x: auto; scrollbar-width: none; }
+  /* Prototype bar: the two-row layout lives in the ≤960 block. The badge has no room on a phone. */
   .prototype-badge { display: none; }
-  .prototype-bar > * { flex-shrink: 0; }
   body:has(.modal-scrim, .side-panel) .prototype-bar { z-index: 7999; }
   .prototype-panel { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 32px); max-height: 60dvh; }
 
