@@ -121,7 +121,7 @@ function StepRow({ entry, connector, collapsed }: { entry: RailEntry; connector:
     <div className="rail-item-content rail-fold">
       {entry.onClick ? <button type="button" className="rail-label" aria-current={entry.current ? 'step' : undefined} onClick={entry.onClick}>{entry.label}</button> : <span className="rail-label" aria-current={entry.current ? 'step' : undefined}>{entry.label}</span>}
       <StatusLine status={entry.status} reason={entry.reason} waitingOn={entry.waitingOn} ready={entry.ready}/>
-      {entry.current && entry.substeps.length > 0 && <ol className="substeps">{entry.substeps.map((substep) => <li key={substep.label} className={substep.current ? 'current' : ''}>{substep.label}</li>)}</ol>}
+      {entry.current && entry.substeps.length > 0 && <ol className="substeps">{entry.substeps.map((substep) => <li key={substep.label} className={substep.current ? 'current' : ''} aria-current={substep.current ? 'step' : undefined}>{substep.label}</li>)}</ol>}
     </div>
   </li>
 }
