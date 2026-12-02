@@ -97,7 +97,7 @@ export function OverviewScreen() {
     <PageHeader eyebrow="Application overview" eyebrowIcon={<Home size={20} aria-hidden="true"/>} title={returning ? `Welcome back, ${firstName}` : 'Your application'} lead={lead}/>
     {returning && <div aria-live="polite"><Alert title="Since you were last here">We confirmed Boulangerie Laval inc. with the Quebec business registry. Nothing else changed.</Alert></div>}
     <Card className="overview-list-card" aria-labelledby="overview-list-title">
-      <div className="overview-list-heading"><h2 id="overview-list-title">{returning ? 'Your application' : 'Your sections'}</h2><p className="small muted">Sections open in order</p></div>
+      <div className="overview-list-heading"><h2 id="overview-list-title">Your application</h2><p className="small muted">Sections open in order</p></div>
       <ol className="overview-list">
         <SectionRow title={BEFORE_LABEL} status={sectionStatus(state, 'before').status === 'complete' ? 'complete' : 'in_progress'} action={next === 'before' ? { label: 'Finish About you', onClick: () => go('02-5-about-you'), primary: true } : undefined}/>
         {statuses.map(({ section, state: current }) => {

@@ -197,21 +197,24 @@ export function QRCode() {
 export type TrackerMode = 'waiting' | 'action' | 'review' | 'approved' | 'declined' | 'submitted'
 /* Four stages for every mode, so 09.4, 10.1-10.5 and 11.8 share one vocabulary.
    Done and not-started stages keep their status word as visually hidden text. */
-export function StatusTracker({ mode = 'waiting', title = 'Where things stand', compact = false }: { mode?: TrackerMode; title?: string; compact?: boolean }) {
+/* viewer 'signer' (11.8): the applicant submitted, so stage 1 names them and “(you)” marks the signer. */
+export function StatusTracker({ mode = 'waiting', title = 'Where things stand', compact = false, viewer = 'applicant' }: { mode?: TrackerMode; title?: string; compact?: boolean; viewer?: 'applicant' | 'signer' }) {
   const { state } = useApp()
   const at = submittedAt(state.submitted)
   const day = formatLongDate(at)
   const signers = state.people.filter((person) => person.signer)
   const others = signers.filter((person) => !person.primary)
+  const applicant = state.people.find((person) => person.primary)
+  const isYou = (person: { primary?: boolean }) => viewer === 'signer' ? !person.primary : Boolean(person.primary)
   const signersSigning = mode === 'waiting' || mode === 'submitted'
   const signed = signersSigning ? signers.length - others.length : signers.length
   const active = signersSigning ? 1 : mode === 'approved' || mode === 'declined' ? 4 : 2
   const names = signers.map((person) => `${person.firstName} ${person.lastName}`)
   const namesSigned = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} signed` : `${names[0] ?? 'Everyone'} signed`
   const stages: { title: string; state?: string; detail?: string }[] = [
-    { title: 'You submitted the application', state: `${day}, ${formatTime(at)}` },
+    { title: viewer === 'signer' ? `${applicant?.firstName ?? 'Marie'} submitted the application` : 'You submitted the application', state: `${day}, ${formatTime(at)}` },
     { title: 'Signers verify and sign', state: signersSigning ? (mode === 'submitted' ? `${others.length} left` : `${signed} of ${signers.length} done`) : undefined, detail: signersSigning ? undefined : namesSigned },
-    { title: 'We review the application', state: mode === 'action' ? 'Paused · waiting for you' : mode === 'review' ? 'In progress' : undefined, detail: mode === 'action' ? 'Send {document requested} by {date}' : mode === 'review' ? 'We’re reviewing. Nothing is needed from you.' : signersSigning ? `Starts when everyone has signed. Usually ${REVIEW_TIME}.` : undefined },
+    { title: 'We review the application', state: mode === 'action' ? 'Paused · waiting for you' : mode === 'review' ? 'In progress' : undefined, detail: mode === 'action' ? 'Send the document we asked for. The date is in the request above.' : mode === 'review' ? 'We’re reviewing. Nothing is needed from you.' : signersSigning ? `Starts when everyone has signed. Usually ${REVIEW_TIME}.` : undefined },
     { title: 'Decision', state: mode === 'approved' ? 'Approved' : mode === 'declined' ? 'Not approved' : undefined, detail: mode === 'declined' ? 'See “What you can do next” above.' : mode === 'approved' ? undefined : 'We email you and update this page.' },
   ]
   return <Card className={`status-tracker ${mode}`} title={title} subtitle={mode === 'submitted' ? 'Application status: waiting for signers to complete their information.' : undefined}><ol className="status-list">{stages.map((stage, index) => {
@@ -225,7 +228,7 @@ export function StatusTracker({ mode = 'waiting', title = 'Where things stand', 
       <div className="status-stage-content">
         <div className="row-between"><span className="status-stage-title">{stage.title}<span className="sr-only"> · {spoken}</span></span>{stage.state && <span className={`status-stage-state ${done ? 'completed' : declined ? 'declined' : ''}`}>{stage.state}</span>}</div>
         {stage.detail && (!compact || current) && <p className="small muted">{stage.detail}</p>}
-        {signersSigning && index === 1 && <ul className="tracker-signers">{signers.map((person) => <li key={person.id}><span className="tracker-signer-name">{person.firstName} {person.lastName}{person.primary ? ' (you)' : ''}</span><span className="small muted">{person.primary ? `Signed ${day}` : `Invited ${day} · not started`}</span></li>)}</ul>}
+        {signersSigning && index === 1 && <ul className="tracker-signers">{signers.map((person) => <li key={person.id}><span className="tracker-signer-name">{person.firstName} {person.lastName}{isYou(person) ? ' (you)' : ''}</span><span className="small muted">{person.primary ? `Signed ${day}` : `Invited ${day} · not started`}</span></li>)}</ul>}
       </div>
     </li>
   })}</ol></Card>

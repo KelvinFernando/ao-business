@@ -138,7 +138,7 @@ export function createDemoPreset(preset: DemoPreset): DemoState {
       before: { status: 'complete' },
       business: { status: 'complete' },
       package: { status: 'complete' },
-      people: { status: 'needs_attention', reason: '15% not assigned' },
+      people: { status: 'needs_attention', reason: '15% of ownership isn’t assigned' },
       you_id: { status: 'in_progress', reason: 'ID check not started', progress: { done: 1, total: 2 } },
       tax: { status: 'not_started' },
       review: { status: 'locked', reason: 'finish 3 more sections' },
@@ -197,8 +197,8 @@ export function sectionStatus(model: AppModel, section: SectionId): SectionState
   const stored = model.sections[section]
   if (section === 'people') {
     const total = ownershipTotal(model)
-    if (total !== 100) return { ...stored, status: 'needs_attention', reason: total < 100 ? `${100 - total}% not assigned` : `${total - 100}% over 100%` }
-    if (stored.status === 'needs_attention' && (stored.reason?.includes('not assigned') || stored.reason?.includes('over 100%'))) {
+    if (total !== 100) return { ...stored, status: 'needs_attention', reason: total < 100 ? `${100 - total}% of ownership isn’t assigned` : `Ownership is ${total - 100}% over 100%` }
+    if (stored.status === 'needs_attention' && (stored.reason?.includes('isn’t assigned') || stored.reason?.includes('over 100%'))) {
       const complete = stored.progress ? stored.progress.done === stored.progress.total : false
       return { ...stored, status: complete ? 'complete' : 'in_progress', reason: undefined }
     }
@@ -453,7 +453,7 @@ export function runStateModelChecks() {
     ['fresh: starting package separate from final package', fresh.startingPackage === 'digital' && fresh.package === null && chosenPackage(fresh) === 'digital'],
     ['midway: Business complete', sectionStatus(midway, 'business').status === 'complete'],
     ['midway: Package complete with Digital', sectionStatus(midway, 'package').status === 'complete' && chosenPackage(midway) === 'digital'],
-    ['midway: 85% ownership gives 15% not assigned', ownershipTotal(midway) === 85 && sectionStatus(midway, 'people').reason === '15% not assigned'],
+    ['midway: 85% ownership gives 15% of ownership isn’t assigned', ownershipTotal(midway) === 85 && sectionStatus(midway, 'people').reason === '15% of ownership isn’t assigned'],
     ['midway: You and your ID in progress', sectionStatus(midway, 'you_id').status === 'in_progress'],
     ['midway: Tax not started', sectionStatus(midway, 'tax').status === 'not_started'],
     ['midway: Review locked for 3 sections', sectionStatus(midway, 'review').reason === 'finish 3 more sections'],
@@ -464,7 +464,7 @@ export function runStateModelChecks() {
     ['ready: Review ready', !reviewLocked(ready) && sectionStatus(ready, 'review').status === 'complete'],
     ['ready: next action is Review', nextAction(ready) === 'review'],
     ['returning: notice enabled', hasReturningNotice(returning)],
-    ['returning: midway state retained', sectionStatus(returning, 'people').reason === '15% not assigned'],
+    ['returning: midway state retained', sectionStatus(returning, 'people').reason === '15% of ownership isn’t assigned'],
     ['after-change: Tax needs one answer', sectionStatus(afterChange, 'tax').status === 'needs_attention' && sectionStatus(afterChange, 'tax').reason === '1 new question'],
     ['after-change: Review locked for one fix', sectionStatus(afterChange, 'review').reason === 'fix 1 section'],
     ['after-change: Tax is next', nextAction(afterChange) === 'tax'],

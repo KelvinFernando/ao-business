@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, Bell, Check, Clock3, Mail } from 'lucide-react'
-import { ActionBar, Alert, Badge, Button, Card, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField } from '../components/ui'
+import { ActionBar, Alert, Badge, Button, Card, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField, StatusTracker } from '../components/ui'
+import { formatLongDate, formatTime, submittedAt } from '../components/dates'
 import { array, bool, chosenPackage, ownershipTotal, reviewLocked, sectionStatus, text, useApp } from '../state/AppState'
 import { AgreementForm, DefinitionGrid, PackageRecommendation, PageHeader, ReviewCards, SignAndSubmitForm } from './shared'
 import { applicationSectionOrder, sectionConfigs } from '../flow/sections'
@@ -46,11 +47,11 @@ export function NeedsScreen() {
 function PackageCompareModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { state, setPackage } = useApp()
   if (!open) return null
-  const rows = [['Monthly fee', PACKAGE_PRICES.digital, PACKAGE_PRICES.hybrid, PACKAGE_PRICES.premium], ['Monthly fee reduction', '$0 with eligible card¹', '—', '$0 with $80,000+ balance; $80 with eligible card'], ['Digital transactions', 'Unlimited', '10 digital or assisted', 'Unlimited'], ['Assisted transactions', 'Not included', 'Included in the 10', '100'], ['Cheque deposits', 'Unlimited (ABM, mobile, scanner)', 'Unlimited', 'Unlimited'], ['Interac e-Transfers', '12', '2', 'Unlimited'], ['Cash deposits', 'Not included (fees apply)', 'Not included', 'Included'], ['Clover batch deposits', 'Included', '—', '—']]
+  const rows = [['Monthly fee', PACKAGE_PRICES.digital, PACKAGE_PRICES.hybrid, PACKAGE_PRICES.premium], ['Monthly fee reduction', '$0 with eligible card', '—', '$0 with $80,000+ balance; $80 with eligible card'], ['Digital transactions', 'Unlimited', '10 digital or assisted', 'Unlimited'], ['Assisted transactions', 'Not included', 'Included in the 10', '100'], ['Cheque deposits', 'Unlimited (ABM, mobile, scanner)', 'Unlimited', 'Unlimited'], ['Interac e-Transfers', '12', '2', 'Unlimited'], ['Cash deposits', 'Not included (fees apply)', 'Not included', 'Included'], ['Clover batch deposits', 'Included', '—', '—']]
   return <Modal title="Compare business packages" className="compare-modal" onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
     <p>See what each package includes side by side. You can pick any package.</p>
     <div className="compare-modal-table"><table className="data-table compare-table"><thead><tr><th>Select a package</th>{(['digital', 'hybrid', 'premium'] as const).map((id) => <th key={id} className={chosenPackage(state) === id ? 'selected' : ''}><label className="stack-sm"><input type="radio" name="compare-package" checked={chosenPackage(state) === id} onChange={() => setPackage(id)}/><span>{packageInfo[id][0]}</span>{id === chosenPackage(state) && <Badge tone="primary">Your chosen package</Badge>}</label></th>)}</tr></thead><tbody>{rows.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={index} className={index > 0 && chosenPackage(state) === (['digital', 'hybrid', 'premium'] as const)[index - 1] ? 'selected' : ''}>{cell}</td>)}</tr>)}<tr><td/>{[0, 1, 2].map((index) => <td key={index}><a href="about:blank" target="_blank" rel="noopener">Full details and fees</a></td>)}</tr></tbody></table></div>
-    <p className="small muted">Fees as of {'{date}'} · source nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now.</p>
+    <p className="small muted">Source: nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now.</p>
   </Modal>
 }
 
@@ -71,7 +72,7 @@ export function RecommendationScreen({ hybrid = false }: { hybrid?: boolean }) {
   const changeAnswers = <LinkButton onClick={() => go('08-1-needs')}>Change answers</LinkButton>
   const lead = stillFits
     ? <>It matches your answers. Switch any time before you sign. {changeAnswers}</>
-    : <>You said you make about 15 assisted (in-branch) transactions a month. The {startingName} doesn’t include assisted transactions, so fees may apply. Switch any time before you sign. {changeAnswers}</>
+    : <>The {startingName} doesn’t include assisted (in-branch) transactions, so fees may apply if you need them. The Hybrid Package includes 10 digital or assisted transactions a month. Switch any time before you sign. {changeAnswers}</>
   const nextSection = applicationSectionOrder[applicationSectionOrder.indexOf('package') + 1]
   const continueLabel = chosenPackage(state) === state.startingPackage ? `Keep ${chosenName}` : `Choose ${chosenName}`
   return <>
@@ -88,8 +89,8 @@ export function RecommendationScreen({ hybrid = false }: { hybrid?: boolean }) {
 
 export function CompareScreen() {
   const {state,setPackage,go}=useApp(); const [name,fee]=packageInfo[chosenPackage(state)]
-  const rows=[['Monthly fee','$7','$10','$100'],['Monthly fee reduction','$0 with eligible card¹','—','$0 with $80,000+ balance; $80 with eligible card'],['Digital transactions','Unlimited','10 digital or assisted','Unlimited'],['Assisted transactions','Not included','Included in the 10','100'],['Cheque deposits','Unlimited (ABM, mobile, scanner)','Unlimited','Unlimited'],['Interac e-Transfers','12','2','Unlimited'],['Cash deposits','Not included (fees apply)','Not included','Included'],['Clover batch deposits','Included','—','—']]
-  return <><PageHeader eyebrow="Package and services · Part 2 of 2" title="Compare business packages" lead="See what each package includes side by side. Your recommended package is selected, but you can pick any of them."/><Card style={{overflowX:'auto'}}><table className="data-table compare-table"><thead><tr><th>Select a package</th>{(['digital','hybrid','premium'] as const).map(id=><th key={id} className={chosenPackage(state)===id?'selected':''}><label className="stack-sm"><input type="radio" name="compare-package" checked={chosenPackage(state)===id} onChange={()=>setPackage(id)}/><span>{packageInfo[id][0]}</span>{id===chosenPackage(state)&&<Badge tone="primary">Your chosen package</Badge>}</label></th>)}</tr></thead><tbody>{rows.map(row=><tr key={row[0]}>{row.map((cell,i)=><td key={i} className={i>0&&chosenPackage(state)===(['digital','hybrid','premium'] as const)[i-1]?'selected':''}>{cell}</td>)}</tr>)}<tr><td/>{[0,1,2].map(i=><td key={i}><a href="about:blank" target="_blank" rel="noopener">Full details and fees</a></td>)}</tr></tbody></table></Card><p className="small muted">Fees as of {'{date}'} · source nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now. Fees start after approval and you can change package later.</p><ActionBar back="08-2-recommendation" continueLabel={`Continue with ${name} – ${fee}/month`} onContinue={()=>go('09-1-review')}/></>
+  const rows=[['Monthly fee','$7','$10','$100'],['Monthly fee reduction','$0 with eligible card','—','$0 with $80,000+ balance; $80 with eligible card'],['Digital transactions','Unlimited','10 digital or assisted','Unlimited'],['Assisted transactions','Not included','Included in the 10','100'],['Cheque deposits','Unlimited (ABM, mobile, scanner)','Unlimited','Unlimited'],['Interac e-Transfers','12','2','Unlimited'],['Cash deposits','Not included (fees apply)','Not included','Included'],['Clover batch deposits','Included','—','—']]
+  return <><PageHeader eyebrow="Package and services · Part 2 of 2" title="Compare business packages" lead="See what each package includes side by side. Your recommended package is selected, but you can pick any of them."/><Card style={{overflowX:'auto'}}><table className="data-table compare-table"><thead><tr><th>Select a package</th>{(['digital','hybrid','premium'] as const).map(id=><th key={id} className={chosenPackage(state)===id?'selected':''}><label className="stack-sm"><input type="radio" name="compare-package" checked={chosenPackage(state)===id} onChange={()=>setPackage(id)}/><span>{packageInfo[id][0]}</span>{id===chosenPackage(state)&&<Badge tone="primary">Your chosen package</Badge>}</label></th>)}</tr></thead><tbody>{rows.map(row=><tr key={row[0]}>{row.map((cell,i)=><td key={i} className={i>0&&chosenPackage(state)===(['digital','hybrid','premium'] as const)[i-1]?'selected':''}>{cell}</td>)}</tr>)}<tr><td/>{[0,1,2].map(i=><td key={i}><a href="about:blank" target="_blank" rel="noopener">Full details and fees</a></td>)}</tr></tbody></table></Card><p className="small muted">Source: nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now. Fees start after approval and you can change package later.</p><ActionBar back="08-2-recommendation" continueLabel={`Continue with ${name} – ${fee}/month`} onContinue={()=>go('09-1-review')}/></>
 }
 
 function ReviewLocked() {
@@ -136,18 +137,20 @@ export function EditBusinessScreen() {
 export function SubmittedScreen() {
   const { go, state } = useApp()
   const otherSigners = state.people.filter((person) => person.signer && !person.primary)
-  const submittedAt = state.submitted?.at ? new Date(state.submitted.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) : 'May 12, 2025 at 11:20 a.m. ET'
+  const sent = submittedAt(state.submitted)
+  const submittedOn = `${formatLongDate(sent)}, ${formatTime(sent)}`
   return <>
     <span className="icon-circle success large"><Check size={32}/></span>
-    <PageHeader title="Your part is done, Marie" lead={otherSigners.length ? `We received the application for ${state.legalName}. Our review starts once Luc Gagnon verifies his identity and signs.` : `We received the application for ${state.legalName}. Our review starts now.`}/>
-    <Card className="status-card"><p><Mail size={16}/> We’ve emailed a confirmation to {text(state.data.email)}.</p><p><Bell size={16}/> We’ll email you and update your dashboard at each stage.</p><p><Clock3 size={16}/> Typical review: {REVIEW_TIME} after everyone signs. We’ll only contact you if we need more information.</p></Card>
-    <Card className="application-summary"><div className="summary-heading"><span className="muted">Business account application</span><div className="row-between"><h2>{state.legalName}</h2><Badge tone={otherSigners.length ? 'warning' : 'tint'}>{otherSigners.length ? 'Waiting for another signer' : 'Ready for review'}</Badge></div></div>{otherSigners.length > 0 && <p>Your application is on hold until every authorized signer completes their part.</p>}<hr className="divider"/><DefinitionGrid items={[["Reference", state.reference], ["Submitted on", submittedAt], ["Product", packageInfo[chosenPackage(state)][0]]]}/></Card>
-    {otherSigners.length > 0 && <Card title="What Luc needs to do" subtitle="We emailed Luc a secure link that’s unique to him."><ol className="number-list">{[
-      ['Consent', 'Allow us to collect, use and verify his information.'],
-      ['Confirm your details', 'Check what Marie entered and add the details only he can give.'],
+    <PageHeader title="Your part is done, Marie" lead={otherSigners.length ? `We received the application for ${state.legalName}. Our review starts once Luc Gagnon verifies their identity and signs.` : `We received the application for ${state.legalName}. Our review starts now.`}/>
+    <Card className="status-card"><p><Mail size={16}/> We’ve emailed a confirmation to {text(state.data.email)}.</p><p><Bell size={16}/> We’ll email you and update your application status page at each stage.</p><p><Clock3 size={16}/> Review usually takes {REVIEW_TIME} after everyone signs. We’ll only contact you if we need more information.</p></Card>
+    <Card className="application-summary"><div className="summary-heading"><span className="muted">Business account application</span><div className="row-between"><h2>{state.legalName}</h2>{otherSigners.length === 0 && <Badge tone="tint">In progress with us</Badge>}</div></div>{otherSigners.length > 0 && <p>Your application is on hold until every authorized signer completes their part.</p>}<hr className="divider"/><DefinitionGrid items={[["Reference", state.reference], ["Submitted on", submittedOn], ["Product", packageInfo[chosenPackage(state)][0]]]}/></Card>
+    {otherSigners.length > 0 && <Card title="What Luc needs to do" subtitle="We emailed Luc a secure link that’s unique to Luc."><ol className="number-list">{[
+      ['Consent', 'Allow us to collect, use and verify Luc’s information.'],
+      ['Confirm your details', 'Check what Marie entered and add the details only Luc can give.'],
       ['Verify your identity', 'Use valid government-issued photo ID, like a driver’s licence or passport.'],
       ['Review and sign', 'Accept the account agreement electronically.'],
     ].map(([title, body], index) => <li key={title}><span className="number-circle">{index + 1}</span><div><strong>{title}</strong><p className="small muted">{body}</p></div></li>)}</ol></Card>}
+    <StatusTracker mode={otherSigners.length ? 'submitted' : 'review'}/>
     <Alert>You can no longer change your answers online. If something is wrong, call us at {PHONE} and give your reference number.</Alert>
     <div className="row"><Button onClick={() => go('10-1-status-waiting-signer')}>See application status<ArrowRight size={16}/></Button><a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a></div>
   </>

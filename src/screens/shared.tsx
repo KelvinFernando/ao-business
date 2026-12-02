@@ -50,7 +50,7 @@ export function PackageRecommendation({ suggested = 'digital' }: { suggested?: P
       </div>
     </Card>
     <Card className="package-others" aria-labelledby="package-others-title">
-      <div className="package-others-head"><h2 id="package-others-title">Or choose another package</h2><LinkButton onClick={() => window.dispatchEvent(new CustomEvent('dco-compare-packages'))}>Compare all three side by side</LinkButton></div>
+      <div className="package-others-head"><h2 id="package-others-title">Or choose another package</h2><LinkButton onClick={() => window.dispatchEvent(new CustomEvent('dco-compare-packages'))}>Compare all packages</LinkButton></div>
       <div className="package-others-list">{others.map((id) => {
         const pkg = recommendedPackages[id]
         return <label key={id} className={`package-option ${chosen === id ? 'selected' : ''}`}><input id={`package-${id}`} type="radio" name="package" checked={chosen === id} onChange={() => setPackage(id)}/><span className="radio-dot"/><span className="package-option-copy"><strong>{pkg.name}</strong><span className="small muted">{pkg.line}</span></span><span className="package-option-fee">{pkg.fee}/month</span></label>
