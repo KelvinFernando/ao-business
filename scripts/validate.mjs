@@ -190,6 +190,8 @@ if (/\{[^}]*\}/.test(submittedText)) failures.push('09-4: {token} visible')
 if (/Waiting for another signer|dashboard/i.test(submittedText)) failures.push('09-4: old badge or "dashboard" still shown')
 if (await page.locator('main .status-tracker .status-stage').count() !== 4) failures.push('09-4: shared StatusTracker missing')
 if (!/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}, \d{2}:\d{2}/.test(submittedText)) failures.push('09-4: submitted date is not Month D, YYYY')
+// Fix 2 · N3: the lead never prints a double period after a legal name ending in "." (inc.).
+if (/\.\./.test(submittedText)) failures.push('09-4: double period ("inc..") in text')
 // Fix 1 · item 6: status meta lines and the tracker carry no {tokens}; item 1 on status pages.
 for (const route of ['10-1-status-waiting-signer', '10-2-action-required', '10-3-under-review', '10-4-account-open', '10-5-not-approved']) {
   await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
@@ -199,6 +201,15 @@ for (const route of ['10-1-status-waiting-signer', '10-2-action-required', '10-3
   if (/\{[^}]*\}/.test(await page.locator('main .status-tracker').innerText())) failures.push(`${route}: {token} in tracker`)
   if (pronouns.test(text)) failures.push(`${route}: pronoun for Luc or Marie: ${text.match(pronouns)?.[0]}`)
 }
+// Fix 2 · T1: 10.5 link labels carry no {link}; "When can I apply again?" appears once; 10.4 has no {Next step 2}.
+await page.goto('http://127.0.0.1:4173/#/10-5-not-approved?v=default')
+await page.waitForTimeout(80)
+const declinedText = await page.locator('main').innerText()
+if (await page.getByRole('link', { name: 'Book a meeting', exact: true }).count() !== 1 || await page.getByRole('link', { name: 'See other ways we can help your business', exact: true }).count() !== 1 || /\{link\}/.test(declinedText)) failures.push('10-5: link labels still carry {link}')
+if ((declinedText.match(/When can I apply again\?/g) ?? []).length !== 1) failures.push('10-5: "When can I apply again?" should appear once')
+await page.goto('http://127.0.0.1:4173/#/10-4-account-open?v=default')
+await page.waitForTimeout(80)
+if (/\{Next step 2\}|\{Short explanation\}/.test(await page.locator('main').innerText())) failures.push('10-4: {Next step 2} still shown')
 await page.goto('http://127.0.0.1:4173/#/10-1-status-waiting-signer?v=default')
 await clickButton('Update Luc’s contact details')
 if (pronouns.test(await page.locator('main').innerText())) failures.push('10-1: pronoun in update-contact form')
@@ -250,6 +261,8 @@ if (!page.url().includes('11-8-signer-done')) failures.push('happy path: signer 
 const signerDone = await page.locator('main').innerText()
 if (/You submitted/.test(signerDone) || !/Marie submitted the application/.test(signerDone)) failures.push('11-8: tracker stage 1 is not "Marie submitted the application"')
 if (/\{[^}]*\}/.test(signerDone) || /\b(he|him|his|she|her|hers)\b/i.test(signerDone)) failures.push('11-8: {token} or pronoun visible')
+// Fix 2 · N2: the signer's Decision stage does not promise Luc the emails Marie gets.
+if (/We email you and update this page/.test(signerDone) || !/We email Marie and let you know the result\./.test(signerDone)) failures.push('11-8: Decision stage still says "We email you"')
 await page.goto('http://127.0.0.1:4173/#/02-1-prequal?v=default')
 await page.locator('.screen-jump').click()
 await page.getByLabel('Find a screen').fill('Account open')
