@@ -40,12 +40,15 @@
   --color-brand-navy: #00314D;
   --color-text: var(--color-grey900);
   --color-text-muted: var(--color-grey600);
-  --color-border: var(--color-grey200);
+  --color-border: var(--color-grey200); /* dividers and cards only; 1.96:1 on white is too faint for a control */
+  --color-border-input: var(--color-grey500); /* every input-like box: 4.64:1 on white (WCAG 1.4.11) */
   --color-divider: var(--color-grey075);
   --color-page: var(--color-blue050);
   --color-primary: var(--color-blue700);
   --color-primary-hover: var(--color-blue800);
   --color-primary-tint: var(--color-blue075);
+  --color-primary-on-tint: var(--color-blue800); /* text on --color-primary-tint: 5.39:1 (blue700 is 4.29:1) */
+  --color-success-on-tint: var(--color-text); /* text on --color-success-bg: ink 10.26:1 (green is 3.77:1) */
   --color-focus: var(--color-grey900);
   --font-heading: Outfit, system-ui, sans-serif;
   --font-body: Inter, system-ui, sans-serif;
@@ -80,7 +83,15 @@
   --radius-card-button: 16px;
   --radius-pill: 999px;
   --shadow-card: 0 1px 4px #2B2D3114;
-  --focus-ring: 0 0 0 2px var(--color-white), 0 0 0 4px var(--color-focus);
+  /* Focus: one mechanism, outline, so forced-colors mode keeps it. */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  /* Stacking: the only z-index values base.css may use. Native <dialog> and popovers use the top layer instead. */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-overlay: 100;
+  --z-modal: 200;
+  --z-toast: 300;
   /* Motion: the only durations and easings the rail motion may use (src/shell/motion.ts reads them). */
   --motion-blip: 60ms;
   --motion-press: 120ms;
