@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Building2, Check, ChevronDown, CircleCheck, Home, IdCard, Landmark, Package, PanelLeftClose, PanelLeftOpen, PenLine, Phone, UserRound, Users, X } from 'lucide-react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Check, ChevronDown, ChevronLeft, CircleCheck, Home, Phone, X } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import logo from '../assets/nbc-logo.svg'
 import { type ScreenDef } from '../flow/registry'
 import { applicationSectionOrder, BEFORE_LABEL, beforeYouApplyParts, partForScreen, routeForSection, sectionConfigs, sectionForScreen, type ApplicationSectionId } from '../flow/sections'
 import { chosenPackage, isSectionAvailable, sectionStatus, useApp, type SectionState, type Status } from '../state/AppState'
-import { Button, Modal, RailItem } from '../components/ui'
+import { Button, Modal, RailItem, StatusIcon, StatusLine } from '../components/ui'
 
 const signerLabels = ['Consent','Confirm your details','Verify your identity','Review and sign']
 const signerRoutes = ['11-4-signer-consent','11-5-signer-personal-info','11-6-signer-identity','11-7-signer-agreement']
@@ -36,10 +36,10 @@ function SignerStepper({ current }: { current: number }) {
 
 const packageName = (value: ReturnType<typeof chosenPackage>) => value === 'hybrid' ? 'Hybrid' : value === 'premium' ? 'Premium' : 'Digital'
 
-const sectionIcons: Record<ApplicationSectionId, typeof Home> = { business: Building2, package: Package, people: Users, you_id: IdCard, tax: Landmark }
-const railStatusWord = (status: Status) => status === 'complete' ? 'complete' : status === 'in_progress' ? 'in progress' : status === 'needs_attention' ? 'needs attention' : status === 'locked' ? 'not available yet' : status === 'waiting' ? 'waiting' : 'not started'
+/* Same words the rail's status line shows, so a spine tooltip reads like the folded label. */
+const spineStatusWord = (entry: RailEntry) => entry.ready && entry.status === 'complete' ? 'Ready' : entry.status === 'not_started' ? 'Not started' : entry.status === 'in_progress' ? 'In progress' : entry.status === 'needs_attention' ? 'Needs attention' : entry.status === 'waiting' ? `Waiting for ${entry.waitingOn?.[0] ?? 'someone'}` : entry.status === 'locked' ? 'Locked' : 'Complete'
 
-interface RailEntry { key: string; label: string; icon: typeof Home; status: Status; reason?: string; waitingOn?: string[]; current: boolean; onClick?: () => void; substeps: { label: string; current: boolean }[]; ready?: boolean }
+interface RailEntry { key: string; label: string; status: Status; reason?: string; waitingOn?: string[]; current: boolean; onClick?: () => void; substeps: { label: string; current: boolean }[]; ready?: boolean }
 
 function useRailEntries(screen: ScreenDef): RailEntry[] {
   const { go, state, setSection } = useApp()
@@ -61,45 +61,53 @@ function useRailEntries(screen: ScreenDef): RailEntry[] {
     return current.reason
   }
   return [
-    { key: 'before', label: BEFORE_LABEL, icon: UserRound, status: beforeStatus, reason: currentSection === 'before' && currentPart ? `part ${currentPart} of ${beforeYouApplyParts.length}` : undefined, current: currentSection === 'before', substeps: currentSection === 'before' ? beforeYouApplyParts.map((part, index) => ({ label: part.label, current: currentPart === index + 1 })) : [] },
+    { key: 'before', label: BEFORE_LABEL, status: beforeStatus, reason: currentSection === 'before' && currentPart ? `part ${currentPart} of ${beforeYouApplyParts.length}` : undefined, current: currentSection === 'before', substeps: currentSection === 'before' ? beforeYouApplyParts.map((part, index) => ({ label: part.label, current: currentPart === index + 1 })) : [] },
     ...applicationSectionOrder.map((section): RailEntry => {
       const current = sectionStatus(state, section)
       const config = sectionConfigs[section]
       const available = isSectionAvailable(state, section)
-      return { key: section, label: config.label, icon: sectionIcons[section], status: available ? current.status : 'locked', reason: available ? reasonFor(section, current) : undefined, waitingOn: current.waitingOn, current: currentSection === section, onClick: available ? () => openSection(section) : undefined, substeps: config.parts.length > 1 ? config.parts.map((part, index) => ({ label: part.label, current: currentPart === index + 1 })) : [] }
+      return { key: section, label: config.label, status: available ? current.status : 'locked', reason: available ? reasonFor(section, current) : undefined, waitingOn: current.waitingOn, current: currentSection === section, onClick: available ? () => openSection(section) : undefined, substeps: config.parts.length > 1 ? config.parts.map((part, index) => ({ label: part.label, current: currentPart === index + 1 })) : [] }
     }),
-    { key: 'review', label: 'Review and sign', icon: PenLine, status: review.status, current: currentSection === 'review', onClick: review.status === 'locked' ? undefined : () => go('09-1-review'), substeps: [], ready: review.status === 'complete' },
+    { key: 'review', label: 'Review and sign', status: review.status, current: currentSection === 'review', onClick: review.status === 'locked' ? undefined : () => go('09-1-review'), substeps: [], ready: review.status === 'complete' },
   ]
 }
 
-/* GLOBAL SHELL — Left navigation. Answers “Where am I right now?” Shown from pre-qualification onward. */
-function ApplicationRail({ screen, entries }: { screen: ScreenDef; entries: RailEntry[] }) {
+/* GLOBAL SHELL — Left navigation. Answers “Where am I right now?” Shown from pre-qualification onward.
+   In the sidebar it can fold to a spine: labels fade away and the status glyphs stay on their lane (x 40). */
+function ApplicationRail({ screen, entries, spine }: { screen: ScreenDef; entries: RailEntry[]; spine?: { collapsed: boolean } }) {
   const { go } = useApp()
+  const onOverview = screen.id === '01-0-overview'
   return <>
-    <button type="button" className={`overview-home ${screen.id === '01-0-overview' ? 'current' : ''}`} aria-current={screen.id === '01-0-overview' ? 'page' : undefined} onClick={() => go('01-0-overview')}><Home size={20}/>Application overview</button>
-    <nav className="section-rail" aria-label="Application sections"><ol className="section-rail-list">
-      {entries.map((entry, index) => <RailItem key={entry.key} label={entry.label} status={entry.status} reason={entry.reason} waitingOn={entry.waitingOn} current={entry.current} connector={index < entries.length - 1} ready={entry.ready} onClick={entry.onClick} substeps={entry.substeps}/>)}
+    <button type="button" className={`overview-home tip-host ${onOverview ? 'current' : ''}`} aria-current={onOverview ? 'page' : undefined} aria-label="Application overview" onClick={() => go('01-0-overview')}><Home size={20} aria-hidden="true"/><span className="rail-fold">Application overview</span>{spine && <span className="tip" aria-hidden="true">Application overview</span>}</button>
+    <nav className="section-rail" aria-label={spine ? 'Steps' : 'Application sections'}><ol className="section-rail-list">
+      {entries.map((entry, index) => spine
+        ? <StepRow key={entry.key} entry={entry} connector={index < entries.length - 1} collapsed={spine.collapsed}/>
+        : <RailItem key={entry.key} label={entry.label} status={entry.status} reason={entry.reason} waitingOn={entry.waitingOn} current={entry.current} connector={index < entries.length - 1} ready={entry.ready} onClick={entry.onClick} substeps={entry.substeps}/>)}
     </ol></nav>
   </>
 }
 
-/* Collapsed state: a narrow rail of section icons that keeps current and completed states. */
-function CollapsedRail({ screen, entries }: { screen: ScreenDef; entries: RailEntry[] }) {
-  const { go } = useApp()
-  const onOverview = screen.id === '01-0-overview'
-  return <nav className="collapsed-rail" aria-label="Application sections">
-    <ol>
-      <li><button type="button" className={`rail-icon ${onOverview ? 'current' : ''}`} aria-current={onOverview ? 'page' : undefined} aria-label="Application overview" title="Application overview" onClick={() => go('01-0-overview')}><Home size={20}/></button></li>
-      {entries.map((entry) => {
-        const Icon = entry.icon
-        const name = `${entry.label}, ${entry.ready ? 'ready' : railStatusWord(entry.status)}`
-        const content = <><Icon size={20}/>{entry.status === 'complete' && !entry.ready && <span className="rail-icon-badge" aria-hidden="true"><Check size={10} strokeWidth={3.5}/></span>}</>
-        return <li key={entry.key}>{entry.onClick
-          ? <button type="button" className={`rail-icon status-${entry.status} ${entry.current ? 'current' : ''}`} aria-current={entry.current ? 'step' : undefined} aria-label={name} title={entry.label} onClick={entry.onClick}>{content}</button>
-          : <span className={`rail-icon status-${entry.status} ${entry.current ? 'current' : ''}`} aria-current={entry.current ? 'step' : undefined} role="img" aria-label={name} title={entry.label}>{content}</span>}</li>
-      })}
-    </ol>
-  </nav>
+/* RailItem's markup plus a glyph target for the spine. When folded, each glyph is the 44px hit row for its step
+   (locked steps stay non-interactive) and carries a "<Step> · <Status>" tooltip. */
+function StepRow({ entry, connector, collapsed }: { entry: RailEntry; connector: boolean; collapsed: boolean }) {
+  const status = spineStatusWord(entry)
+  const glyph = <><StatusIcon status={entry.status}/><span className="tip" aria-hidden="true">{entry.label} · {status}</span></>
+  const name = `${entry.label}, ${status.toLowerCase()}`
+  return <li className={`rail-item ${entry.current ? 'current' : ''}`}>
+    <div className="step-indicator-col">
+      {collapsed
+        ? entry.onClick
+          ? <button type="button" className="spine-glyph tip-host" aria-label={name} aria-current={entry.current ? 'step' : undefined} onClick={entry.onClick}>{glyph}</button>
+          : <span className="spine-glyph tip-host" role="img" aria-label={name}>{glyph}</span>
+        : <StatusIcon status={entry.status}/>}
+      {connector && <span className={`step-connector ${entry.status === 'complete' ? 'done' : ''}`}/>}
+    </div>
+    <div className="rail-item-content rail-fold">
+      {entry.onClick ? <button type="button" className="rail-label" aria-current={entry.current ? 'step' : undefined} onClick={entry.onClick}>{entry.label}</button> : <span className="rail-label" aria-current={entry.current ? 'step' : undefined}>{entry.label}</span>}
+      <StatusLine status={entry.status} reason={entry.reason} waitingOn={entry.waitingOn} ready={entry.ready}/>
+      {entry.current && entry.substeps.length > 0 && <ol className="substeps">{entry.substeps.map((substep) => <li key={substep.label} className={substep.current ? 'current' : ''}>{substep.label}</li>)}</ol>}
+    </div>
+  </li>
 }
 
 /* GLOBAL SHELL — Mobile. Not final: a compact progress control that expands to the full list when needed. */
@@ -113,8 +121,13 @@ function MobileProgress({ screen, entries }: { screen: ScreenDef; entries: RailE
   </details>
 }
 
+/* Width rule: with no stored choice, 1280px and up shows the full steps, narrower folds to the spine, and the default
+   follows resizes. A stored choice ('1' folded, '0' open) wins at any width above 960px; 960px and under uses MobileProgress. */
 const NAV_KEY = 'dao-nav-collapsed'
-const readCollapsed = () => { try { return localStorage.getItem(NAV_KEY) === '1' } catch { return false } }
+const readStoredNav = () => { try { return localStorage.getItem(NAV_KEY) } catch { return null } }
+const WIDE_QUERY = '(min-width: 1280px)'
+const subscribeWide = (onChange: () => void) => { const query = window.matchMedia(WIDE_QUERY); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange) }
+const readWide = () => window.matchMedia(WIDE_QUERY).matches
 
 function HelpPanel({ onClose }: { onClose: () => void }) {
   const { showToast } = useApp()
@@ -147,7 +160,10 @@ function LeaveDialog({ onClose }: { onClose: () => void }) {
 export function Shell({ screen, children }: { screen: ScreenDef; children: ReactNode }) {
   const { overlay, setOverlay } = useApp()
   const location = useLocation()
-  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const [storedNav, setStoredNav] = useState(readStoredNav)
+  const wide = useSyncExternalStore(subscribeWide, readWide)
+  const collapsed = storedNav === '1' || (storedNav !== '0' && !wide)
+  const sidebarRef = useRef<HTMLElement>(null)
   const forcedLeave = screen.id === '12-1-leave-dialog'
   const forcedHelp = screen.id === '12-7-help-panel'
   const isFlow = screen.shell === 'flow' || screen.id === '09-7-change-impact' || forcedLeave || forcedHelp
@@ -158,7 +174,14 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   const entries = useRailEntries(screen)
   const signerStep = screen.signerStep ?? 1
   const progress = isSigner ? ((signerStep - 1) + .5) / 4 * 100 : entries.filter((entry) => entry.status === 'complete').length / entries.length * 100
-  const toggleNav = () => setCollapsed((value) => { const next = !value; try { localStorage.setItem(NAV_KEY, next ? '1' : '0') } catch { /* storage unavailable */ } return next })
+  const toggleNav = () => { const next = collapsed ? '0' : '1'; setStoredNav(next); try { localStorage.setItem(NAV_KEY, next) } catch { /* storage unavailable */ } }
+  /* Escape hides an open tooltip without moving hover or focus (WCAG 1.4.13); the next focus or pointer move brings tooltips back. */
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => { if (event.key === 'Escape') sidebarRef.current?.setAttribute('data-tips-off', '') }
+    document.addEventListener('keydown', listener)
+    return () => document.removeEventListener('keydown', listener)
+  }, [])
+  const tipsOn = () => { if (sidebarRef.current?.hasAttribute('data-tips-off')) sidebarRef.current.removeAttribute('data-tips-off') }
   useEffect(() => {
     document.title = `${screen.title}${isSigner ? `: Step ${signerStep} of 4` : ''} — National Bank`
     const timer = window.setTimeout(() => document.querySelector<HTMLElement>('#main-content h1')?.focus(), 0)
@@ -172,12 +195,11 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
     <Header save={showSidebar && !inBefore && !forcedLeave && !forcedHelp} language={screen.shell === 'pre' && screen.id.startsWith('02')} bordered={!showSidebar}/>
     {showSidebar && <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{width:`${progress}%`}}/></div>}
     <main id="main-content" className={isPre ? 'preflow-main' : isPrepare ? 'prepare-body' : 'flow-body'}>
-      {showSidebar && <aside id="app-sidebar" className={`sidebar ${navCollapsed ? 'collapsed' : ''}`} aria-label="Application progress"><div className="sidebar-inner">
-        {!isSigner && <button type="button" className="nav-toggle" aria-expanded={!navCollapsed} aria-controls="app-sidebar" onClick={toggleNav}>{navCollapsed ? <PanelLeftOpen size={20}/> : <PanelLeftClose size={20}/>}<span className={navCollapsed ? 'sr-only' : ''}>{navCollapsed ? 'Show menu' : 'Hide menu'}</span></button>}
-        {navCollapsed ? <CollapsedRail screen={screen} entries={entries}/> : <>
-          <div><h2 className="sidebar-title">{isSigner ? 'Sign for a business account' : 'Open a business account'}</h2><p className="small muted">Boulangerie Laval inc.</p></div>
-          {isSigner ? <SignerStepper current={signerStep}/> : <ApplicationRail screen={screen} entries={entries}/>}
-        </>}
+      {showSidebar && <aside ref={sidebarRef} id="app-sidebar" className={`sidebar ${navCollapsed ? 'collapsed' : ''}`} aria-label="Application steps" onFocus={tipsOn} onPointerMove={tipsOn}><div className="sidebar-inner">
+        <div className="sidebar-heading rail-fold"><h2 className="sidebar-title">{isSigner ? 'Sign for a business account' : 'Open a business account'}</h2><p className="small muted">Boulangerie Laval inc.</p></div>
+        {/* Seam handle: sits on the sidebar edge, centred on the title row, and travels with the edge. */}
+        {!isSigner && <button type="button" className="seam-handle tip-host" aria-label={navCollapsed ? 'Show steps' : 'Hide steps'} aria-controls="app-sidebar" onClick={toggleNav}><span className="seam-handle-circle"><ChevronLeft size={16} aria-hidden="true"/></span><span className="tip" aria-hidden="true">{navCollapsed ? 'Show steps' : 'Hide steps'}</span></button>}
+        {isSigner ? <SignerStepper current={signerStep}/> : <ApplicationRail screen={screen} entries={entries} spine={{ collapsed: navCollapsed }}/>}
       </div></aside>}
       {showSidebar && !isSigner && <MobileProgress screen={screen} entries={entries}/>}
       {isPre ? <div className={`preflow-column w${screen.width ?? 640} ${screen.shell === 'status' ? 'status-column' : ''} screen-${screen.id}`}>{children}</div> : isPrepare ? children : <div className="main-column"><div className={`content-column in-flow w${screen.width ?? 736} screen-${screen.id}`}>{children}</div></div>}
