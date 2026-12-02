@@ -58,9 +58,13 @@ export interface DemoState extends AppModel {
 }
 
 const initialData: Record<string, unknown> = {
-  structure: 'Corporation', businessRegistered: 'Yes', ownerCount: 2, signerCount: 2,
-  ownersAllIndividuals: 'Yes', applicantIsOwnerSigner: 'Yes', signersAllOwners: 'Yes', all18: 'Yes', allInCanada: 'Yes',
-  operatesInCanada: 'Yes', businessPurpose: 'Yes', onBehalf: 'No',
+  // Pre-qualification answers. MVP assumption: these are NOT retained into the application (see docs/dao-iteration-notes.md).
+  supportedStructure: 'Yes', registeredInCanada: 'Yes', applicantIsOwnerSigner: 'Yes', ownersMax4: 'Yes', signersAllOwners: 'Yes',
+  ownersAllIndividuals: 'Yes', all18: 'Yes', allInCanada: 'Yes', onBehalf: 'No',
+  // Application answers (asked again in the application, even when similar to pre-qualification).
+  structure: 'Corporation',
+  registrations: [{ jurisdiction: 'Quebec', number: '1170 123 456' }], registeredElsewhere: '', registrationCount: 1,
+  verificationConsent: true, marketingConsent: false,
   legalBusinessName: 'Boulangerie Laval inc.', firstName: 'Marie', lastName: 'Tremblay', email: 'marie@boulangerielaval.ca', mobile: '(514) 555-0142',
   privacyConsent: true, accountLanguage: 'English', smsCredentials: false, phoneCode: '123456', signerCode: '123456',
   consents: [true, true, true, true, true], signerConsents: [true, true, true],
@@ -83,7 +87,8 @@ const initialData: Record<string, unknown> = {
 const peopleWithOwnership = (lucOwnership: number): Person[] => [
   { id: 'marie', firstName: 'Marie', lastName: 'Tremblay', title: 'President', email: 'marie@boulangerielaval.ca', mobile: '(514) 555-0142', owner: true, signer: true, ownership: 60, primary: true, mobileVerified: true },
   { id: 'luc', firstName: 'Luc', lastName: 'Gagnon', title: 'Vice-president', email: 'luc@boulangerielaval.ca', mobile: '(514) 555-0177', owner: true, signer: true, ownership: lucOwnership, invited: true, mobileVerified: true },
-  { id: 'sophie', firstName: 'Sophie', lastName: 'Roy', title: 'Secretary', email: 'sophie@boulangerielaval.ca', mobile: '', owner: false, signer: true, ownership: 0, invited: true },
+  // Every signer must also be an owner; Sophie is an owner who doesn't sign.
+  { id: 'sophie', firstName: 'Sophie', lastName: 'Roy', title: 'Secretary', email: 'sophie@boulangerielaval.ca', mobile: '', owner: true, signer: false, ownership: 0 },
 ]
 
 const sectionStates = (overrides: Partial<Record<SectionId, SectionState>> = {}): Record<SectionId, SectionState> => ({
@@ -128,7 +133,7 @@ export function createDemoPreset(preset: DemoPreset): DemoState {
     ...base,
     package: 'digital',
     people: peopleWithOwnership(25),
-    data: { ...base.data, lucPercent: 25, lucAdded: true },
+    data: { ...base.data, lucPercent: 25, lucAdded: true, registeredElsewhere: 'No' },
     sections: sectionStates({
       before: { status: 'complete' },
       business: { status: 'complete' },
@@ -146,7 +151,7 @@ export function createDemoPreset(preset: DemoPreset): DemoState {
     ...base,
     package: 'digital',
     usPerson: false,
-    data: { ...base.data, lucPercent: 40, pep: 'No', lucAdded: true },
+    data: { ...base.data, lucPercent: 40, pep: 'No', lucAdded: true, registeredElsewhere: 'No' },
     people: peopleWithOwnership(40),
     sections: sectionStates({
       before: { status: 'complete' },
@@ -276,7 +281,7 @@ export function appReducer(state: DemoState, action: AppAction): DemoState {
   }
 }
 
-export const STATE_KEY = 'dco-demo-state-v3'
+export const STATE_KEY = 'dco-demo-state-v4'
 
 const loadState = (initial: DemoState): DemoState => {
   try {
@@ -380,10 +385,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     window.scrollTo(0, 0)
   }, [markSaved, navigate])
 
-  const saveExit = useCallback(() => {
-    if (state.dirty) setOverlay('leave')
-    else go('12-2-application-saved')
-  }, [go, state.dirty])
+  // Progress saves automatically, so leaving never asks about unsaved changes. It confirms the save instead.
+  const saveExit = useCallback(() => go('12-2-application-saved'), [go])
 
   const reset = useCallback(() => {
     const next = freshState()

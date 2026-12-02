@@ -9,7 +9,11 @@ import { AppStateProvider, isDemoPreset, isSectionAvailable, useApp } from './st
 import './styles/base.css'
 
 const redirects: Record<string, string> = {
-  '03-1-prepare': '03-2-consent',
+  // Removed in the Dec 2026 iteration: success and consent now live on Tell us about you.
+  '02-0b-package': '02-0-start',
+  '02-2-eligible': '02-5-about-you',
+  '03-1-prepare': '01-0-overview',
+  '03-2-consent': '01-0-overview',
   '08-1b-use-case-opener': '08-1-needs',
   '08-2b-suggest-hybrid': '08-2-recommendation?v=suggest-hybrid',
   '08-3-compare': '08-2-recommendation?v=compare',

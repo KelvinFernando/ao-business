@@ -1,136 +1,178 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Check, ChevronDown, ChevronRight, Copy, CreditCard, FileCheck2, IdCard, Info, LockKeyhole, Mail, MapPin, Pencil, Phone, Smartphone, Users } from 'lucide-react'
-import { ActionBar, Alert, Badge, Button, Card, Checkbox, ChoiceTiles, ErrorSummary, Field, LinkButton, NumberStepper, OtpInput, YesNo } from '../components/ui'
-import { boolArray, chosenPackage, personMaskedPhone, text, useApp } from '../state/AppState'
-import { PackageSelector, PageHeader } from './shared'
-import { sectionConfigs } from '../flow/sections'
-import { CHANGE_MOBILE_INLINE, COMBINED_CONSENT, PACKAGE_PRICES } from '../config/placeholders'
+import { CalendarDays, ChevronRight, Copy, CreditCard, FileText, Info, ListChecks, LockKeyhole, MapPin, Mail, Pencil, Phone, UserRound } from 'lucide-react'
+import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton, OtpInput, YesNo } from '../components/ui'
+import { chosenPackage, personMaskedPhone, text, useApp } from '../state/AppState'
+import { PageHeader } from './shared'
+import { APPLICATION_TIME, CHANGE_MOBILE_INLINE, MAX_OWNERS, PACKAGE_PRICES } from '../config/placeholders'
 
+const packageLabel = (id: ReturnType<typeof chosenPackage>) => id === 'hybrid' ? 'Hybrid Package' : id === 'premium' ? 'Premium Package' : 'Digital Package'
+
+/* SCREEN 1 — Awareness. Answers “What am I about to do, and am I ready to start?”
+   Shows the package the applicant came in with (no separate confirmation screen).
+   No section breakdown and no per-section times: the Application Overview covers those. */
 export function StartScreen() {
-  const { go,state,showToast } = useApp()
-  const pkg = chosenPackage(state)==='hybrid'?['Hybrid Package',`${PACKAGE_PRICES.hybrid}/month`]:chosenPackage(state)==='premium'?['Premium Package',`${PACKAGE_PRICES.premium}/month`]:['Digital Package',`${PACKAGE_PRICES.digital}/month · $0 with the eligible business credit card¹`]
-  return <><PageHeader eyebrow="Business banking" title="Open a business account online" lead="For businesses registered and operating in Canada. You can save your application and come back to it at any time."/><Card><div className="selected-product"><p className="selected-product-label">You’re applying for</p><div className="selected-product-row"><span className="selected-product-icon"><CreditCard size={24} strokeWidth={1.8}/></span><div className="selected-product-copy"><p>Business chequing account</p><h2>{pkg[0]}</h2><p>{pkg[1]}</p></div><LinkButton className="selected-product-change" onClick={()=>go('02-0b-package')}><Pencil size={16}/>Change</LinkButton></div></div><div className="start-application-copy"><h2>Start a new application</h2><p>First, a few quick questions to check that you can apply online. Then you’ll fill in 5 short sections in order, and review and sign at the end.</p></div><div className="panel page next-steps"><strong>What happens next</strong><ul className="check-list"><li><Check size={16}/>Check that you can apply online, then fill in 5 sections in order: business, package, owners and signers, you, and tax</li><li><Check size={16}/>An advisor contacts you within 1 to 2 business days after you submit⁷</li><li><Check size={16}/>Pick up your business debit card at a branch⁷</li></ul></div><Button style={{alignSelf:'flex-end'}} onClick={()=>go('02-1-prequal')}>Start my application</Button></Card><Card><div className="start-application-copy"><h2>Already started?</h2><p>Pick up where you left off. We’ll send a code to the mobile phone you used on your application.</p></div><Button variant="secondary" style={{alignSelf:'flex-end'}} onClick={()=>go('12-9-resume-welcome-back')}>Continue my application</Button></Card><div className="signer-invitation"><Alert icon={<Mail size={24}/>} title="Were you asked to sign for a business?">You don’t need to start a new application. Use the link in the email we sent you.</Alert></div><button className="sr-only" onClick={()=>showToast('Secure application')}>Security information</button></>
-}
-
-export function PackageScreen() {
-  const { go,state } = useApp()
-  const name = state.startingPackage==='hybrid'?'Hybrid Package':state.startingPackage==='premium'?'Premium Package':'Digital Package'
-  return <><PageHeader eyebrow="Business banking" title="Choose your package" lead="Every package includes a business chequing account. You can change your package before you submit your application."/><div className="package-choice"><div className="package-choice-main"><h2>Transaction package</h2><PackageSelector/></div><p className="xsmall muted">Conditions apply to features marked with a number or asterisk. See full package details and footnotes on nbc.ca. Fees are monthly and subject to change.</p><ActionBar back="02-0-start" save={false} continueLabel={`Continue with ${name}`} onContinue={()=>go('02-0-start')}/></div></>
-}
-
-const prequalQuestions: [string,string,string][] = [
-  ['ownersAllIndividuals','Are all business owners individuals?','Select “No” if another business, trust or organization owns all or part.'],
-  ['applicantIsOwnerSigner','Are you an owner and an authorized signer?',''],
-  ['signersAllOwners','Are all authorized signers also owners?',''],
-  ['all18','Are all owners and authorized signers at least 18 years old?',''],
-  ['allInCanada','Are all owners and authorized signers located in Canada?','Select “No” if any of them lives outside Canada.'],
-  ['operatesInCanada','Does your business operate in Canada?',''],
-  ['businessPurpose','Will this account be used for business purposes?',''],
-  ['onBehalf','Will you use this account on behalf of another person or business?','Select “Yes” if the transactions are mainly for someone other than the business applying.'],
-]
-
-export function PrequalScreen() {
-  const { state,set,go,showToast } = useApp()
-  const [attempted,setAttempted] = useState(false)
-  const structure = text(state.data.structure)
-  const required = [...prequalQuestions.map(([key])=>key),'businessRegistered']
-  const unanswered = required.filter((key)=>state.data[key]===undefined||state.data[key]==='')
-  const setAnswer = (key:string,value:string) => set(key,value)
-  const next = () => {
-    setAttempted(true)
-    if(unanswered.length)return
-    if(structure==='Other'||text(state.data.businessRegistered)==='No')return go('02-3-assistance')
-    if(text(state.data.applicantIsOwnerSigner)==='No'||text(state.data.operatesInCanada)==='No')return go('02-4-not-supported')
-    if(text(state.data.ownersAllIndividuals)==='No'||text(state.data.signersAllOwners)==='No'||text(state.data.all18)==='No'||text(state.data.allInCanada)==='No'||text(state.data.businessPurpose)==='No'||text(state.data.onBehalf)==='Yes')return go('02-3-assistance')
-    go('02-2-eligible')
-  }
-  const renderQuestion = (key:string,question:string,help:string) => <div className="question-row" key={key}><div className="question-copy"><p className="question">{question}</p>{help&&<p className="helper">{help}</p>}</div><div className="answer-slot"><YesNo compact name={key} value={text(state.data[key])} onChange={(value)=>setAnswer(key,value)} error={attempted&&unanswered.includes(key as never)?'Select an answer.':undefined}/></div></div>
-  return <>{attempted&&unanswered.length>0&&<ErrorSummary title="Answer all the questions to continue." items={unanswered.map((key)=>({id:key,label:'Select an answer.'}))}/>}<PageHeader eyebrow="About your business" title="Tell us about your business" lead="We’ll ask a few questions about your business structure, the people authorized to manage the account and how it will be used. An authorized signer can open the account and approve transactions for the business. If online isn’t the right fit, we’ll show you the best way to open your account."><LinkButton onClick={()=>showToast('We use these answers to check whether you can apply online and to show the right next steps.')}>Why we ask for this information</LinkButton></PageHeader><div className="question-cards"><Card className="question-card" title="Business ownership"><div className="question-row stacked"><div><p className="question">What type of business do you operate?</p></div><ChoiceTiles columns={4} name="structure" value={structure} onChange={(value)=>{set('structure',value);if(value==='Sole proprietorship')set('ownerCount',1)}} options={[{label:'Sole proprietorship',description:'One individual owns and operates the business'},{label:'Partnership',description:'Two or more people or entities own the business'},{label:'Corporation',description:'Incorporated as a separate legal entity'},{label:'Other',description:'Another legal structure, like a non-profit, trust or co-operative'}]}/></div>{renderQuestion('businessRegistered',structure==='Sole proprietorship'?'Is the sole proprietorship registered?':'Is the business registered?','With your province or Revenu Québec, for example under a business name.')}<div className="question-row"><div className="question-copy"><p className="question">How many owners does your business have, including you?</p></div><NumberStepper label="owners" value={Number(state.data.ownerCount)} onChange={(value)=>set('ownerCount',value)}/></div>{renderQuestion(...prequalQuestions[0])}</Card><Card className="question-card" title="People authorized to manage the account"><div className="question-row"><div className="question-copy"><p className="question">How many people will be authorized to sign on the account?</p></div><NumberStepper label="authorized signers" value={Number(state.data.signerCount)} onChange={(value)=>set('signerCount',value)}/></div>{prequalQuestions.slice(1,5).map((args)=>renderQuestion(...args))}</Card><Card className="question-card" title="How the account will be used">{prequalQuestions.slice(5).map((args)=>renderQuestion(...args))}</Card><div className="secure-notice"><LockKeyhole size={24} color="var(--color-brand-navy)"/><div><strong>Your information is secure</strong><p className="small muted">We only use it to process your application and meet account-opening requirements. We don’t save these answers until you start your application.</p></div></div><ActionBar back="02-0-start" save={false} onContinue={next}/></div></>
-}
-
-export function EligibleScreen() {
-  const { go,state } = useApp()
-  return <><span className="icon-circle success large"><Check size={32}/></span><PageHeader title="Good news — you can apply online" lead="Your business is a good fit for opening an account online. Next, tell us about you so we can save your application."/><Card title="Your answers" className="answers-card"><div className="row-between"><span className="muted">Business structure</span><strong>{text(state.data.structure)}</strong></div><hr className="divider"/><div className="row-between"><span className="muted">Registered and operating in Canada</span><strong>{text(state.data.operatesInCanada)}</strong></div><hr className="divider"/><div className="row-between"><span className="muted">Owner or authorized signer</span><strong>{text(state.data.applicantIsOwnerSigner)}</strong></div><LinkButton onClick={()=>go('02-1-prequal')}>Change my answers</LinkButton></Card><Button style={{alignSelf:'flex-start'}} onClick={()=>go('02-5-about-you')}>Continue</Button></>
-}
-
-export function AssistanceScreen() {
-  const { go,showToast } = useApp()
-  return <><PageHeader title="Let’s open your account together" lead="Non-profits, trusts and cooperatives need a few extra documents that an advisor reviews with you. Choose how you’d like to continue."/><div className="stack-sm">{[[<CalendarDays/>, 'Book a meeting with an advisor','By phone, video or in a branch — pick a time that works for you.','Recommended'],[<Phone/>,'Call us at 1 888 XXX-XXXX','{Business hours}. Average wait {N} minutes.',''],[<MapPin/>,'Find a branch near you','Walk in or call ahead to meet a business advisor.','']].map(([icon,title,body,badge])=><button key={String(title)} className="card compact" style={{flexDirection:'row',textAlign:'left',border:badge?'2px solid var(--color-primary)':'0'}} onClick={()=>showToast(`Opens ${String(title).toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge&&<Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></button>)}</div><Card className="bordered assistance-prepare"><strong>To make your meeting faster, have these ready</strong><p>• {'{Documents required for your organization type}'}</p><p>• Names of directors, trustees or signing officers</p><p>• Valid photo ID for each person who will sign</p></Card><LinkButton onClick={()=>go('02-1-prequal')}>Change my answers</LinkButton></>
-}
-
-export function NotSupportedScreen() {
-  const { go,showToast } = useApp(); const [copied,setCopied]=useState(false)
-  return <><PageHeader title="An authorized signer needs to apply" lead="To protect the business, only an owner or a person with signing authority can open an account for it. Here’s how to keep things moving."/><Badge><Info size={14}/>Based on your answer: you’re not an owner or authorized signer</Badge><Card title="Send this page to someone who can sign" subtitle="They can start the application and add you later if needed." className="send-page-card"><div className="application-link-row"><Field label="Application link" value="nbc.ca/business/open-account" readOnly onChange={()=>{}} width="full"/><Button variant="secondary" className="fixed" onClick={()=>{navigator.clipboard?.writeText('https://nbc.ca/business/open-account');setCopied(true);showToast('Link copied')}}><Copy size={20}/>{copied?'Copied':'Copy link'}</Button></div></Card><button className="card compact" style={{flexDirection:'row',textAlign:'left'}} onClick={()=>showToast('Opens advisor booking')}><span className="icon-circle grey"><Phone/></span><div className="grow"><strong>Not sure who has signing authority?</strong><p className="small muted">An advisor can help you figure it out. Call 1 888 XXX-XXXX or book a meeting.</p></div><ChevronRight/></button><div className="row-between"><Button variant="secondary" onClick={()=>go('02-1-prequal')}>Change my answers</Button><a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a></div></>
-}
-
-export function AboutYouScreen() {
-  const { state,set,go } = useApp(); const [attempted,setAttempted]=useState(false)
-  const fields:[string,string,string,string][]=[['legalBusinessName','Legal business name','Use the name on your registration documents — you can review it later.','text'],['firstName','First name','','given-name'],['lastName','Last name','','family-name'],['email','Email','We’ll send updates about your application here.','email'],['mobile','Mobile phone number','It must be able to receive text messages. We’ll text you a code each time you come back to your application.','tel']]
-  const errors:Record<string,string>={}
-  fields.forEach(([key,label])=>{if(!text(state.data[key]).trim())errors[key]=`Enter ${key==='legalBusinessName'?'the legal business name':key==='email'?'a valid email address':key==='mobile'?'a valid 10-digit mobile phone number':`your ${label.toLowerCase()}`}.`})
-  if(text(state.data.email)&&!/^\S+@\S+\.\S+$/.test(text(state.data.email)))errors.email='Enter a valid email address.'
-  if(text(state.data.mobile)&&text(state.data.mobile).replace(/\D/g,'').length!==10)errors.mobile='Enter a valid 10-digit mobile phone number.'
-  if(!state.data.privacyConsent)errors.privacyConsent='Check the box to continue.'
-  return <>{attempted&&Object.keys(errors).length>0&&<ErrorSummary title="There’s information to fix" items={Object.entries(errors).map(([key,label])=>({id:key,label}))}/>}<PageHeader eyebrow="Open a business account online" title="Tell us about you" lead="We’ll use this to create your application. Next, you’ll confirm your mobile phone with a code."/><Card><Field id="legalBusinessName" label="Legal business name" value={text(state.data.legalBusinessName)} onChange={(v)=>set('legalBusinessName',v)} helper="Use the name on your registration documents — you can review it later." helperPosition="after" width="full" error={attempted?errors.legalBusinessName:undefined}/><div className="name-group"><div className="form-row"><Field id="firstName" label="First name" autoComplete="given-name" value={text(state.data.firstName)} onChange={(v)=>set('firstName',v)} error={attempted?errors.firstName:undefined}/><Field id="lastName" label="Last name" autoComplete="family-name" value={text(state.data.lastName)} onChange={(v)=>set('lastName',v)} error={attempted?errors.lastName:undefined}/></div><div className="helper helper-lines"><span>Enter your name as it appears on your government-issued ID.</span><span>Why we ask: the law requires us to confirm the identity of the person opening the account.</span></div></div><Field id="email" label="Email" type="email" autoComplete="email" value={text(state.data.email)} onChange={(v)=>set('email',v)} helper="We’ll send updates about your application here." helperPosition="after" width="full" error={attempted?errors.email:undefined}/><Field id="mobile" label="Mobile phone number" type="tel" prefix="+1" inputMode="tel" autoComplete="tel-national" value={text(state.data.mobile)} onChange={(v)=>set('mobile',v)} helper={<span className="helper-lines"><span>It must be able to receive text messages. We’ll text you a code each time you come back to your application.</span><span>Why we ask: we use it to confirm it’s you and keep your application secure.</span></span>} helperPosition="after" width="full" error={attempted?errors.mobile:undefined}/></Card><Card className="privacy-consent"><Checkbox id="privacyConsent" checked={state.data.privacyConsent===true} onChange={(v)=>set('privacyConsent',v)} label="I’ve read the Privacy Statement and I agree that National Bank can contact me about this application by email, phone or text message." helper={<a href="about:blank" target="_blank" rel="noopener">Read the Privacy Statement (opens in a new tab)</a>} error={attempted?errors.privacyConsent:undefined}/></Card><div className="preferences-section"><div className="preferences-heading"><h2>Preferences (optional)</h2><p className="helper">How we’ll communicate about the account once it’s open.</p></div><Card><fieldset className="field full"><legend>Which language should we use for the business account?</legend><p className="helper">For documents, statements and messages about the account. This doesn’t change the language of this website.</p><ChoiceTiles name="accountLanguage" value={text(state.data.accountLanguage)} onChange={(v)=>set('accountLanguage',v)} options={['English','Français']}/></fieldset><hr className="divider"/><Checkbox checked={state.data.smsCredentials===true} onChange={(v)=>set('smsCredentials',v)} label="Text my online banking access details to this mobile number once the account is open (optional)" helper="If you don’t check this, we’ll send them by email."/></Card></div><ActionBar back="02-2-eligible" save={false} onContinue={()=>{setAttempted(true);if(!Object.keys(errors).length)go('02-6-verify-phone')}}/></>
-}
-
-export function PhoneScreen({ wrong = false, signer = false }: { wrong?: boolean; signer?: boolean }) {
-  const { state,set,go,showToast } = useApp(); const [attempted,setAttempted]=useState(false); const [seconds,setSeconds]=useState(wrong||signer?0:30); const [editingMobile,setEditingMobile]=useState(false); const [mobileDraft,setMobileDraft]=useState(text(state.data.mobile)); const [mobileError,setMobileError]=useState<string>()
-  const maskedMobile=`(•••) •••-${text(state.data.mobile).replace(/\D/g,'').slice(-4)}`
-  const sendToNewMobile=()=>{if(mobileDraft.replace(/\D/g,'').length!==10)return setMobileError('Enter a valid 10-digit mobile phone number.');setMobileError(undefined);set('mobile',mobileDraft);set(key,'');setSeconds(30);setEditingMobile(false);showToast('A new code was sent')}
-  const key = signer?'signerCode':'phoneCode'; const value=text(state.data[key],wrong&&!signer?'381904':'123456')
-  useEffect(()=>{set(key,wrong&&!signer?'381904':'123456')},[key,set,signer,wrong])
-  useEffect(()=>{if(seconds<=0)return;const timer=window.setInterval(()=>setSeconds(s=>Math.max(0,s-1)),1000);return()=>clearInterval(timer)},[seconds])
-  const error = (wrong||attempted)&&value!=='123456'?value.length!==6&&!wrong?'Enter the 6-digit code.':'That code doesn’t match. Check the text message and try again.':undefined
-  const confirm=()=>{setAttempted(true);if(value.length!==6)return;if(value==='381904'&&!signer)return go('02-7-verify-phone-wrong-code','wrong');if(value!=='123456')return;go(signer?'11-3-signer-overview':'03-2-consent')}
-  return <><PageHeader eyebrow={signer?'Invited by Marie Tremblay for Boulangerie Laval inc.':'Open a business account online'} title={signer?'Confirm it’s you':'Confirm your mobile phone'} lead={signer?`We texted a 6-digit code to your mobile number ending in ${personMaskedPhone(state, 'luc')}, the number Marie Tremblay gave us for you.`:`Enter the 6-digit code we sent to ${maskedMobile}.`}/>{signer&&<Field label="Your email" value="l••@boulangerielaval.ca" readOnly onChange={()=>{}} helper="This is the email Marie used to invite you. It can’t be changed here." helperPosition="after" width="full" trailing={<LockKeyhole size={18}/>}/>}<Card><div className="otp-group"><OtpInput value={value} onChange={(v)=>set(key,v)} error={error}/><p className="helper">The code expires in {'{N}'} minutes.</p></div><div className="row"><Button onClick={confirm}>Confirm</Button>{seconds>0?<span className="muted" aria-live="polite">Send a new code in 0:{String(seconds).padStart(2,'0')}</span>:<LinkButton onClick={()=>{setSeconds(30);set(key,'');if(wrong)go(signer?'11-2-verify-code':'02-6-verify-phone');showToast('A new code was sent')}}>Didn’t get it? Send a new code</LinkButton>}</div></Card><Alert title={signer?'Not your mobile number?':'Wrong number?'}>{signer?'For your security, it can’t be changed here. Ask Marie Tremblay to update it in the application, or call us at 1 888 XXX-XXXX.':CHANGE_MOBILE_INLINE&&editingMobile?<div className="change-mobile"><Field id="changeMobile" label="Mobile phone number" type="tel" prefix="+1" inputMode="tel" autoComplete="tel-national" value={mobileDraft} onChange={setMobileDraft} helper="It must be able to receive text messages." helperPosition="after" width="w320" error={mobileError}/><div className="row"><Button variant="secondary" onClick={sendToNewMobile}>Send a new code</Button><LinkButton onClick={()=>{setEditingMobile(false);setMobileDraft(text(state.data.mobile));setMobileError(undefined)}}>Cancel</LinkButton></div></div>:<>Check that {maskedMobile} is right and can receive text messages. <LinkButton onClick={()=>CHANGE_MOBILE_INLINE?setEditingMobile(true):go('02-5-about-you')}>Change mobile phone number</LinkButton></>}</Alert>{wrong&&<div className="support-path"><Phone size={20}/><div><strong>Still not working?</strong><p>An advisor can confirm it’s you and help you continue. Call 1 888 XXX-XXXX, {'{business hours}'}.</p></div></div>}{signer&&<><Card title="How we protect your personal information" className="signer-privacy">We collect and use your personal information to confirm your identity, process this application and meet our legal obligations, such as anti-money laundering rules. We may check it with identity verification providers. We keep it confidential and don’t share it with the other people on this application.<a href="about:blank" target="_blank" rel="noopener">Read our privacy policy</a></Card></>}</>
-}
-
-export function BeforeYouApplyScreen() {
-  const { state, set, setSection, go, showToast } = useApp()
-  const [attempted, setAttempted] = useState(false)
-  const checks = boolArray(state.data.consents, 4)
-  const cards = [
-    { title: 'How we use your information', body: 'We collect information about you, your business, and the people who own and run it. We use it to open and manage the account, verify identities, and meet our legal obligations.', privacy: 'Read our privacy policy', legal: '{Full consent text: purposes of collection, sharing with credit bureaus and service providers, retention, how to withdraw consent.}', check: 'I agree that National Bank can collect, use and share my information as described.' },
-    { title: 'Verifying your identity', body: 'Later in the application, you’ll take a photo of your ID and a selfie. A trusted partner compares them to confirm it’s really you. We may also check your information with a credit bureau. This won’t affect your credit score.', legal: '{Biometric consent wording, IDV vendor name, credit-bureau check type (soft/hard), retention of images.}', check: 'I agree that National Bank can verify my identity this way.' },
-    { title: 'Receiving documents electronically', body: 'We’ll send your agreements, disclosures and account documents by email and online banking instead of by mail.', check: 'I agree to receive documents electronically.' },
-    { title: 'Checks we’ll do', body: 'To confirm the business and the people behind it, we’ll check:', bullets: ['the business registry, to confirm the business exists and who runs it', 'your personal credit file, with a credit bureau', 'the business’s credit file, with a credit bureau'], legal: '{Bureau names, soft vs. hard inquiry, effect on credit score, retention.}', check: 'I authorize National Bank to do these checks.' },
+  const { go, state } = useApp()
+  const pkg = chosenPackage(state)
+  const ready: [React.ReactNode, string, string][] = [
+    [<UserRound size={24}/>, 'You need to be an owner of the business', 'You’ll also need to be able to sign for it. You can add the other owners in the application.'],
+    [<ListChecks size={24}/>, 'First, we’ll check that you can apply online', 'Starting doesn’t mean your business qualifies. If online isn’t the right fit, an advisor can open the account with you.'],
+    [<FileText size={24}/>, 'You may need business documents', 'Depending on your business, we may ask for documents like your registration. We’ll tell you which ones in the application.'],
   ]
-  const sections = [
-    ['Business', 'Legal details, address, industry and documents', sectionConfigs.business.minutes],
-    ['Package and services', `Confirm the ${chosenPackage(state) === 'hybrid' ? 'Hybrid' : chosenPackage(state) === 'premium' ? 'Premium' : 'Digital'} Package or choose another`, sectionConfigs.package.minutes],
-    ['Owners and signers', 'Who owns the business and who can sign for it', sectionConfigs.people.minutes],
-    ['You and your ID', 'Your details and a photo of your ID', sectionConfigs.you_id.minutes],
-    ['Tax and declarations', 'Where the business pays tax, and a few declarations', sectionConfigs.tax.minutes],
-  ] as const
-  const missing = checks.map((checked, index) => checked ? -1 : index).filter((index) => index >= 0)
-  const update = (index: number, value: boolean) => set('consents', checks.map((checked, itemIndex) => itemIndex === index ? value : checked))
-  const agreedToAll = missing.length === 0
-  const updateAll = (value: boolean) => set('consents', checks.map(() => value))
-  const next = () => {
-    setAttempted(true)
-    if (missing.length) return
-    setSection('before', { status: 'complete' })
-    go('01-0-overview', 'fresh')
-  }
   return <>
-    {attempted && missing.length > 0 && (COMBINED_CONSENT
-      ? <ErrorSummary title="Check the box to continue" items={[{ id: 'consent-all', label: 'Your consent' }]}/>
-      : <ErrorSummary title="Check all four boxes to continue" items={missing.map((index) => ({ id: `consent-${index}`, label: cards[index].title }))}/>)}
-    <PageHeader eyebrow="Before you apply · Part 4 of 4" title="Before you start" lead="Here’s what you’ll need and how we’ll use your information. It takes about 20 minutes."/>
-    <Card title="What you’ll fill in" subtitle="After this page, you’ll see your application overview. Fill in these 5 sections in order, then review and sign.">
-      <div className="before-section-list">{sections.map(([title, description, minutes]) => <div className="before-section-row" key={title}><div><strong>{title}</strong><p className="small muted">{description}</p></div><span className="small muted">About {minutes} min</span></div>)}</div>
-      <div className="panel"><strong>Have these ready</strong><ul className="small ready-list"><li>Your valid government-issued photo ID, like a driver’s licence or passport</li><li>Business number or NEQ, and incorporation documents</li><li>Names, emails and ownership % of owners and authorized signers</li></ul></div>
+    <PageHeader eyebrow="Business banking" title="Open a business account online" lead={`It takes ${APPLICATION_TIME}, and you can save and come back.`}/>
+    <Card className="start-ready">
+      <div className="selected-product"><p className="selected-product-label">You’re applying for</p><div className="selected-product-row"><span className="selected-product-icon"><CreditCard size={24} strokeWidth={1.8}/></span><div className="selected-product-copy"><p>Business chequing account</p><h2>{packageLabel(pkg)}</h2><p>{PACKAGE_PRICES[pkg]}/month{pkg === 'digital' ? ' · $0 with the eligible business credit card¹' : ''}</p></div><a className="link selected-product-change" href="https://www.nbc.ca/en/business/accounts.html"><Pencil size={16}/>Change</a></div></div>
+      <h2>Before you start</h2>
+      <ul className="ready-items">{ready.map(([icon, title, body]) => <li key={title}><span className="ready-icon" aria-hidden="true">{icon}</span><div><strong>{title}</strong><p className="small muted">{body}</p></div></li>)}</ul>
+      <div className="start-actions"><Button onClick={() => go('02-1-prequal')}>Start my application</Button></div>
     </Card>
-    <div className="consent-intro"><h2>Your consent</h2><p>{COMBINED_CONSENT ? 'Read each section, then check the box to continue.' : 'Read each section, then check the boxes to continue.'} You’ll read and sign the account agreement once, at the end.</p></div>
-    <div className="stack" style={{ gap: 16 }}>{cards.map((card, index) => <Card key={card.title} className="compact"><div className="row-between"><h2>{card.title}</h2>{card.legal && <ChevronDown size={18} color="var(--color-primary)"/>}</div><p>{card.body}</p>{card.bullets && <ul style={{ paddingLeft: 24 }}>{card.bullets.map((item) => <li key={item}>{item}</li>)}</ul>}{card.legal && <div className="panel legal-placeholder"><strong className="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong><p className="small">{card.legal}</p></div>}{card.privacy && <a href="about:blank" target="_blank" rel="noopener">{card.privacy}</a>}{!COMBINED_CONSENT && <div className="consent-check"><Checkbox id={`consent-${index}`} checked={checks[index]} onChange={(value) => update(index, value)} label={card.check} error={attempted && !checks[index] ? 'Check this box to continue.' : undefined}/></div>}</Card>)}</div>
-    {COMBINED_CONSENT && <Card className="compact combined-consent"><Checkbox id="consent-all" checked={agreedToAll} onChange={updateAll} label="I agree to everything described above: how National Bank collects, uses and shares my information, how it verifies my identity, receiving documents electronically, and the checks it will do." error={attempted && !agreedToAll ? 'Check this box to continue.' : undefined}/><div className="panel legal-placeholder"><strong className="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong><p className="small">{'{Confirm with Legal and Compliance that one combined consent is permitted, and the exact wording.}'}</p></div></Card>}
-    <Alert>{COMBINED_CONSENT ? 'You need to agree to apply online.' : 'You need to agree to all four to apply online.'} If you’d rather not, an advisor can open the account with you. <LinkButton onClick={() => showToast('Opens advisor booking')}>Book a meeting with an advisor</LinkButton></Alert>
-    <ActionBar back="02-6-verify-phone" continueLabel="Agree and start" onContinue={next}/>
+    <Card><div className="start-application-copy"><h2>Already started?</h2><p>Pick up where you left off. We’ll send a code to the mobile phone you used on your application.</p></div><Button variant="secondary" style={{ alignSelf: 'flex-start' }} onClick={() => go('12-9-resume-welcome-back')}>Continue my application</Button></Card>
+    <div className="signer-invitation"><Alert icon={<Mail size={24}/>} title="Were you asked to sign for a business?">You don’t need to start a new application. Use the link in the email we sent you.</Alert></div>
   </>
 }
 
-export function PrepareScreen() {
-  const { go,showToast } = useApp()
-  return <><aside className="prepare-side"><svg width="160" height="140" viewBox="0 0 160 140" aria-hidden="true"><rect x="18" y="38" width="124" height="88" rx="8" fill="none" stroke="#0A2240" strokeWidth="3.5"/><path d="M18 58h124" stroke="#0A2240" strokeWidth="3.5"/><path d="M58 38V26a6 6 0 016-6h32a6 6 0 016 6v12" fill="none" stroke="#0A2240" strokeWidth="3.5"/><rect x="66" y="50" width="28" height="16" rx="3" fill="#E1F1FF" stroke="#0A2240" strokeWidth="3"/><path d="M44 92h44M44 106h28" stroke="#1572C5" strokeWidth="3.5" strokeLinecap="round"/><circle cx="116" cy="98" r="12" fill="none" stroke="#1572C5" strokeWidth="3.5"/><path d="M110.5 98l4 4 7-8" fill="none" stroke="#1572C5" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/></svg><h2 style={{fontSize:32}}>Open a business account online</h2><p className="lead muted">For businesses in Canada. One person starts the application; other owners and signers finish their part from a link we email them.</p></aside><div className="prepare-main"><div className="prepare-content"><PageHeader title="Before you start" lead="Have this information ready. It takes about {N} minutes."/><Card title="You’ll need"><div className="row"><IdCard size={36} color="var(--color-primary)"/><div><strong>Your business details</strong><p className="small muted">Legal name, business number, address and type of business.</p></div></div><div className="row"><Users size={36} color="var(--color-primary)"/><div><strong>Who owns and runs the business</strong><p className="small muted">Names, roles and ownership percentages for everyone who owns 25% or more, plus anyone who can sign. You’ll need an email address for each of them.</p></div></div><div className="row"><Smartphone size={36} color="var(--color-primary)"/><div><strong>Your photo ID and a mobile phone</strong><p className="small muted">A valid government-issued photo ID. You’ll use your phone’s camera to take a photo of it and of yourself.</p><LinkButton onClick={()=>showToast('Identity verification uses photo ID and a selfie')}>How identity verification works</LinkButton></div></div><div className="row"><FileCheck2 size={36} color="var(--color-primary)"/><div><strong>Business documents, if we ask for them</strong><p className="small muted">Depending on your business structure, we may ask you to upload {'{required documents}'}. We’ll tell you exactly which ones before you upload.</p></div></div><div className="stack-sm"><Button style={{alignSelf:'flex-start'}} onClick={()=>go('03-2-consent')}>Start my application</Button><p className="small muted">Don’t have everything right now? You can save your application and come back to finish it. Nothing is sent to the bank until you submit.</p></div></Card><Card title="What happens after you submit"><div className="choice-grid three"><div><span className="number-circle">1</span><p className="small">Other signers verify their identity from the link we email them.</p></div><div><span className="number-circle">2</span><p className="small">We review the application, usually within {'{N}'} business days.</p></div><div><span className="number-circle">3</span><p className="small">You follow every step from your application status page.</p></div></div></Card><LinkButton onClick={()=>go('02-3-assistance')}>I’d rather open the account with an advisor</LinkButton></div></div></>
+/* SCREEN 3 — Pre-qualification. Answers one question: “Can you continue with this digital application?”
+   Only eligibility gates. MVP assumption: answers are not retained, so nothing here pre-fills the application. */
+type Gate = { key: string; question: string; help?: string; pass: 'Yes' | 'No' }
+const prequalGroups: { title: string; gates: Gate[] }[] = [
+  { title: 'Your business', gates: [
+    { key: 'supportedStructure', question: 'Is the business a sole proprietorship, a partnership or a corporation?', help: 'Select “No” for a non-profit, trust, co-operative or another structure.', pass: 'Yes' },
+    { key: 'registeredInCanada', question: 'Is the business registered and operating in Canada?', pass: 'Yes' },
+  ] },
+  { title: 'Owners and signers', gates: [
+    { key: 'applicantIsOwnerSigner', question: 'Are you an owner of the business, with authority to sign for it?', pass: 'Yes' },
+    { key: 'ownersMax4', question: `Does the business have ${MAX_OWNERS} owners or fewer, including you?`, pass: 'Yes' },
+    { key: 'signersAllOwners', question: 'Is everyone who will sign for the account also an owner?', help: 'Not every owner has to sign.', pass: 'Yes' },
+    { key: 'ownersAllIndividuals', question: 'Are all the owners people, rather than another business or a trust?', pass: 'Yes' },
+    { key: 'all18', question: 'Are all the owners at least 18 years old?', pass: 'Yes' },
+    { key: 'allInCanada', question: 'Do all the owners live in Canada?', pass: 'Yes' },
+  ] },
+  { title: 'How the account will be used', gates: [
+    { key: 'onBehalf', question: 'Will the account be used on behalf of another person or business?', help: 'Select “Yes” if the transactions are mainly for someone other than your business.', pass: 'No' },
+  ] },
+]
+const allGates = prequalGroups.flatMap((group) => group.gates)
+
+export function PrequalScreen() {
+  const { state, set, go } = useApp()
+  const [attempted, setAttempted] = useState(false)
+  const unanswered = allGates.filter(({ key }) => !text(state.data[key]))
+  const next = () => {
+    setAttempted(true)
+    if (unanswered.length) return
+    if (text(state.data.applicantIsOwnerSigner) !== 'Yes') return go('02-4-not-supported')
+    if (allGates.some((gate) => text(state.data[gate.key]) !== gate.pass)) return go('02-3-assistance')
+    go('02-5-about-you')
+  }
+  return <>
+    {attempted && unanswered.length > 0 && <ErrorSummary title="Answer all the questions to continue." items={unanswered.map(({ key, question }) => ({ id: key, label: question }))}/>}
+    <PageHeader eyebrow="Check you can apply" title="Can you apply online?" lead="Answer these questions to check that your business can open an account online. We don’t keep your answers. You’ll give your business details in the application."/>
+    <div className="question-cards">
+      {prequalGroups.map((group) => <Card key={group.title} className="question-card" title={group.title}>{group.gates.map(({ key, question, help }) => <div className="question-row" key={key} id={key}><div className="question-copy"><p className="question">{question}</p>{help && <p className="helper">{help}</p>}</div><div className="answer-slot"><YesNo compact name={key} value={text(state.data[key])} onChange={(value) => set(key, value)} error={attempted && !text(state.data[key]) ? 'Select an answer.' : undefined}/></div></div>)}</Card>)}
+      <ActionBar back="02-0-start" save={false} onContinue={next}/>
+    </div>
+  </>
+}
+
+/* SCREEN 4 — Not eligible. Stops the digital route and points to an advisor.
+   No “Change my answers”: it would make the eligibility rules easy to game. */
+export function AssistanceScreen() {
+  const { showToast } = useApp()
+  return <>
+    <PageHeader title="Let’s open your account with an advisor" lead="Based on your answers, you can’t open this account online. An advisor can open it with you, by phone, by video or in a branch."/>
+    <div className="stack-sm">{([[<CalendarDays/>, 'Book a meeting with an advisor', 'Pick a time that works for you.', 'Recommended'], [<Phone/>, 'Call us at 1 888 XXX-XXXX', '{Business hours}. Average wait {N} minutes.', ''], [<MapPin/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <button key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></button>)}</div>
+    <Card className="bordered assistance-prepare"><strong>To make your meeting faster, have these ready</strong><p>• Your business registration documents</p><p>• Names of the owners and the people who will sign</p><p>• Valid photo ID for each person who will sign</p></Card>
+    <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
+  </>
+}
+
+export function NotSupportedScreen() {
+  const { showToast } = useApp(); const [copied, setCopied] = useState(false)
+  return <>
+    <PageHeader title="An owner with signing authority needs to apply" lead="To protect the business, only an owner who can sign for it can open an account online."/>
+    <Badge><Info size={14}/>Based on your answer: you’re not an owner with signing authority</Badge>
+    <Card title="Send this page to someone who can apply" className="send-page-card"><div className="application-link-row"><Field label="Application link" value="nbc.ca/business/open-account" readOnly onChange={() => {}} width="full"/><Button variant="secondary" className="fixed" onClick={() => { navigator.clipboard?.writeText('https://nbc.ca/business/open-account'); setCopied(true); showToast('Link copied') }}><Copy size={20}/>{copied ? 'Copied' : 'Copy link'}</Button></div></Card>
+    <button className="card compact advisor-option" onClick={() => showToast('Opens advisor booking')}><span className="icon-circle grey"><Phone/></span><div className="grow"><strong>Not sure who has signing authority?</strong><p className="small muted">An advisor can help you figure it out. Call 1 888 XXX-XXXX or book a meeting.</p></div><ChevronRight/></button>
+    <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
+  </>
+}
+
+/* SCREENS 5–7 — The standalone “Good news” screen is gone. Its message opens Tell us about you,
+   and the consent items live on the same page: two required, marketing clearly optional. */
+export function AboutYouScreen() {
+  const { state, set, go } = useApp(); const [attempted, setAttempted] = useState(false)
+  const errors: Record<string, string> = {}
+  if (!text(state.data.firstName).trim()) errors.firstName = 'Enter your first name.'
+  if (!text(state.data.lastName).trim()) errors.lastName = 'Enter your last name.'
+  if (!/^\S+@\S+\.\S+$/.test(text(state.data.email))) errors.email = 'Enter an email address like name@example.com.'
+  if (text(state.data.mobile).replace(/\D/g, '').length !== 10) errors.mobile = 'Enter a 10-digit mobile phone number.'
+  if (state.data.privacyConsent !== true) errors.privacyConsent = 'Check this box to continue.'
+  if (state.data.verificationConsent !== true) errors.verificationConsent = 'Check this box to continue.'
+  const summaryLabels: Record<string, string> = { privacyConsent: 'Agree to the privacy policy', verificationConsent: 'Agree to verification with third parties' }
+  return <>
+    {attempted && Object.keys(errors).length > 0 && <ErrorSummary title="There’s information to fix" items={Object.entries(errors).map(([id, label]) => ({ id, label: summaryLabels[id] ?? label }))}/>}
+    <div className="qualified-banner" role="status"><Alert tone="success" title="Good news, you can apply online">Let’s start your application.</Alert></div>
+    <PageHeader title="Tell us about you" lead="We’ll use this to start your application and keep it secure."/>
+    <Card className="about-you-fields">
+      <div className="name-group"><div className="form-row"><Field id="firstName" label="First name" autoComplete="given-name" value={text(state.data.firstName)} onChange={(v) => set('firstName', v)} error={attempted ? errors.firstName : undefined}/><Field id="lastName" label="Last name" autoComplete="family-name" value={text(state.data.lastName)} onChange={(v) => set('lastName', v)} error={attempted ? errors.lastName : undefined}/></div><p className="helper">Enter your name as it appears on your government-issued ID.</p></div>
+      <Field id="email" label="Email" type="email" autoComplete="email" value={text(state.data.email)} onChange={(v) => set('email', v)} helper="We’ll send updates about your application here." helperPosition="after" width="full" error={attempted ? errors.email : undefined}/>
+      <Field id="mobile" label="Mobile phone number" type="tel" prefix="+1" inputMode="tel" autoComplete="tel-national" value={text(state.data.mobile)} onChange={(v) => set('mobile', v)} helper="It must be able to receive text messages. Next, we’ll text you a code to verify it." helperPosition="after" width="full" error={attempted ? errors.mobile : undefined}/>
+    </Card>
+    <section className="consent-section" aria-labelledby="consent-heading">
+      <div className="consent-intro"><h2 id="consent-heading">Your consent</h2><p className="small muted">You’ll read and sign the account agreement at the end.</p></div>
+      <Card className="compact consent-item">
+        <h3>How we use your information</h3>
+        <p className="small">We collect information about you, your business and the people who own it. We use it to open and manage the account and to meet our legal obligations.</p>
+        <a className="small" href="about:blank" target="_blank" rel="noopener">Read the privacy policy (opens in a new tab)</a>
+        <div className="panel legal-placeholder"><strong className="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong><p className="small">{'{Full privacy consent text: purposes, sharing with service providers, retention, how to withdraw consent.}'}</p></div>
+        <Checkbox id="privacyConsent" checked={state.data.privacyConsent === true} onChange={(v) => set('privacyConsent', v)} label="I’ve read the privacy policy and I agree that National Bank can collect and use my information as described." error={attempted ? errors.privacyConsent : undefined}/>
+      </Card>
+      <Card className="compact consent-item">
+        <h3>Verifying your information</h3>
+        <p className="small">To confirm who you are and that your business exists, we check your information with trusted third parties, like identity verification providers, credit bureaus and business registries. This won’t affect your credit score.</p>
+        <div className="panel legal-placeholder"><strong className="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong><p className="small">{'{Third-party verification wording: provider names, soft vs. hard inquiry, biometric consent, retention.}'}</p></div>
+        <Checkbox id="verificationConsent" checked={state.data.verificationConsent === true} onChange={(v) => set('verificationConsent', v)} label="I authorize National Bank to verify my information with these third parties." error={attempted ? errors.verificationConsent : undefined}/>
+      </Card>
+      <Card className="compact consent-item optional">
+        <h3>Offers and news <span className="optional-label">(optional)</span></h3>
+        <Checkbox id="marketingConsent" checked={state.data.marketingConsent === true} onChange={(v) => set('marketingConsent', v)} label="Send me offers and news about National Bank products by email." helper="This doesn’t affect your application. You can change it at any time."/>
+      </Card>
+    </section>
+    <ActionBar back="02-1-prequal" save={false} onContinue={() => { setAttempted(true); if (!Object.keys(errors).length) go('02-6-verify-phone') }}/>
+  </>
+}
+
+/* SCREEN 8 — Mobile verification. A thin DAO shell around the Okta component.
+   Okta dependency: whether the number can be edited here, and where editing sends the applicant, is unconfirmed. */
+export function PhoneScreen({ wrong = false, signer = false }: { wrong?: boolean; signer?: boolean }) {
+  const { state, set, go, showToast, setSection } = useApp(); const [attempted, setAttempted] = useState(false); const [seconds, setSeconds] = useState(wrong || signer ? 0 : 30); const [editingMobile, setEditingMobile] = useState(false); const [mobileDraft, setMobileDraft] = useState(text(state.data.mobile)); const [mobileError, setMobileError] = useState<string>()
+  const maskedMobile = `(•••) •••-${text(state.data.mobile).replace(/\D/g, '').slice(-4)}`
+  const key = signer ? 'signerCode' : 'phoneCode'; const value = text(state.data[key], wrong && !signer ? '381904' : '123456')
+  const sendToNewMobile = () => { if (mobileDraft.replace(/\D/g, '').length !== 10) return setMobileError('Enter a 10-digit mobile phone number.'); setMobileError(undefined); set('mobile', mobileDraft); set(key, ''); setSeconds(30); setEditingMobile(false); showToast('A new code was sent') }
+  useEffect(() => { set(key, wrong && !signer ? '381904' : '123456') }, [key, set, signer, wrong])
+  useEffect(() => { if (seconds <= 0) return; const timer = window.setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000); return () => clearInterval(timer) }, [seconds])
+  const error = (wrong || attempted) && value !== '123456' ? value.length !== 6 && !wrong ? 'Enter the 6-digit code.' : 'That code doesn’t match. Check the text message and try again.' : undefined
+  const confirm = () => {
+    setAttempted(true)
+    if (value.length !== 6) return
+    if (value === '381904' && !signer) return go('02-7-verify-phone-wrong-code', 'wrong')
+    if (value !== '123456') return
+    if (signer) return go('11-3-signer-overview')
+    setSection('before', { status: 'complete' })
+    go('01-0-overview')
+  }
+  const resend = <>{seconds > 0 ? <span className="muted" aria-live="polite">Send a new code in 0:{String(seconds).padStart(2, '0')}</span> : <LinkButton onClick={() => { setSeconds(30); set(key, ''); if (wrong) go(signer ? '11-2-verify-code' : '02-6-verify-phone'); showToast('A new code was sent') }}>Didn’t get it? Send a new code</LinkButton>}</>
+
+  if (signer) return <><PageHeader eyebrow="Invited by Marie Tremblay for Boulangerie Laval inc." title="Confirm it’s you" lead={`We texted a 6-digit code to your mobile number ending in ${personMaskedPhone(state, 'luc')}, the number Marie Tremblay gave us for you.`}/><Field label="Your email" value="l••@boulangerielaval.ca" readOnly onChange={() => {}} helper="This is the email Marie used to invite you. It can’t be changed here." helperPosition="after" width="full" trailing={<LockKeyhole size={18}/>}/><Card><div className="otp-group"><OtpInput value={value} onChange={(v) => set(key, v)} error={error}/><p className="helper">The code expires in {'{N}'} minutes.</p></div><div className="row"><Button onClick={confirm}>Confirm</Button>{resend}</div></Card><Alert title="Not your mobile number?">For your security, it can’t be changed here. Ask Marie Tremblay to update it in the application, or call us at 1 888 XXX-XXXX.</Alert><Card title="How we protect your personal information" className="signer-privacy">We collect and use your personal information to confirm your identity, process this application and meet our legal obligations, such as anti-money laundering rules. We may check it with identity verification providers. We keep it confidential and don’t share it with the other people on this application.<a href="about:blank" target="_blank" rel="noopener">Read our privacy policy</a></Card></>
+
+  return <>
+    <PageHeader title="Verify your mobile number" lead={<>We sent a 6-digit verification code to {maskedMobile}.</>}/>
+    <section className="okta-slot" aria-label="Verification code">
+      <p className="conditional-label">Okta verification component · placeholder</p>
+      {CHANGE_MOBILE_INLINE && editingMobile
+        ? <div className="change-mobile"><Field id="changeMobile" label="Mobile phone number" type="tel" prefix="+1" inputMode="tel" autoComplete="tel-national" value={mobileDraft} onChange={setMobileDraft} helper="It must be able to receive text messages." helperPosition="after" width="w320" error={mobileError}/><div className="row"><Button variant="secondary" onClick={sendToNewMobile}>Send a new code</Button><LinkButton onClick={() => { setEditingMobile(false); setMobileDraft(text(state.data.mobile)); setMobileError(undefined) }}>Cancel</LinkButton></div></div>
+        : <><div className="otp-group"><OtpInput value={value} onChange={(v) => set(key, v)} error={error}/><p className="helper">The code expires in {'{N}'} minutes.</p></div><div className="row"><Button onClick={confirm}>Verify</Button>{resend}</div><p className="small">Wrong number? <LinkButton onClick={() => CHANGE_MOBILE_INLINE ? setEditingMobile(true) : go('02-5-about-you')}>Change it</LinkButton></p></>}
+    </section>
+    {wrong && <div className="support-path"><Phone size={20}/><div><strong>Still not working?</strong><p>An advisor can confirm it’s you and help you continue. Call 1 888 XXX-XXXX, {'{business hours}'}.</p></div></div>}
+  </>
 }

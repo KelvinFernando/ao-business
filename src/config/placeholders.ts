@@ -25,3 +25,8 @@ export const INVITEE_CAN_EDIT_ENTERED_DETAILS = true // OQ-115: drawn answer inc
 export const CHANGE_MOBILE_INLINE = true // 4.1 open question: correct the number on the verify screen instead of going back
 export const COMBINED_CONSENT = true // 5.4 pending Legal/Compliance: one checkbox instead of four
 export const APPLICANT_CAN_CORRECT_SIGNER_CONTACT = true // 20.4 pending NBC fraud/security approval
+
+// Dec 2026 iteration: one overall duration instead of per-section minute estimates.
+export const APPLICATION_TIME = 'about 20 minutes' // PLACEHOLDER
+export const MAX_OWNERS = 4
+export const MAX_SIGNERS = 4 // Every signer must be an owner, so this is implied by MAX_OWNERS.

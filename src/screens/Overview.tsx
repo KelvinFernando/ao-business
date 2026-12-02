@@ -1,73 +1,72 @@
-import { Alert, AttentionRow, NextStepCard, WhoNeedsToAct } from '../components/ui'
-import { applicationSectionOrder, routeForSection, sectionConfigs, type ApplicationSectionId } from '../flow/sections'
+import { Alert, Button, Card, StatusIcon } from '../components/ui'
+import { applicationSectionOrder, BEFORE_LABEL, routeForSection, sectionConfigs, type ApplicationSectionId } from '../flow/sections'
 import { hasReturningNotice, isSectionAvailable, nextAction, sectionStatus, text, useApp, type SectionState, type Status } from '../state/AppState'
 import { PageHeader } from './shared'
 
-const actionLabel = (status: Status) => status === 'needs_attention' ? 'Fix' : status === 'in_progress' ? 'Continue' : status === 'waiting' ? 'Send a reminder' : 'Start'
+/* SCREENS 9–11 — Application Overview. Answers “What have I completed and what’s ahead?”
+   Shows About you as complete, then the remaining sections in order.
+   No “Who needs to act” and no per-section minutes: one overall duration only. */
 
-const rowReason = (section: ApplicationSectionId, state: SectionState) => {
-  if (state.status === 'not_started') return `About ${sectionConfigs[section].minutes} minutes`
-  if (section === 'you_id' && state.status === 'in_progress') return 'Personal details done. Identity check not started.'
+const statusWord = (status: Status) => status === 'complete' ? 'Complete' : status === 'in_progress' ? 'In progress' : status === 'needs_attention' ? 'Needs attention' : status === 'waiting' ? 'Waiting' : status === 'locked' ? 'Not started' : 'Not started'
+
+const rowDetail = (section: ApplicationSectionId, state: SectionState) => {
+  if (state.status === 'complete' || state.status === 'not_started' || state.status === 'locked') return undefined
+  if (section === 'you_id' && state.status === 'in_progress') return 'Identity check not started'
   if (state.reason) return state.reason
   if (state.progress) return `Part ${Math.min(state.progress.done + 1, state.progress.total)} of ${state.progress.total}`
-  return 'Answers saved'
+  return undefined
+}
+
+const actionVerb = (status: Status) => status === 'needs_attention' ? 'Fix' : status === 'in_progress' ? 'Continue' : 'Start'
+
+function SectionRow({ title, status, detail, action }: { title: string; status: Status; detail?: string; action?: { label: string; onClick: () => void; primary: boolean } }) {
+  return <li className={`overview-row status-${status} ${action?.primary ? 'is-next' : ''}`}>
+    <StatusIcon status={status === 'locked' ? 'not_started' : status}/>
+    <div className="overview-row-copy"><h3>{title}</h3><p className="small muted">{statusWord(status)}{detail ? ` · ${detail}` : ''}</p></div>
+    {action && <Button variant={action.primary ? 'primary' : 'secondary'} onClick={action.onClick}>{action.label}</Button>}
+  </li>
 }
 
 export function OverviewScreen() {
-  const { state, go, setSection, showToast } = useApp()
-  const statuses = applicationSectionOrder.map((section) => ({ section, state: sectionStatus(state, section) }))
-  const completeCount = statuses.filter((item) => item.state.status === 'complete').length
+  const { state, go, setSection } = useApp()
   const next = nextAction(state)
-  const firstVisit = completeCount === 0 && statuses.every((item) => item.state.status === 'not_started') && !hasReturningNotice(state)
   const firstName = text(state.data.firstName, 'Marie')
-  const incompleteCount = statuses.length - completeCount
-  const marie = state.people.find((person) => person.id === 'marie')
-  const luc = state.people.find((person) => person.id === 'luc')
-  const whoRows = [
-    { name: 'Marie Tremblay (you)', description: `Primary applicant · owner ${marie?.ownership ?? 60}%`, action: `${incompleteCount} section${incompleteCount === 1 ? '' : 's'} left` },
-    ...(state.data.lucAdded === true ? [{ name: 'Luc Gagnon', description: `Owner ${luc?.ownership ?? 25}% · authorized signer`, action: 'We’ll email him after you sign' }] : []),
-  ]
+  const statuses = applicationSectionOrder.map((section) => ({ section, state: sectionStatus(state, section) }))
+  const remaining = statuses.filter((item) => item.state.status !== 'complete').length
+  const returning = hasReturningNotice(state)
+  const review = sectionStatus(state, 'review')
 
   const openSection = (section: ApplicationSectionId) => {
     if (!isSectionAvailable(state, section)) return
-    const route = routeForSection(state, section)
     const current = sectionStatus(state, section)
     if (current.status === 'not_started') setSection(section, { status: 'in_progress', progress: { done: 0, total: sectionConfigs[section].parts.length } })
-    go(route)
+    go(routeForSection(state, section))
   }
 
-  const nextContent = next === 'before' ? {
-    title: 'Finish Before you apply',
-    description: 'Complete your preparation and consent before starting the five sections.',
-    button: 'Continue',
-  } : next === 'review' ? {
-    title: 'Review and sign',
-    description: 'All five sections are complete. Check your answers and sign when you’re ready.',
-    button: 'Review and sign',
-  } : next ? (() => {
-    const section = next as ApplicationSectionId
-    const current = sectionStatus(state, section)
-    const label = sectionConfigs[section].label
-    if (section === 'people' && current.status === 'needs_attention') return { title: 'Fix ownership in Owners and signers', description: `${current.reason?.replace(' not assigned', '')} of the business isn’t assigned to anyone. It must add up to 100%.`, button: 'Fix ownership' }
-    if (current.status === 'needs_attention') return { title: `Fix ${label}`, description: rowReason(section, current), button: 'Fix' }
-    if (current.status === 'in_progress') return { title: `Continue ${label}`, description: rowReason(section, current), button: 'Continue' }
-    return { title: `Start ${label}`, description: rowReason(section, current), button: 'Start' }
-  })() : null
-  const remainingStatuses = statuses.filter((item) => item.section !== next && item.state.status !== 'complete')
+  const lead = next === 'before'
+    ? 'Finish About you to start the rest of your application.'
+    : remaining === 0
+      ? 'Every section is complete. Check your answers, then sign.'
+      : remaining === applicationSectionOrder.length
+        ? 'You’ve finished About you. Here’s what’s left, in order. Your progress saves as you go.'
+        : 'Pick up where you left off. Your progress saves as you go.'
 
   return <>
-    <PageHeader eyebrow={`Application overview · ${completeCount} of 5 sections complete`} title={firstVisit ? 'Your application' : `Welcome back, ${firstName}`} lead="Complete the sections in order. We save as you go. When all five are complete, you can review and sign."/>
-    {hasReturningNotice(state) && <div aria-live="polite"><Alert title="Since you were last here">We confirmed Boulangerie Laval inc. with the Quebec business registry. Nothing else changed.</Alert></div>}
-    {nextContent && <NextStepCard title={nextContent.title} description={nextContent.description} buttonLabel={nextContent.button} onClick={() => next === 'before' ? go('03-2-consent') : next === 'review' ? go('09-1-review') : next ? openSection(next as ApplicationSectionId) : undefined}/>}
-    {remainingStatuses.length > 0 && <section className="overview-group" aria-labelledby="remaining-sections">
-      <h2 id="remaining-sections">Remaining sections</h2>
-      <div className="stack-sm">{remainingStatuses.map(({ section, state: current }) => {
-        const available = isSectionAvailable(state, section)
-        const index = applicationSectionOrder.indexOf(section)
-        const reason = available ? rowReason(section, current) : index === 0 ? 'Complete Before you apply first' : `Complete ${sectionConfigs[applicationSectionOrder[index - 1]].label} first`
-        return <AttentionRow key={section} title={sectionConfigs[section].label} reason={reason} status={available ? current.status : 'locked'} waitingOn={current.waitingOn} buttonLabel={available ? actionLabel(current.status) : undefined} meta={available ? undefined : `About ${sectionConfigs[section].minutes} min`} onClick={available ? () => current.status === 'waiting' ? showToast(`Reminder sent to ${current.waitingOn?.[0] ?? 'signer'}`) : openSection(section) : undefined}/>
-      })}</div>
-    </section>}
-    <WhoNeedsToAct rows={whoRows}/>
+    <PageHeader eyebrow="Application overview" title={returning ? `Welcome back, ${firstName}` : 'Your application'} lead={lead}/>
+    {returning && <div aria-live="polite"><Alert title="Since you were last here">We confirmed Boulangerie Laval inc. with the Quebec business registry. Nothing else changed.</Alert></div>}
+    <Card className="overview-list-card">
+      <ol className="overview-list">
+        <SectionRow title={BEFORE_LABEL} status={sectionStatus(state, 'before').status === 'complete' ? 'complete' : 'in_progress'} action={next === 'before' ? { label: 'Finish About you', onClick: () => go('02-5-about-you'), primary: true } : undefined}/>
+        {statuses.map(({ section, state: current }) => {
+          const available = isSectionAvailable(state, section)
+          const isNext = next === section
+          const label = sectionConfigs[section].label
+          return <SectionRow key={section} title={label} status={available ? current.status : 'locked'} detail={available ? rowDetail(section, current) : undefined}
+            action={isNext ? { label: `${actionVerb(current.status)} ${label.toLowerCase()}`, onClick: () => openSection(section), primary: true }
+              : available && current.status !== 'complete' ? { label: actionVerb(current.status), onClick: () => openSection(section), primary: false } : undefined}/>
+        })}
+        <SectionRow title="Review and sign" status={review.status === 'complete' ? 'not_started' : 'locked'} action={next === 'review' ? { label: 'Review and sign', onClick: () => go('09-1-review'), primary: true } : undefined}/>
+      </ol>
+    </Card>
   </>
 }

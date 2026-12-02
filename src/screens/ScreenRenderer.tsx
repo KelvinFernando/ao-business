@@ -1,5 +1,5 @@
 import type { ScreenDef } from '../flow/registry'
-import { AboutYouScreen, AssistanceScreen, BeforeYouApplyScreen, EligibleScreen, NotSupportedScreen, PackageScreen, PhoneScreen, PrepareScreen, PrequalScreen, StartScreen } from './Entry'
+import { AboutYouScreen, AssistanceScreen, NotSupportedScreen, PhoneScreen, PrequalScreen, StartScreen } from './Entry'
 import { AddressScreen, BusinessDetailsScreen, DocumentsScreen, FindBusinessScreen, IndustryScreen, PeopleScreen, PersonScreen, SigningScreen } from './Business'
 import { DeclarationsScreen, IdvAnotherWayScreen, IdvCheckingScreen, IdvHandoffScreen, IdvReadyScreen, IdvRetryScreen, IdvVerifiedScreen, PersonalInfoScreen, PurposeFundsScreen, TaxResidencyScreen } from './IdentityTax'
 import { AgreementForm, CompareScreen, EditBusinessScreen, NeedsScreen, RecommendationScreen, ReviewScreen, SubmittedScreen } from './PackageReview'
@@ -11,18 +11,15 @@ export function ScreenRenderer({ screen }: { screen: ScreenDef }) {
   switch (screen.id) {
     case '01-0-overview': return <OverviewScreen/>
     case '02-0-start': return <StartScreen/>
-    case '02-0b-package': return <PackageScreen/>
     case '02-1-prequal': return <PrequalScreen/>
-    case '02-2-eligible': return <EligibleScreen/>
     case '02-3-assistance': return <AssistanceScreen/>
     case '02-4-not-supported': return <NotSupportedScreen/>
     case '02-5-about-you': return <AboutYouScreen/>
     case '02-6-verify-phone': return <PhoneScreen/>
     case '02-7-verify-phone-wrong-code': return <PhoneScreen wrong/>
-    case '03-1-prepare': return <PrepareScreen/>
-    case '03-2-consent': return <BeforeYouApplyScreen/>
     case '04-0-find-business': return <FindBusinessScreen/>
     case '04-1-business-details': return <BusinessDetailsScreen/>
+    case '04-1b-registrations-count': return <BusinessDetailsScreen registrationPattern="count"/>
     case '04-2-address': return <AddressScreen/>
     case '04-3-address-manual': return <AddressScreen manual/>
     case '04-4-industry': return <IndustryScreen/>

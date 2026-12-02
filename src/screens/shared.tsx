@@ -2,6 +2,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, CircleCheck, Download, ExternalLink, FileText, Lock, Pencil } from 'lucide-react'
 import { Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton } from '../components/ui'
 import { boolArray, chosenPackage, maskedPhone, ownershipTotal, text, useApp, type PackageId } from '../state/AppState'
+import { registrationLabel, registrationsOf } from '../flow/registrations'
 import { PACKAGE_PRICES, REVIEW_TIME, SIGNING_BUTTON_LABELS } from '../config/placeholders'
 
 export function PageHeader({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: ReactNode; children?: ReactNode }) {
@@ -89,10 +90,10 @@ export function ReviewCards() {
   const edit = (route: string) => <LinkButton onClick={() => go(route, 'edit-review')}><Pencil size={16}/>Edit</LinkButton>
   return <>
     <Card><div className="row-between"><h2>Business information</h2>{edit('04-1-business-details')}</div><DefinitionGrid items={[
-      ['Legal name', state.legalName], ['Operating name', text(state.data.operatingName)],
+      ['Legal name', state.legalName], ['Trade name', text(state.data.operatingName)],
       ['Business structure', text(state.data.structure)], ['Business phone', text(state.data.businessPhone)],
       ['Website', text(state.data.website)], ['Account language', state.language === 'fr' ? 'Français' : 'English'],
-      ['Incorporated in', `${text(state.data.province)}, on ${text(state.data.incorporationDate)}`], ['Quebec enterprise number (NEQ)', `*** *** ${text(state.data.neq).replace(/\D/g, '').slice(-3)}`],
+      ...registrationsOf(state.data).filter((registration) => registration.jurisdiction).map((registration, index): [string, string] => [index === 0 ? 'Primary registration' : `Registration ${index + 1}`, registrationLabel(registration)]),
       ['Business address', address], ['Mailing address', text(state.data.mailingSame) === 'Yes' ? 'Same as business address' : text(state.data.homeMailing)],
       ['Own or lease the property', text(state.data.ownLease)], ['Operating since', text(state.data.operatingSince)],
       ['Fiscal year end', text(state.data.fiscalYearEnd)],

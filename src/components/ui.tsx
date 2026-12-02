@@ -45,10 +45,6 @@ export function AttentionRow({ title, reason, status, waitingOn, buttonLabel, on
   return <Card className="attention-row"><div className="attention-row-main"><StatusIcon status={status}/><div><h3>{title}</h3><p className="small muted">{statusWord(status, waitingOn)} · {reason}</p></div></div>{buttonLabel && onClick ? <Button variant="secondary" onClick={onClick}>{buttonLabel}</Button> : meta && <span className="attention-row-meta small muted">{meta}</span>}</Card>
 }
 
-export function WhoNeedsToAct({ rows }: { rows: { name: string; description: string; action: string }[] }) {
-  return <Card className="who-act-card" title="Who needs to act">{rows.map((row, index) => <div className={`who-act-row ${index > 0 ? 'separated' : ''}`} key={row.name}><div><strong>{row.name}</strong><p className="small muted">{row.description}</p></div><span className="small">{row.action}</span></div>)}</Card>
-}
-
 export function Card({ children, className = '', title, subtitle, ...props }: React.HTMLAttributes<HTMLElement> & { children: ReactNode; title?: string; subtitle?: string }) {
   return <section className={`card ${className}`} {...props}>
     {(title || subtitle) && <div className="stack-sm">{title && <h2 className="card-title">{title}</h2>}{subtitle && <p className="card-subtitle">{subtitle}</p>}</div>}
@@ -175,7 +171,7 @@ export function DateField({ label, day, month, year, onDay, onMonth, onYear, yea
 
 export function ActionBar({ back, continueLabel = 'Continue', onContinue, save = true, hideBack = false, backLabel = 'Back', continueVariant = 'primary', busy = false }: { back?: string | (() => void); continueLabel?: string; onContinue?: () => void; save?: boolean; hideBack?: boolean; backLabel?: string; continueVariant?: 'primary' | 'secondary'; busy?: boolean }) {
   const { go, saveExit } = useApp()
-  return <div className="action-bar"><div>{!hideBack && back && <Button variant="secondary" onClick={() => typeof back === 'string' ? go(back) : back()}>{backLabel}</Button>}</div><div className="action-group">{save && <button type="button" className="save-link" onClick={saveExit}><Save size={16}/>Save and finish later</button>}{onContinue && <Button variant={continueVariant} onClick={onContinue} disabled={busy} aria-busy={busy}>{busy && <LoaderCircle className="spinner" size={20}/>} {busy ? 'Saving…' : continueLabel}</Button>}</div></div>
+  return <div className="action-bar"><div>{!hideBack && back && <Button variant="secondary" onClick={() => typeof back === 'string' ? go(back) : back()}>{backLabel}</Button>}</div><div className="action-group">{save && <button type="button" className="save-link" onClick={saveExit}><Save size={16}/>Finish later</button>}{onContinue && <Button variant={continueVariant} onClick={onContinue} disabled={busy} aria-busy={busy}>{busy && <LoaderCircle className="spinner" size={20}/>} {busy ? 'Saving…' : continueLabel}</Button>}</div></div>
 }
 
 export function OtpInput({ value, onChange, error, label = 'Verification code' }: { value: string; onChange: (value: string) => void; error?: string; label?: string }) {
