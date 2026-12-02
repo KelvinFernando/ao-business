@@ -153,7 +153,7 @@ check('D9-start-rest', (await railState()).current === null && (await railState(
 // 4. The five completions, in rail order.
 const completions = [
   { label: 'Business information', route: '04-5-documents', prepare: () => page.evaluate(() => window.dispatchEvent(new CustomEvent('dco-upload', { detail: 'success' }))), button: 'Finish Business' },
-  { label: 'Package and services', route: '08-2-recommendation', button: 'Finish Package and services' },
+  { label: 'Package and services', route: '08-2-recommendation', button: 'Keep Digital Package' }, // 08-2 primary names the package (DE-3)
   { label: 'Owners and signers', route: '05-3-signing', button: 'Finish Owners and signers' },
   { label: 'You and your ID', route: '06-4-idv-verified', button: 'Continue' },
   { label: 'Tax and declarations', route: '07-1-tax-residency', button: 'Finish Tax and declarations' },
