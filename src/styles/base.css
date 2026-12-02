@@ -1363,3 +1363,10 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 .count-roll { position: relative; display: inline-block; width: 1ch; text-align: center; vertical-align: top; }
 .count-digit { display: inline-block; }
 .count-digit-old { position: absolute; inset: 0; }
+
+/* ao-implement-fixes */
+/* DE-1 · Application overview: list heading, attention reason, Edit on complete rows. */
+.overview-list-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 16px 0 12px; border-bottom: 1px solid var(--color-divider); }
+.overview-list-heading h2 { font-size: 18px; line-height: 24px; }
+.overview-row-reason { color: var(--color-warning); font-size: 14px; line-height: 20px; }
+.overview-row-edit { flex-shrink: 0; min-height: 44px; }
