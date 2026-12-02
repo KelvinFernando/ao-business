@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, type ChangeEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { AlertCircle, Check, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Plus, Save, TriangleAlert, X } from 'lucide-react'
 import { useApp, type Status } from '../state/AppState'
 import { REVIEW_TIME, UPLOAD_LIMIT } from '../config/placeholders'
 import { formatLongDate, formatTime, submittedAt } from './dates'
+import { DialogCloseContext, useTopLayerDialog } from './useTopLayerDialog'
 
 export function Button({ children, variant = 'primary', small = false, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; small?: boolean }) {
   return <button className={`btn ${variant} ${small ? 'small' : ''} ${className}`} {...props}>{children}</button>
@@ -234,24 +235,34 @@ export function StatusTracker({ mode = 'waiting', title = 'Where things stand', 
   })}</ol></Card>
 }
 
+/* Native modal dialog (M2). showModal() gives the top layer, ::backdrop, an inert page, the focus trap and focus
+   return, so none of that is hand-written here. Every close path (close button, Esc, footer buttons, light dismiss)
+   goes through closeWith(): it sets data-closing so dialog.css plays the exit, waits for it, then calls close().
+   The data-closing exit is used in every browser (not only where `overlay` is unsupported) because the parent
+   unmounts the dialog on close, which would cut a native display/overlay exit short. */
+/* A footer button that plays the dialog exit before running its action. */
+export function DialogButton({ onClick, ...props }: Omit<React.ComponentProps<typeof Button>, 'onClick'> & { onClick: () => void }) {
+  const closeWith = useContext(DialogCloseContext)
+  return <Button {...props} onClick={() => closeWith(onClick)}/>
+}
+
 export function Modal({ title, children, footer, onClose, className = '' }: { title: string; children: ReactNode; footer?: ReactNode; onClose: () => void; className?: string }) {
+  const { ref, closeWith } = useTopLayerDialog(onClose)
+  return <dialog ref={ref} className={`modal ${className}`} aria-labelledby="modal-title"><DialogCloseContext.Provider value={closeWith}><div className="modal-header"><h2 id="modal-title" tabIndex={-1}>{title}</h2><button className="icon-button" aria-label="Close" onClick={() => closeWith()}><X size={20}/></button></div><div className="modal-body">{children}</div>{footer && <div className="modal-footer">{footer}</div>}</DialogCloseContext.Provider></dialog>
+}
+
+/* Toast (M2 catch): a manual popover, so showPopover() puts it in the top layer above an open dialog. */
+const popoverSupported = typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover')
+export function Toast({ message }: { message: string }) {
   const ref = useRef<HTMLDivElement>(null)
+  const [last, setLast] = useState(message)
+  if (message && message !== last) setLast(message)
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
-    ref.current?.querySelector<HTMLElement>('h2')?.focus()
-    const listener = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-      if (event.key === 'Tab' && ref.current) {
-        const items = [...ref.current.querySelectorAll<HTMLElement>('button,a,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((item) => !item.hasAttribute('disabled'))
-        if (!items.length) return
-        const first = items[0], last = items[items.length-1]
-        if (document.activeElement === ref.current || !ref.current.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus() }
-        else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
-      }
-    }
-    document.addEventListener('keydown',listener)
-    return () => { document.removeEventListener('keydown',listener); previous?.focus() }
-  }, [onClose])
-  return <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><div ref={ref} className={`modal ${className}`} role="dialog" aria-modal="true" aria-labelledby="modal-title" tabIndex={-1}><div className="modal-header"><h2 id="modal-title" tabIndex={-1}>{title}</h2><button className="icon-button" aria-label="Close" onClick={onClose}><X size={20}/></button></div><div className="modal-body">{children}</div>{footer && <div className="modal-footer">{footer}</div>}</div></div>
+    const toast = ref.current
+    if (!toast || !popoverSupported) return
+    if (toast.matches(':popover-open')) toast.hidePopover()
+    if (message) toast.showPopover()
+  }, [message])
+  if (!popoverSupported) return message ? <div className="toast" role="status">{message}</div> : null
+  return <div ref={ref} popover="manual" className="toast" role="status">{message || last}</div>
 }

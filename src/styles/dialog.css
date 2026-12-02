@@ -1,0 +1,154 @@
+/* Native <dialog> + popover toast (audit M2, N4 for overlays).
+   Pattern: Modern Web Guidance "animate-to-from-top-layer" with the data-closing exit
+   (useTopLayerDialog in src/components/ui.tsx sets data-closing, waits for the exit, then calls close()).
+   Durations and easings are tokens only. Scale and translate sit behind prefers-reduced-motion: no-preference;
+   the global reduced-motion rule in base.css shortens what is left. Dialogs live in the top layer: no z-index. */
+
+/* ---------- Shared: reset the UA dialog box, stop scroll chaining ---------- */
+dialog.modal,
+dialog.side-panel {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  overscroll-behavior: contain;
+  animation: none; /* base.css slide-in / sheet-in keyframes are replaced by the transitions below */
+}
+dialog.side-panel:not([open]) { display: none; } /* base.css sets display: flex unconditionally */
+
+dialog.modal::backdrop,
+dialog.side-panel::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: transparent;
+  transition-property: background-color, display, overlay;
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-exit);
+  transition-behavior: allow-discrete;
+}
+
+/* ---------- Centred modal: opacity 0→1, scale .96→1, 200ms enter; →0 / .98, 150ms exit ---------- */
+dialog.modal {
+  opacity: 0;
+  transform-origin: center;
+  transition-property: opacity, scale, translate, display, overlay;
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-exit);
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) { scale: .98; }
+}
+
+dialog.modal[open]:where(:not([data-closing])) {
+  opacity: 1;
+  transition-duration: var(--motion-fade);
+  transition-timing-function: var(--ease-enter);
+
+  @starting-style { opacity: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    scale: 1;
+
+    @starting-style { scale: .96; }
+  }
+
+  &::backdrop {
+    background-color: rgb(43 45 49 / .55);
+    transition-duration: var(--motion-fade);
+    transition-timing-function: var(--ease-enter);
+
+    @starting-style { background-color: transparent; }
+  }
+}
+
+/* ---------- Help side panel: translate 100%→0, 240ms enter; →100%, 150ms exit; no opacity change ---------- */
+dialog.side-panel {
+  inset: 0 0 0 auto;
+  margin: 0;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  transition-property: translate, display, overlay;
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-exit);
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) { translate: 100% 0; }
+}
+
+dialog.side-panel[open]:where(:not([data-closing])) {
+  transition-duration: var(--motion-state);
+  transition-timing-function: var(--ease-enter);
+
+  @media (prefers-reduced-motion: no-preference) {
+    translate: 0 0;
+
+    @starting-style { translate: 100% 0; }
+  }
+
+  &::backdrop {
+    background-color: rgb(43 45 49 / .55);
+    transition-duration: var(--motion-state);
+    transition-timing-function: var(--ease-enter);
+
+    @starting-style { background-color: transparent; }
+  }
+}
+
+/* ---------- Phone: centred modals become a bottom sheet (look kept from base.css ≤640px) ---------- */
+@media (max-width: 640px) {
+  dialog.modal {
+    margin: auto 0 0;
+    scale: none;
+    opacity: 1;
+
+    @media (prefers-reduced-motion: no-preference) { translate: 0 100%; }
+    @media (prefers-reduced-motion: reduce) { opacity: 0; }
+  }
+
+  dialog.modal[open]:where(:not([data-closing])) {
+    scale: none;
+    transition-duration: var(--motion-state);
+
+    @starting-style { opacity: 1; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 0;
+
+      @starting-style { translate: 0 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      opacity: 1;
+
+      @starting-style { opacity: 0; }
+    }
+  }
+}
+
+/* ---------- Toast: manual popover so it sits above an open dialog ---------- */
+.toast[popover] {
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  opacity: 0;
+  transition-property: opacity, translate, display, overlay;
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-exit);
+  transition-behavior: allow-discrete;
+}
+
+.toast[popover]:popover-open {
+  opacity: 1;
+  transition-duration: var(--motion-fade);
+  transition-timing-function: var(--ease-enter);
+
+  @starting-style { opacity: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    translate: 0 0;
+
+    @starting-style { translate: 0 -8px; }
+  }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, Bell, Check, Clock3, Mail } from 'lucide-react'
-import { ActionBar, Alert, Badge, Button, Card, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField, StatusTracker } from '../components/ui'
+import { ActionBar, Alert, Badge, Button, Card, DialogButton, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField, StatusTracker } from '../components/ui'
 import { formatLongDate, formatTime, submittedAt } from '../components/dates'
 import { array, bool, chosenPackage, ownershipTotal, reviewLocked, sectionStatus, text, useApp } from '../state/AppState'
 import { AgreementForm, DefinitionGrid, PackageRecommendation, PageHeader, ReviewCards, SignAndSubmitForm } from './shared'
@@ -48,7 +48,7 @@ function PackageCompareModal({ open, onClose }: { open: boolean; onClose: () => 
   const { state, setPackage } = useApp()
   if (!open) return null
   const rows = [['Monthly fee', PACKAGE_PRICES.digital, PACKAGE_PRICES.hybrid, PACKAGE_PRICES.premium], ['Monthly fee reduction', '$0 with eligible card', '—', '$0 with $80,000+ balance; $80 with eligible card'], ['Digital transactions', 'Unlimited', '10 digital or assisted', 'Unlimited'], ['Assisted transactions', 'Not included', 'Included in the 10', '100'], ['Cheque deposits', 'Unlimited (ABM, mobile, scanner)', 'Unlimited', 'Unlimited'], ['Interac e-Transfers', '12', '2', 'Unlimited'], ['Cash deposits', 'Not included (fees apply)', 'Not included', 'Included'], ['Clover batch deposits', 'Included', '—', '—']]
-  return <Modal title="Compare business packages" className="compare-modal" onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
+  return <Modal title="Compare business packages" className="compare-modal" onClose={onClose} footer={<DialogButton onClick={onClose}>Done</DialogButton>}>
     <p>See what each package includes side by side. You can pick any package.</p>
     <div className="compare-modal-table"><table className="data-table compare-table"><thead><tr><th>Select a package</th>{(['digital', 'hybrid', 'premium'] as const).map((id) => <th key={id} className={chosenPackage(state) === id ? 'selected' : ''}><label className="stack-sm"><input type="radio" name="compare-package" checked={chosenPackage(state) === id} onChange={() => setPackage(id)}/><span>{packageInfo[id][0]}</span>{id === chosenPackage(state) && <Badge tone="primary">Your chosen package</Badge>}</label></th>)}</tr></thead><tbody>{rows.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={index} className={index > 0 && chosenPackage(state) === (['digital', 'hybrid', 'premium'] as const)[index - 1] ? 'selected' : ''}>{cell}</td>)}</tr>)}<tr><td/>{[0, 1, 2].map((index) => <td key={index}><a href="about:blank" target="_blank" rel="noopener">Full details and fees</a></td>)}</tr></tbody></table></div>
     <p className="small muted">Source: nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now.</p>
