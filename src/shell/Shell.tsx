@@ -5,7 +5,8 @@ import logo from '../assets/nbc-logo.svg'
 import { type ScreenDef } from '../flow/registry'
 import { applicationSectionOrder, BEFORE_LABEL, beforeYouApplyParts, partForScreen, routeForSection, sectionConfigs, sectionForScreen, type ApplicationSectionId } from '../flow/sections'
 import { chosenPackage, isSectionAvailable, sectionStatus, useApp, type SectionState, type Status } from '../state/AppState'
-import { Button, Modal, RailItem, StatusIcon, StatusLine } from '../components/ui'
+import { Button, DialogButton, Modal, RailItem, StatusIcon, StatusLine } from '../components/ui'
+import { useTopLayerDialog } from '../components/useTopLayerDialog'
 import { motionMs, postCompletion } from './motion'
 
 const signerLabels = ['Consent','Confirm your details','Verify your identity','Review and sign']
@@ -182,30 +183,14 @@ const readWide = () => window.matchMedia(WIDE_QUERY).matches
 
 function HelpPanel({ onClose }: { onClose: () => void }) {
   const { showToast } = useApp()
-  const ref = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
-    ref.current?.focus()
-    const listener = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-      if (event.key === 'Tab' && ref.current) {
-        const items = [...ref.current.querySelectorAll<HTMLElement>('button,a,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(item => !item.hasAttribute('disabled'))
-        if (!items.length) return
-        const first = items[0], last = items[items.length-1]
-        if (document.activeElement === ref.current || !ref.current.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus() }
-        else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
-      }
-    }
-    document.addEventListener('keydown',listener)
-    return () => { document.removeEventListener('keydown',listener); previous?.focus() }
-  },[onClose])
-  return <div className="modal-scrim" onMouseDown={(event) => {if(event.target===event.currentTarget)onClose()}}><aside ref={ref} className="side-panel" role="dialog" aria-modal="true" aria-labelledby="help-title" tabIndex={-1}><div className="modal-header"><div><h2 id="help-title">Talk to a business advisor</h2><p className="helper">Help with your application</p></div><button className="icon-button" aria-label="Close help panel" onClick={onClose}><X size={20}/></button></div><div className="side-panel-body"><div className="panel"><span className="icon-circle"><Phone size={22}/></span><span className="helper">Call a business advisor</span><a href="tel:+1888XXXXXXX" style={{fontSize:24}}>1 888 XXX-XXXX</a><p>Monday to Friday, {'{hours}'} (Eastern time)</p><Button onClick={() => showToast('Callback request registered')}>Request a callback</Button><p className="xsmall muted">Choose a time and an advisor will call you at (450) 555-0137. Your application stays saved while you wait.</p></div><h3>Questions about this step</h3><details className="disclosure" open><summary>What's the difference between the legal name and the operating name?<span>−</span></summary><div className="disclosure-body">The legal name is the one on your registration documents, for example “Boulangerie Laval inc.”. The operating name is the name customers see on your sign or website. Leave it blank if it's the same.</div></details><details className="disclosure"><summary>Which business structure should I choose?<span>+</span></summary><div className="disclosure-body">Choose the structure shown on your registration documents.</div></details><details className="disclosure"><summary>Which documents will I need for this step?<span>+</span></summary><div className="disclosure-body">We’ll tell you exactly which documents are needed before you upload.</div></details></div><div className="side-panel-footer"><CircleCheck size={18} color="var(--color-success)"/><span className="small">Your progress is saved. Close this panel to go back to where you were.</span></div></aside></div>
+  /* Native modal side sheet: closedby="any" (light dismiss) only here; change-impact and leave stay explicit-close. */
+  const { ref, closeWith } = useTopLayerDialog(onClose, { lightDismiss: true })
+  return <dialog ref={ref} className="side-panel" aria-labelledby="help-title"><div className="modal-header"><div><h2 id="help-title">Talk to a business advisor</h2><p className="helper">Help with your application</p></div><button className="icon-button" aria-label="Close help panel" onClick={() => closeWith()}><X size={20}/></button></div><div className="side-panel-body"><div className="panel"><span className="icon-circle"><Phone size={22}/></span><span className="helper">Call a business advisor</span><a href="tel:+1888XXXXXXX" style={{fontSize:24}}>1 888 XXX-XXXX</a><p>Monday to Friday, {'{hours}'} (Eastern time)</p><Button onClick={() => showToast('Callback request registered')}>Request a callback</Button><p className="xsmall muted">Choose a time and an advisor will call you at (450) 555-0137. Your application stays saved while you wait.</p></div><h3>Questions about this step</h3><details className="disclosure" open><summary>What's the difference between the legal name and the operating name?<span>−</span></summary><div className="disclosure-body">The legal name is the one on your registration documents, for example “Boulangerie Laval inc.”. The operating name is the name customers see on your sign or website. Leave it blank if it's the same.</div></details><details className="disclosure"><summary>Which business structure should I choose?<span>+</span></summary><div className="disclosure-body">Choose the structure shown on your registration documents.</div></details><details className="disclosure"><summary>Which documents will I need for this step?<span>+</span></summary><div className="disclosure-body">We’ll tell you exactly which documents are needed before you upload.</div></details></div><div className="side-panel-footer"><CircleCheck size={18} color="var(--color-success)"/><span className="small">Your progress is saved. Close this panel to go back to where you were.</span></div></dialog>
 }
 
 function LeaveDialog({ onClose }: { onClose: () => void }) {
   const { go } = useApp()
-  return <Modal title="Finish later?" onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Stay here</Button><Button onClick={() => go('12-2-application-saved')}>Finish later</Button></>}><p><CircleCheck size={16} color="var(--color-success)"/> <strong>Your progress is saved.</strong></p><p className="small">We’ll email a link to marie@boulangerielaval.ca so you can pick up where you left off.</p></Modal>
+  return <Modal title="Finish later?" onClose={onClose} footer={<><DialogButton variant="secondary" onClick={onClose}>Stay here</DialogButton><DialogButton onClick={() => go('12-2-application-saved')}>Finish later</DialogButton></>}><p><CircleCheck size={16} color="var(--color-success)"/> <strong>Your progress is saved.</strong></p><p className="small">We’ll email a link to marie@boulangerielaval.ca so you can pick up where you left off.</p></Modal>
 }
 
 export function Shell({ screen, children }: { screen: ScreenDef; children: ReactNode }) {

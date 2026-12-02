@@ -136,6 +136,8 @@ await page.locator('.industry-row', { hasText: 'Restaurants (full service)' }).c
 await page.waitForTimeout(100)
 if (await page.getByRole('dialog').count() !== 1) failures.push('review edit: change-impact dialog did not open')
 await clickButton('Save and answer now')
+// M2: dialog buttons play the 150ms exit before their action runs, so wait for the navigation.
+await page.waitForURL(/07-1-tax-residency/, { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(100)
 if (!page.url().includes('07-1-tax-residency')) failures.push('review edit: dependency did not open Tax')
 if (await page.getByText('Cash your business handles in a typical month', { exact: true }).count() !== 1) failures.push('review edit: new cash question missing')
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')

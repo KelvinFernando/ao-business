@@ -5,8 +5,10 @@ import { screenById } from './flow/registry'
 import { sectionForScreen } from './flow/sections'
 import { ScreenRenderer } from './screens/ScreenRenderer'
 import { Shell } from './shell/Shell'
+import { Toast } from './components/ui'
 import { AppStateProvider, isDemoPreset, isSectionAvailable, useApp } from './state/AppState'
 import './styles/base.css'
+import './styles/dialog.css'
 
 const redirects: Record<string, string> = {
   // Removed in the Dec 2026 iteration: success and consent now live on Tell us about you.
@@ -35,7 +37,7 @@ function Prototype() {
   if(redirects[id])return <Navigate to={`/${redirects[id]}`} replace state={location.state}/>
   if(!screenById[id])return <Navigate to="/02-0-start?v=default" replace/>
   if(section&&section!=='before'&&section!=='review'&&!prototypeJump&&!isSectionAvailable(state,section))return <Navigate to="/01-0-overview" replace/>
-  return <><Shell screen={screen}><ScreenRenderer key={`${location.pathname}${location.search}`} screen={screen}/></Shell><GlassControl screen={screen}/>{toast&&<div className="toast" role="status">{toast}</div>}</>
+  return <><Shell screen={screen}><ScreenRenderer key={`${location.pathname}${location.search}`} screen={screen}/></Shell><GlassControl screen={screen}/><Toast message={toast}/></>
 }
 
 export default function App(){return <HashRouter><AppStateProvider><Prototype/></AppStateProvider></HashRouter>}
