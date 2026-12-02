@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, type ChangeEvent, type ReactNode } from 'react'
 import { AlertCircle, Check, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Plus, Save, TriangleAlert, X } from 'lucide-react'
 import { useApp, type Status } from '../state/AppState'
-import { REVIEW_TIME, SAMPLE_SUBMITTED_AT, UPLOAD_LIMIT } from '../config/placeholders'
+import { REVIEW_TIME, UPLOAD_LIMIT } from '../config/placeholders'
+import { formatLongDate, formatTime, submittedAt } from './dates'
 
 export function Button({ children, variant = 'primary', small = false, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; small?: boolean }) {
   return <button className={`btn ${variant} ${small ? 'small' : ''} ${className}`} {...props}>{children}</button>
@@ -192,12 +193,6 @@ export function FileRow({ name, state = 'done', progress = 64, onRemove, onRetry
 export function QRCode() {
   return <div className="qr" role="img" aria-label="QR code to continue identity verification on your phone">{Array.from({length:121},(_,i) => <i key={i} style={{opacity: ((i * 17 + i % 7 * 13) % 5 < 2 || i < 20 || i > 100) ? 1 : 0}}/>)}</div>
 }
-
-/** Dates read “December 2, 2026” everywhere; times use the 24-hour clock (“11:20”). */
-export const formatLongDate = (date: Date) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'long' }).format(date)
-export const formatTime = (date: Date) => new Intl.DateTimeFormat('en-CA', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date)
-/** When the application was submitted: the real time once submitted, else the sample time for demo routes. */
-export const submittedAt = (submitted?: { at: string }) => new Date(submitted?.at ?? SAMPLE_SUBMITTED_AT)
 
 export type TrackerMode = 'waiting' | 'action' | 'review' | 'approved' | 'declined' | 'submitted'
 /* Four stages for every mode, so 09.4, 10.1-10.5 and 11.8 share one vocabulary.

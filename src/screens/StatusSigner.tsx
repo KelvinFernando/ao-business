@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, CalendarDays, Check, ChevronDown, CircleCheck, Clock3, FileText, Info, Landmark, LockKeyhole, Mail, Phone, X } from 'lucide-react'
-import { ActionBar, Alert, Badge, Button, Card, Checkbox, DateField, ErrorSummary, Field, FileRow, formatLongDate, LinkButton, SelectField, StatusTracker, submittedAt, YesNo } from '../components/ui'
+import { ActionBar, Alert, Badge, Button, Card, Checkbox, DateField, ErrorSummary, Field, FileRow, LinkButton, SelectField, StatusTracker, YesNo } from '../components/ui'
+import { formatLongDate, submittedAt } from '../components/dates'
 import { bool, text, useApp } from '../state/AppState'
 import { APPLICANT_CAN_CORRECT_SIGNER_CONTACT, INVITEE_CAN_EDIT_ENTERED_DETAILS, PACKAGE_PRICES, PHONE, REVIEW_TIME, SIGNER_LINK_DAYS, UPLOAD_LIMIT } from '../config/placeholders'
 import { DefinitionGrid, PageHeader, SigningAuthorityLater } from './shared'
