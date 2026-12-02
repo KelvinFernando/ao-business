@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ChangeEvent, type ReactNode } from 'react'
 import { AlertCircle, Check, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Plus, Save, TriangleAlert, X } from 'lucide-react'
 import { useApp, type Status } from '../state/AppState'
-import { UPLOAD_LIMIT } from '../config/placeholders'
+import { REVIEW_TIME, SAMPLE_SUBMITTED_AT, UPLOAD_LIMIT } from '../config/placeholders'
 
 export function Button({ children, variant = 'primary', small = false, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; small?: boolean }) {
   return <button className={`btn ${variant} ${small ? 'small' : ''} ${className}`} {...props}>{children}</button>
@@ -193,24 +193,46 @@ export function QRCode() {
   return <div className="qr" role="img" aria-label="QR code to continue identity verification on your phone">{Array.from({length:121},(_,i) => <i key={i} style={{opacity: ((i * 17 + i % 7 * 13) % 5 < 2 || i < 20 || i > 100) ? 1 : 0}}/>)}</div>
 }
 
+/** Dates read “December 2, 2026” everywhere; times use the 24-hour clock (“11:20”). */
+export const formatLongDate = (date: Date) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'long' }).format(date)
+export const formatTime = (date: Date) => new Intl.DateTimeFormat('en-CA', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date)
+/** When the application was submitted: the real time once submitted, else the sample time for demo routes. */
+export const submittedAt = (submitted?: { at: string }) => new Date(submitted?.at ?? SAMPLE_SUBMITTED_AT)
+
 export type TrackerMode = 'waiting' | 'action' | 'review' | 'approved' | 'declined' | 'submitted'
-export function StatusTracker({ mode = 'waiting', title = 'Your application', compact = false }: { mode?: TrackerMode; title?: string; compact?: boolean }) {
-  const active = mode === 'waiting' || mode === 'submitted' ? 2 : mode === 'approved' || mode === 'declined' ? 4 : 3
-  const stages = ['Application submitted','Primary applicant completed','Signers to complete','Under review','Final decision']
-  return <Card className={`status-tracker ${mode}`} title={title} subtitle={mode === 'submitted' ? 'Application status: waiting for signers to complete their information.' : undefined}><ol className="status-list">{stages.map((stage,index) => {
-    const done = index < active || mode === 'approved' || (mode === 'declined' && index < 4)
-    const current = index === active && mode !== 'approved' && mode !== 'declined'
-    const declined = mode === 'declined' && index === 4
-    const approved = mode === 'approved' && index === 4
-    const status = approved ? 'Decided {date}' : declined ? 'Not approved' : done ? compact && mode === 'approved' ? 'Completed {date}' : mode === 'submitted' ? 'Complete' : 'Completed' : current ? mode === 'submitted' ? '1 left' : mode === 'action' ? 'Paused · waiting for you' : mode === 'waiting' ? 'In progress · 1 of 2 done' : 'In progress' : 'Not started'
-    const details = [
-      'Submitted {date} at 11:20 · Marie Tremblay',
-      'Completed {date} at 11:20 · Marie Tremblay',
-      done ? 'Completed {date} · Marie Tremblay and Luc Gagnon signed' : 'Waiting for Luc Gagnon — nothing needed from you',
-      mode === 'action' ? 'Waiting for you — send {document requested} by {date}' : done ? 'Completed {date} · reviewed by NBC' : current ? 'NBC is reviewing — no action needed from you' : 'Starts when everyone has signed. Usually {N}–{N} business days.',
-      approved ? 'Decided {date}' : declined ? 'Decided {date} · see “What you can do next” above' : 'We’ll email you and update this page.',
-    ][index]
-    return <li key={stage} className={`status-stage ${done || approved ? 'done' : ''} ${current ? 'current' : ''} ${!done && !current && !declined && !approved ? 'muted-stage' : ''}`} aria-current={current ? 'step' : undefined}><div className="status-stage-icon"><span className={`icon-circle ${done || approved ? 'success' : current && mode !== 'review' ? 'waiting-current' : !done && !current && !declined && !approved ? 'pending' : ''}`} style={{width:28,height:28,flexBasis:28,background: declined ? 'var(--color-grey600)' : undefined,color: declined ? 'var(--color-white)' : undefined}}>{done || approved ? <Check size={17}/> : current ? mode === 'action' ? <AlertCircle size={17}/> : <Clock3 size={17}/> : declined ? <X size={16}/> : null}</span></div><div className="status-stage-content"><div className="row-between"><span className="status-stage-title">{approved && index === 4 ? 'Final decision · Approved' : stage}</span><span className={`status-stage-state ${approved || done ? 'completed' : declined ? 'declined' : !current ? 'muted' : ''}`}>{status}</span></div>{(!compact || current) && <div className="status-stage-details">{!compact && <p className={`small ${current && mode === 'waiting' ? 'status-current-primary' : 'muted'}`}>{details}</p>}{current && mode !== 'submitted' && <p className="small muted">Usually {'{N}'}–{'{N}'} business days{mode === 'waiting' ? ' · his invitation expires {date}' : ''}</p>}</div>}{mode === 'waiting' && index === 2 && <div className="panel signer-panel"><div className="row-between"><span>Marie Tremblay (you)<br/><span className="xsmall muted">Primary applicant · Signed {'{date}'}</span></span><span className="signer-status-complete"><Check size={16}/>Completed</span></div><hr className="divider"/><div className="row-between"><span>Luc Gagnon<br/><span className="xsmall muted">Owner, 40% · Invited {'{date}'}</span></span><Badge tone="warning">Waiting for Luc</Badge></div></div>}</div></li>
+/* Four stages for every mode, so 09.4, 10.1-10.5 and 11.8 share one vocabulary.
+   Done and not-started stages keep their status word as visually hidden text. */
+export function StatusTracker({ mode = 'waiting', title = 'Where things stand', compact = false }: { mode?: TrackerMode; title?: string; compact?: boolean }) {
+  const { state } = useApp()
+  const at = submittedAt(state.submitted)
+  const day = formatLongDate(at)
+  const signers = state.people.filter((person) => person.signer)
+  const others = signers.filter((person) => !person.primary)
+  const signersSigning = mode === 'waiting' || mode === 'submitted'
+  const signed = signersSigning ? signers.length - others.length : signers.length
+  const active = signersSigning ? 1 : mode === 'approved' || mode === 'declined' ? 4 : 2
+  const names = signers.map((person) => `${person.firstName} ${person.lastName}`)
+  const namesSigned = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} signed` : `${names[0] ?? 'Everyone'} signed`
+  const stages: { title: string; state?: string; detail?: string }[] = [
+    { title: 'You submitted the application', state: `${day}, ${formatTime(at)}` },
+    { title: 'Signers verify and sign', state: signersSigning ? (mode === 'submitted' ? `${others.length} left` : `${signed} of ${signers.length} done`) : undefined, detail: signersSigning ? undefined : namesSigned },
+    { title: 'We review the application', state: mode === 'action' ? 'Paused · waiting for you' : mode === 'review' ? 'In progress' : undefined, detail: mode === 'action' ? 'Send {document requested} by {date}' : mode === 'review' ? 'We’re reviewing. Nothing is needed from you.' : signersSigning ? `Starts when everyone has signed. Usually ${REVIEW_TIME}.` : undefined },
+    { title: 'Decision', state: mode === 'approved' ? 'Approved' : mode === 'declined' ? 'Not approved' : undefined, detail: mode === 'declined' ? 'See “What you can do next” above.' : mode === 'approved' ? undefined : 'We email you and update this page.' },
+  ]
+  return <Card className={`status-tracker ${mode}`} title={title} subtitle={mode === 'submitted' ? 'Application status: waiting for signers to complete their information.' : undefined}><ol className="status-list">{stages.map((stage, index) => {
+    const declined = mode === 'declined' && index === 3
+    const done = !declined && (index < active || (mode === 'approved' && index === 3))
+    const current = index === active && active < 4
+    const future = !done && !current && !declined
+    const spoken = done ? 'Completed' : current ? 'In progress' : declined ? 'Not approved' : 'Not started'
+    return <li key={stage.title} className={`status-stage ${done ? 'done' : ''} ${current ? 'current' : ''} ${future ? 'muted-stage' : ''}`} aria-current={current ? 'step' : undefined}>
+      <div className="status-stage-icon"><span className={`icon-circle ${done ? 'success' : current ? (mode === 'action' ? 'action-current' : 'waiting-current') : declined ? 'declined' : 'pending'}`} style={{width:28,height:28,flexBasis:28}}>{done ? <Check size={17} aria-hidden="true"/> : current ? mode === 'action' ? <AlertCircle size={17} aria-hidden="true"/> : <Clock3 size={17} aria-hidden="true"/> : declined ? <X size={16} aria-hidden="true"/> : null}</span></div>
+      <div className="status-stage-content">
+        <div className="row-between"><span className="status-stage-title">{stage.title}<span className="sr-only"> · {spoken}</span></span>{stage.state && <span className={`status-stage-state ${done ? 'completed' : declined ? 'declined' : ''}`}>{stage.state}</span>}</div>
+        {stage.detail && (!compact || current) && <p className="small muted">{stage.detail}</p>}
+        {signersSigning && index === 1 && <ul className="tracker-signers">{signers.map((person) => <li key={person.id}><span className="tracker-signer-name">{person.firstName} {person.lastName}{person.primary ? ' (you)' : ''}</span><span className="small muted">{person.primary ? `Signed ${day}` : `Invited ${day} · not started`}</span></li>)}</ul>}
+      </div>
+    </li>
   })}</ol></Card>
 }
 

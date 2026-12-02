@@ -602,7 +602,7 @@ button.rail-label:hover { color: var(--color-primary); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .status-card { border-left: 4px solid var(--color-primary); }
-.status-card.waiting { border-left-color: #F2C94C; }
+.status-card.waiting { border-left-color: var(--color-primary); }
 .status-card.action { border-left-color: var(--color-warning-accent); }
 .status-card.success { border-left-color: var(--color-success); }
 .status-card.neutral { border-left-color: var(--color-grey600); }
@@ -670,7 +670,9 @@ button.rail-label:hover { color: var(--color-primary); }
 .status-stage-details { display: flex; flex-direction: column; gap: 2px; }
 .status-current-primary { color: var(--color-text); font-weight: 600; }
 .status-stage .icon-circle.pending { background: var(--color-white); border: 2px solid var(--color-grey300); }
-.status-stage .icon-circle.waiting-current { background: var(--color-warning-bg); border: 2px solid var(--color-warning-accent); }
+.status-stage .icon-circle.waiting-current { background: var(--color-primary-tint); border: 2px solid var(--color-primary); }
+.status-stage .icon-circle.action-current { background: var(--color-warning-bg); border: 2px solid var(--color-warning-accent); color: var(--color-warning); }
+.status-stage .icon-circle.declined { background: var(--color-grey600); color: var(--color-white); }
 .signer-panel { padding: 0; background: var(--color-white); border: 1px solid var(--color-divider); border-radius: 8px; }
 .signer-panel .row-between { padding: 12px 16px; }
 .signer-panel .row-between > span:first-child { font-size: 14px; line-height: 20px; font-weight: 600; }
@@ -1408,3 +1410,15 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .package-feature-columns > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--color-divider); padding-top: 16px; }
   .action-hint { white-space: normal; text-align: center; }
 }
+
+/* DE-5 · Application status: four-stage tracker, signer list, sent line, plain footer. */
+.status-sent-line { display: flex; align-items: center; gap: 8px; }
+.status-sent-line:empty { display: none; }
+.status-sent-line > svg { flex: 0 0 18px; color: var(--color-success); }
+.status-stage-state { font-variant-numeric: tabular-nums; }
+.tracker-signers { list-style: none; margin-top: 8px; display: flex; flex-direction: column; border: 1px solid var(--color-divider); border-radius: var(--radius-card); }
+.tracker-signers li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 12px 16px; }
+.tracker-signers li + li { border-top: 1px solid var(--color-divider); }
+.tracker-signer-name { font-size: 14px; line-height: 20px; font-weight: 600; }
+.status-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.status-foot > p { max-width: 65ch; }

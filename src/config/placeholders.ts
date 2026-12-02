@@ -9,6 +9,8 @@ export const REFERENCE = 'DCO-XXXXXX' // PLACEHOLDER
 export const UPLOAD_LIMIT = '10 MB' // PLACEHOLDER
 export const ADVISOR_CALLBACK = 'one business day' // PLACEHOLDER
 export const REVIEW_TIME = '2 to 3 business days' // PLACEHOLDER
+export const SAMPLE_SUBMITTED_AT = '2026-11-28T11:20:00' // PLACEHOLDER: sample submit time for status screens opened without submitting
+export const SIGNER_LINK_DAYS = 14 // PLACEHOLDER: signer link lifetime is not specified yet
 
 // Drawn signing wording pending Legal review (OQ-87).
 export const SIGNING_BUTTON_LABELS = {
