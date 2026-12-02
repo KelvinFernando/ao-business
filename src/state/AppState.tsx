@@ -323,6 +323,8 @@ interface AppContextValue {
   showToast: (message: string) => void
   setSubmitFailNext: (value: boolean) => void
   setIdvResult: (value: IdvResult) => void
+  /** Changes whenever state is replaced wholesale (preset, reset, discard), so motion can render those silently. */
+  presetEpoch: number
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -334,6 +336,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const checkpoint = useRef<DemoState>(state)
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [toast, setToast] = useState('')
+  const [presetEpoch, setPresetEpoch] = useState(0)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -355,6 +358,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const applyPreset = useCallback((preset: DemoPreset) => {
     identityProvider.reset()
     checkpoint.current = createDemoPreset(preset)
+    setPresetEpoch((epoch) => epoch + 1)
     update({ type: 'apply-preset', preset })
   }, [update])
 
@@ -375,6 +379,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [markSaved])
 
   const discardChanges = useCallback(() => {
+    setPresetEpoch((epoch) => epoch + 1)
     update({ type: 'replace', state: { ...checkpoint.current, dirty: false } })
   }, [update])
 
@@ -393,6 +398,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     identityProvider.reset()
     sessionStorage.removeItem(STATE_KEY)
     checkpoint.current = next
+    setPresetEpoch((epoch) => epoch + 1)
     update({ type: 'replace', state: next })
     setOverlay(null)
     navigate('/02-0-start?v=default')
@@ -411,7 +417,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     update({ type: 'set-idv-result', value })
   }, [update])
 
-  const value = useMemo(() => ({ state, set, setPackage, setStartingPackage, setSection, resolveAttention, applyChange, markSubmitted, applyPreset, go, saveExit, markSaved, discardChanges, reset, overlay, setOverlay, toast, showToast, setSubmitFailNext, setIdvResult }), [state, set, setPackage, setStartingPackage, setSection, resolveAttention, applyChange, markSubmitted, applyPreset, go, saveExit, markSaved, discardChanges, reset, overlay, toast, showToast, setSubmitFailNext, setIdvResult])
+  const value = useMemo(() => ({ state, set, setPackage, setStartingPackage, setSection, resolveAttention, applyChange, markSubmitted, applyPreset, go, saveExit, markSaved, discardChanges, reset, overlay, setOverlay, toast, showToast, setSubmitFailNext, setIdvResult, presetEpoch }), [state, set, setPackage, setStartingPackage, setSection, resolveAttention, applyChange, markSubmitted, applyPreset, go, saveExit, markSaved, discardChanges, reset, overlay, toast, showToast, setSubmitFailNext, setIdvResult, presetEpoch])
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 

@@ -81,4 +81,19 @@
   --radius-pill: 999px;
   --shadow-card: 0 1px 4px #2B2D3114;
   --focus-ring: 0 0 0 2px var(--color-white), 0 0 0 4px var(--color-focus);
+  /* Motion: the only durations and easings the rail motion may use (src/shell/motion.ts reads them). */
+  --motion-blip: 60ms;
+  --motion-press: 120ms;
+  --motion-feedback: 180ms;
+  --motion-fade: 200ms;
+  --motion-state: 240ms;
+  --motion-dot: 280ms;
+  --motion-travel: 320ms;
+  --motion-page: 360ms;
+  --motion-exit: 150ms;
+  --motion-rm: 120ms;
+  --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-exit: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-fade: linear;
 }

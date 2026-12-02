@@ -1319,3 +1319,17 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .nav-toggle:hover, button.rail-icon:hover { background: transparent; }
   .input:hover, .select:hover, .textarea:hover { border-color: var(--color-grey500); }
 }
+
+/* Application overview page: eyebrow with the rail link's home icon, and the kickoff helper line. */
+.eyebrow-anchor { display: inline-flex; align-items: center; gap: 10px; }
+.eyebrow-anchor svg { flex: none; color: var(--color-primary); }
+.overview-row.has-note { flex-wrap: wrap; }
+.overview-row-note { flex: 1 0 100%; margin-top: -4px; padding-left: 40px; }
+@media (max-width: 960px) { .overview-row.has-note .overview-row-note { display: none; } }
+/* Running total: "{n} of 5 complete" on the Application overview link, and the spine dot. */
+.overview-count { margin-left: auto; color: var(--color-grey600); font-size: 14px; line-height: 20px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.overview-home.current .overview-count { color: var(--color-blue800); }
+.count-roll { position: relative; display: inline-block; width: 1ch; text-align: center; vertical-align: top; }
+.count-digit { display: inline-block; }
+.count-digit-old { position: absolute; inset: 0; }
+.spine-dot { position: fixed; z-index: 10000; width: 6px; height: 6px; border-radius: 50%; background: var(--color-success); opacity: 0; pointer-events: none; }

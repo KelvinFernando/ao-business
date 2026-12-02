@@ -1,3 +1,4 @@
+import { Home } from 'lucide-react'
 import { Alert, Button, Card, StatusIcon } from '../components/ui'
 import { applicationSectionOrder, BEFORE_LABEL, routeForSection, sectionConfigs, type ApplicationSectionId } from '../flow/sections'
 import { hasReturningNotice, isSectionAvailable, nextAction, sectionStatus, text, useApp, type SectionState, type Status } from '../state/AppState'
@@ -19,11 +20,12 @@ const rowDetail = (section: ApplicationSectionId, state: SectionState) => {
 
 const actionVerb = (status: Status) => status === 'needs_attention' ? 'Fix' : status === 'in_progress' ? 'Continue' : 'Start'
 
-function SectionRow({ title, status, detail, action }: { title: string; status: Status; detail?: string; action?: { label: string; onClick: () => void; primary: boolean } }) {
-  return <li className={`overview-row status-${status} ${action?.primary ? 'is-next' : ''}`}>
+function SectionRow({ title, status, detail, action, note }: { title: string; status: Status; detail?: string; action?: { label: string; onClick: () => void; primary: boolean }; note?: string }) {
+  return <li className={`overview-row status-${status} ${action?.primary ? 'is-next' : ''} ${note ? 'has-note' : ''}`}>
     <StatusIcon status={status === 'locked' ? 'not_started' : status}/>
     <div className="overview-row-copy"><h3>{title}</h3><p className="small muted">{statusWord(status)}{detail ? ` · ${detail}` : ''}</p></div>
     {action && <Button variant={action.primary ? 'primary' : 'secondary'} onClick={action.onClick}>{action.label}</Button>}
+    {note && <p className="small muted overview-row-note">{note}</p>}
   </li>
 }
 
@@ -43,16 +45,17 @@ export function OverviewScreen() {
     go(routeForSection(state, section))
   }
 
+  const kickoff = next !== 'before' && remaining === applicationSectionOrder.length
   const lead = next === 'before'
     ? 'Finish About you to start the rest of your application.'
     : remaining === 0
       ? 'Every section is complete. Check your answers, then sign.'
-      : remaining === applicationSectionOrder.length
+      : kickoff
         ? 'You’ve finished About you. Here’s what’s left, in order. Your progress saves as you go.'
         : 'Pick up where you left off. Your progress saves as you go.'
 
   return <>
-    <PageHeader eyebrow="Application overview" title={returning ? `Welcome back, ${firstName}` : 'Your application'} lead={lead}/>
+    <PageHeader eyebrow="Application overview" eyebrowIcon={<Home size={20} aria-hidden="true"/>} title={returning ? `Welcome back, ${firstName}` : 'Your application'} lead={lead}/>
     {returning && <div aria-live="polite"><Alert title="Since you were last here">We confirmed Boulangerie Laval inc. with the Quebec business registry. Nothing else changed.</Alert></div>}
     <Card className="overview-list-card">
       <ol className="overview-list">
@@ -63,7 +66,8 @@ export function OverviewScreen() {
           const label = sectionConfigs[section].label
           return <SectionRow key={section} title={label} status={available ? current.status : 'locked'} detail={available ? rowDetail(section, current) : undefined}
             action={isNext ? { label: `${actionVerb(current.status)} ${label.toLowerCase()}`, onClick: () => openSection(section), primary: true }
-              : available && current.status !== 'complete' ? { label: actionVerb(current.status), onClick: () => openSection(section), primary: false } : undefined}/>
+              : available && current.status !== 'complete' ? { label: actionVerb(current.status), onClick: () => openSection(section), primary: false } : undefined}
+            note={isNext && kickoff ? 'You can come back to this page any time. Select Application overview at the top of the list.' : undefined}/>
         })}
         <SectionRow title="Review and sign" status={review.status === 'complete' ? 'not_started' : 'locked'} action={next === 'review' ? { label: 'Review and sign', onClick: () => go('09-1-review'), primary: true } : undefined}/>
       </ol>

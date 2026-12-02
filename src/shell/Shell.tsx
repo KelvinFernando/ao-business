@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronLeft, CircleCheck, Home, Phone, X } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import logo from '../assets/nbc-logo.svg'
@@ -6,6 +6,7 @@ import { type ScreenDef } from '../flow/registry'
 import { applicationSectionOrder, BEFORE_LABEL, beforeYouApplyParts, partForScreen, routeForSection, sectionConfigs, sectionForScreen, type ApplicationSectionId } from '../flow/sections'
 import { chosenPackage, isSectionAvailable, sectionStatus, useApp, type SectionState, type Status } from '../state/AppState'
 import { Button, Modal, RailItem, StatusIcon, StatusLine } from '../components/ui'
+import { motionMs, postCompletion } from './motion'
 
 const signerLabels = ['Consent','Confirm your details','Verify your identity','Review and sign']
 const signerRoutes = ['11-4-signer-consent','11-5-signer-personal-info','11-6-signer-identity','11-7-signer-agreement']
@@ -72,13 +73,22 @@ function useRailEntries(screen: ScreenDef): RailEntry[] {
   ]
 }
 
+/* Running total: the link is the balance line. It counts the five application sections only (never About you, never Review and sign). */
+const SECTION_TOTAL = applicationSectionOrder.length
+const overviewName = (count: number) => `Application overview, ${count} of ${SECTION_TOTAL} sections complete`
+
+/** Visible "{n} of 5 complete". Only the digit rolls. The link's aria-label carries the full name. */
+function OverviewCount({ count }: { count: number }) {
+  return <span className="overview-count rail-fold" aria-hidden="true"><span className="count-roll"><span className="count-digit">{count}</span></span> of {SECTION_TOTAL} complete</span>
+}
+
 /* GLOBAL SHELL — Left navigation. Answers “Where am I right now?” Shown from pre-qualification onward.
    In the sidebar it can fold to a spine: labels fade away and the status glyphs stay on their lane (x 40). */
-function ApplicationRail({ screen, entries, spine }: { screen: ScreenDef; entries: RailEntry[]; spine?: { collapsed: boolean } }) {
+function ApplicationRail({ screen, entries, count, spine }: { screen: ScreenDef; entries: RailEntry[]; count: number; spine?: { collapsed: boolean } }) {
   const { go } = useApp()
   const onOverview = screen.id === '01-0-overview'
   return <>
-    <button type="button" className={`overview-home tip-host ${onOverview ? 'current' : ''}`} aria-current={onOverview ? 'page' : undefined} aria-label="Application overview" onClick={() => go('01-0-overview')}><Home size={20} aria-hidden="true"/><span className="rail-fold">Application overview</span>{spine && <span className="tip" aria-hidden="true">Application overview</span>}</button>
+    <button type="button" className={`overview-home tip-host ${onOverview ? 'current' : ''}`} aria-current={onOverview ? 'page' : undefined} aria-label={overviewName(count)} onClick={() => go('01-0-overview')}><Home size={20} className="overview-home-icon" aria-hidden="true"/><span className="rail-fold">Application overview</span><OverviewCount count={count}/>{spine && <span className="tip" aria-hidden="true">Application overview · {count} of {SECTION_TOTAL} complete</span>}</button>
     <nav className="section-rail" aria-label={spine ? 'Steps' : 'Application sections'}><ol className="section-rail-list">
       {entries.map((entry, index) => spine
         ? <StepRow key={entry.key} entry={entry} connector={index < entries.length - 1} collapsed={spine.collapsed}/>
@@ -111,14 +121,49 @@ function StepRow({ entry, connector, collapsed }: { entry: RailEntry; connector:
 }
 
 /* GLOBAL SHELL — Mobile. Not final: a compact progress control that expands to the full list when needed. */
-function MobileProgress({ screen, entries }: { screen: ScreenDef; entries: RailEntry[] }) {
+function MobileProgress({ screen, entries, count }: { screen: ScreenDef; entries: RailEntry[]; count: number }) {
   const index = Math.max(0, entries.findIndex((entry) => entry.current))
   const current = screen.id === '01-0-overview' ? 'Application overview' : entries[index]?.label
-  const done = entries.filter((entry) => entry.status === 'complete').length
   return <details className="mobile-progress">
-    <summary><span><span className="mobile-progress-label">{current}</span><span className="small muted">{done} of {entries.length} sections complete</span></span><ChevronDown size={20} aria-hidden="true"/></summary>
-    <div className="mobile-progress-body"><ApplicationRail screen={screen} entries={entries}/></div>
+    <summary><span><span className="mobile-progress-label">{current}</span><span className="small muted">{count} of {SECTION_TOTAL} sections complete</span></span><ChevronDown size={20} aria-hidden="true"/></summary>
+    <div className="mobile-progress-body"><ApplicationRail screen={screen} entries={entries} count={count}/></div>
   </details>
+}
+
+/**
+ * Running total trigger: when an application section becomes complete while the shell is mounted, post it to the
+ * link once (tick, spine dot, digit roll) and announce it once. Load, refresh, return and preset loads
+ * render the count silently. The post waits for the next screen to commit, so it measures the rail it will land in.
+ */
+function useRunningTotal(screenId: string, complete: boolean[]) {
+  const { presetEpoch } = useApp()
+  const liveRef = useRef<HTMLParagraphElement>(null)
+  const key = complete.map((done) => done ? '1' : '0').join('')
+  const count = complete.filter(Boolean).length
+  const last = useRef({ key, count, epoch: presetEpoch, screenId })
+  const pending = useRef<{ sections: number[]; from: number; message: string } | null>(null)
+  useLayoutEffect(() => {
+    const before = last.current
+    last.current = { key, count, epoch: presetEpoch, screenId }
+    const flush = () => {
+      const post = pending.current
+      if (!post) return
+      pending.current = null
+      postCompletion(post.sections, post.from)
+      window.setTimeout(() => { if (liveRef.current) liveRef.current.textContent = post.message }, motionMs('dot'))
+    }
+    if (before.epoch !== presetEpoch) { pending.current = null; return }
+    if (before.key !== key) {
+      const added = complete.flatMap((done, index) => done && before.key[index] !== '1' ? [index] : [])
+      if (added.length) {
+        const label = sectionConfigs[applicationSectionOrder[added[added.length - 1]]].label
+        pending.current = { sections: added, from: before.count, message: `${label} is complete. ${count} of ${SECTION_TOTAL} sections complete.` }
+        window.setTimeout(flush, motionMs('page'))
+      }
+    }
+    if (before.screenId !== screenId) flush()
+  })
+  return liveRef
 }
 
 /* Width rule: with no stored choice, 1280px and up shows the full steps, narrower folds to the spine, and the default
@@ -158,7 +203,7 @@ function LeaveDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function Shell({ screen, children }: { screen: ScreenDef; children: ReactNode }) {
-  const { overlay, setOverlay } = useApp()
+  const { overlay, setOverlay, state } = useApp()
   const location = useLocation()
   const [storedNav, setStoredNav] = useState(readStoredNav)
   const wide = useSyncExternalStore(subscribeWide, readWide)
@@ -172,6 +217,9 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   const isPrepare = screen.shell === 'prepare'
   const inBefore = sectionForScreen(screen.id) === 'before'
   const entries = useRailEntries(screen)
+  const complete = applicationSectionOrder.map((section) => sectionStatus(state, section).status === 'complete')
+  const count = complete.filter(Boolean).length
+  const liveRef = useRunningTotal(screen.id, complete)
   const signerStep = screen.signerStep ?? 1
   const progress = isSigner ? ((signerStep - 1) + .5) / 4 * 100 : entries.filter((entry) => entry.status === 'complete').length / entries.length * 100
   const toggleNav = () => { const next = collapsed ? '0' : '1'; setStoredNav(next); try { localStorage.setItem(NAV_KEY, next) } catch { /* storage unavailable */ } }
@@ -199,9 +247,9 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
         <div className="sidebar-heading rail-fold"><h2 className="sidebar-title">{isSigner ? 'Sign for a business account' : 'Open a business account'}</h2><p className="small muted">Boulangerie Laval inc.</p></div>
         {/* Seam handle: sits on the sidebar edge, centred on the title row, and travels with the edge. */}
         {!isSigner && <button type="button" className="seam-handle tip-host" aria-label={navCollapsed ? 'Show steps' : 'Hide steps'} aria-controls="app-sidebar" onClick={toggleNav}><span className="seam-handle-circle"><ChevronLeft size={16} aria-hidden="true"/></span><span className="tip" aria-hidden="true">{navCollapsed ? 'Show steps' : 'Hide steps'}</span></button>}
-        {isSigner ? <SignerStepper current={signerStep}/> : <ApplicationRail screen={screen} entries={entries} spine={{ collapsed: navCollapsed }}/>}
+        {isSigner ? <SignerStepper current={signerStep}/> : <ApplicationRail screen={screen} entries={entries} count={count} spine={{ collapsed: navCollapsed }}/>}
       </div></aside>}
-      {showSidebar && !isSigner && <MobileProgress screen={screen} entries={entries}/>}
+      {showSidebar && !isSigner && <MobileProgress screen={screen} entries={entries} count={count}/>}
       {isPre ? <div className={`preflow-column w${screen.width ?? 640} ${screen.shell === 'status' ? 'status-column' : ''} screen-${screen.id}`}>{children}</div> : isPrepare ? children : <div className="main-column"><div className={`content-column in-flow w${screen.width ?? 736} screen-${screen.id}`}>{children}</div></div>}
-    </main><Footer/>{(overlay === 'help' || forcedHelp) && <HelpPanel onClose={() => forcedHelp ? history.back() : setOverlay(null)}/>}{(overlay === 'leave' || forcedLeave) && <LeaveDialog onClose={() => forcedLeave ? history.back() : setOverlay(null)}/>}</div>
+    </main><Footer/><p ref={liveRef} className="sr-only" aria-live="polite" data-rail-live=""/>{(overlay === 'help' || forcedHelp) && <HelpPanel onClose={() => forcedHelp ? history.back() : setOverlay(null)}/>}{(overlay === 'leave' || forcedLeave) && <LeaveDialog onClose={() => forcedLeave ? history.back() : setOverlay(null)}/>}</div>
 }

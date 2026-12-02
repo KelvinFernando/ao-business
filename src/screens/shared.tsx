@@ -5,8 +5,9 @@ import { boolArray, chosenPackage, maskedPhone, ownershipTotal, text, useApp, ty
 import { registrationLabel, registrationsOf } from '../flow/registrations'
 import { PACKAGE_PRICES, REVIEW_TIME, SIGNING_BUTTON_LABELS } from '../config/placeholders'
 
-export function PageHeader({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: ReactNode; children?: ReactNode }) {
-  return <div className="page-heading">{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1 tabIndex={-1}>{title}</h1>{lead && <div className="lead">{lead}</div>}{children}</div>
+/** `eyebrowIcon` is only used by the Application overview: its eyebrow carries the rail link's home icon. */
+export function PageHeader({ eyebrow, eyebrowIcon, title, lead, children }: { eyebrow?: string; eyebrowIcon?: ReactNode; title: string; lead?: ReactNode; children?: ReactNode }) {
+  return <div className="page-heading">{eyebrow && <p className="eyebrow">{eyebrowIcon ? <span className="eyebrow-anchor">{eyebrowIcon}{eyebrow}</span> : eyebrow}</p>}<h1 tabIndex={-1}>{title}</h1>{lead && <div className="lead">{lead}</div>}{children}</div>
 }
 
 export function DefinitionGrid({ items }: { items: [string, ReactNode, boolean?][] }) {
