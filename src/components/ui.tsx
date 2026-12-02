@@ -1,9 +1,10 @@
 import { useContext, useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
-import { AlertCircle, Check, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Plus, Save, TriangleAlert, X } from 'lucide-react'
+import { AlertCircle, Check, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Plus, TriangleAlert, X } from 'lucide-react'
 import { useApp, type Status } from '../state/AppState'
 import { REVIEW_TIME, UPLOAD_LIMIT } from '../config/placeholders'
 import { formatLongDate, formatTime, submittedAt } from './dates'
 import { DialogCloseContext, useTopLayerDialog } from './useTopLayerDialog'
+import { statusWord } from './status'
 
 export function Button({ children, variant = 'primary', small = false, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; small?: boolean }) {
   return <button className={`btn ${variant} ${small ? 'small' : ''} ${className}`} {...props}>{children}</button>
@@ -17,23 +18,22 @@ export function Badge({ children, tone = '', className = '' }: { children: React
   return <span className={`badge ${tone} ${className}`}>{children}</span>
 }
 
-const statusWord = (status: Status, waitingOn?: string[]) => status === 'not_started' ? 'Not started' : status === 'in_progress' ? 'In progress' : status === 'needs_attention' ? 'Needs attention' : status === 'waiting' ? `Waiting for ${waitingOn?.[0] ?? 'someone'}` : status === 'locked' ? 'Locked' : 'Complete'
 
 export function StatusIcon({ status }: { status: Status }) {
   const content = status === 'complete' ? <><circle cx="12" cy="12" r="12" fill="var(--color-success)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></> : status === 'in_progress' ? <><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-primary)" strokeWidth="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="var(--color-primary)"/></> : status === 'needs_attention' ? <><path d="M12 2.5L22.5 21h-21z" fill="var(--color-warning)"/><path d="M12 9v5M12 17v.5" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round"/></> : status === 'waiting' ? <><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-primary)" strokeWidth="2"/><path d="M12 11v6M12 7.5v.5" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round"/></> : status === 'locked' ? <><circle cx="12" cy="12" r="11.5" fill="var(--color-grey050)" stroke="var(--color-grey300)"/><rect x="8" y="11" width="8" height="6.5" rx="1" fill="var(--color-grey600)"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11" fill="none" stroke="var(--color-grey600)" strokeWidth="1.4"/></> : <circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-grey300)" strokeWidth="2"/>
   return <svg className="status-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">{content}</svg>
 }
 
-export function StatusLine({ status, reason, waitingOn, ready = false }: { status: Status; reason?: string; waitingOn?: string[]; ready?: boolean }) {
-  return <span className={`status-line status-${status}`}>{ready && status === 'complete' ? 'Ready' : statusWord(status, waitingOn)}{reason ? ` · ${reason}` : ''}</span>
+export function StatusLine({ status, reason, waitingOn, ready = false, gate = false }: { status: Status; reason?: string; waitingOn?: string[]; ready?: boolean; gate?: boolean }) {
+  return <span className={`status-line status-${status}`}>{statusWord(status, { waitingOn, ready, gate })}{reason ? ` · ${reason}` : ''}</span>
 }
 
-export function RailItem({ label, status, reason, waitingOn, current = false, connector = false, ready = false, onClick, substeps = [] }: { label: string; status: Status; reason?: string; waitingOn?: string[]; current?: boolean; connector?: boolean; ready?: boolean; onClick?: () => void; substeps?: { label: string; current: boolean }[] }) {
+export function RailItem({ label, status, reason, waitingOn, current = false, connector = false, ready = false, gate = false, onClick, substeps = [] }: { label: string; status: Status; reason?: string; waitingOn?: string[]; current?: boolean; connector?: boolean; ready?: boolean; gate?: boolean; onClick?: () => void; substeps?: { label: string; current: boolean }[] }) {
   return <li className={`rail-item ${current ? 'current' : ''}`}>
     <div className="step-indicator-col"><StatusIcon status={status}/>{connector && <span className={`step-connector ${status === 'complete' ? 'done' : ''}`}/>}</div>
     <div className="rail-item-content">
       {onClick ? <button type="button" className="rail-label" aria-current={current ? 'step' : undefined} onClick={onClick}>{label}</button> : <span className="rail-label" aria-current={current ? 'step' : undefined}>{label}</span>}
-      <StatusLine status={status} reason={reason} waitingOn={waitingOn} ready={ready}/>
+      <StatusLine status={status} reason={reason} waitingOn={waitingOn} ready={ready} gate={gate}/>
       {current && substeps.length > 0 && <ol className="substeps">{substeps.map((substep) => <li key={substep.label} className={substep.current ? 'current' : ''}>{substep.label}</li>)}</ol>}
     </div>
   </li>
@@ -44,7 +44,7 @@ export function NextStepCard({ title, description, buttonLabel, onClick }: { tit
 }
 
 export function AttentionRow({ title, reason, status, waitingOn, buttonLabel, onClick, meta }: { title: string; reason: string; status: Status; waitingOn?: string[]; buttonLabel?: string; onClick?: () => void; meta?: string }) {
-  return <Card className="attention-row"><div className="attention-row-main"><StatusIcon status={status}/><div><h3>{title}</h3><p className="small muted">{statusWord(status, waitingOn)} · {reason}</p></div></div>{buttonLabel && onClick ? <Button variant="secondary" onClick={onClick}>{buttonLabel}</Button> : meta && <span className="attention-row-meta small muted">{meta}</span>}</Card>
+  return <Card className="attention-row"><div className="attention-row-main"><StatusIcon status={status}/><div><h3>{title}</h3><p className="small muted">{statusWord(status, { waitingOn })} · {reason}</p></div></div>{buttonLabel && onClick ? <Button variant="secondary" onClick={onClick}>{buttonLabel}</Button> : meta && <span className="attention-row-meta small muted">{meta}</span>}</Card>
 }
 
 export function Card({ children, className = '', title, subtitle, ...props }: React.HTMLAttributes<HTMLElement> & { children: ReactNode; title?: string; subtitle?: string }) {
@@ -171,9 +171,10 @@ export function DateField({ label, day, month, year, onDay, onMonth, onYear, yea
   return <fieldset className="field full"><legend className="field-label">{label}</legend><div className="date-row"><div className="date-part"><span>Day</span><input className="input" aria-label={`${label} day`} style={{width:64}} inputMode="numeric" maxLength={2} value={day} onChange={(e) => onDay(e.target.value)}/></div><div className="date-part"><span>Month</span><select className="select" aria-label={`${label} month`} style={{width:148}} value={month} onChange={(e) => onMonth(e.target.value)}>{months.map((m) => <option key={m}>{m}</option>)}</select></div>{!yearOptional && <div className="date-part"><span>Year</span><input className="input" aria-label={`${label} year`} style={{width:96}} inputMode="numeric" maxLength={4} value={year} onChange={(e) => onYear?.(e.target.value)}/></div>}</div></fieldset>
 }
 
-export function ActionBar({ back, continueLabel = 'Continue', onContinue, save = true, hideBack = false, backLabel = 'Back', continueVariant = 'primary', busy = false, hint }: { back?: string | (() => void); continueLabel?: string; onContinue?: () => void; save?: boolean; hideBack?: boolean; backLabel?: string; continueVariant?: 'primary' | 'secondary'; busy?: boolean; hint?: string }) {
-  const { go, saveExit } = useApp()
-  return <div className="action-bar"><div>{!hideBack && back && <Button variant="secondary" onClick={() => typeof back === 'string' ? go(back) : back()}>{backLabel}</Button>}</div><div className="action-group">{save && <button type="button" className="save-link" onClick={saveExit}><Save size={16}/>Finish later</button>}{hint && <span className="action-hint small muted">{hint}</span>}{onContinue && <Button variant={continueVariant} onClick={onContinue} disabled={busy} aria-busy={busy}>{busy && <LoaderCircle className="spinner" size={20}/>} {busy ? 'Saving…' : continueLabel}</Button>}</div></div>
+export function ActionBar({ back, continueLabel = 'Continue', onContinue, hideBack = false, backLabel = 'Back', continueVariant = 'primary', busy = false, hint }: { back?: string | (() => void); continueLabel?: string; onContinue?: () => void; hideBack?: boolean; backLabel?: string; continueVariant?: 'primary' | 'secondary'; busy?: boolean; hint?: string }) {
+  // “Finish later” lives once, in the header (audit F3, decision D2).
+  const { go } = useApp()
+  return <div className="action-bar"><div>{!hideBack && back && <Button variant="secondary" onClick={() => typeof back === 'string' ? go(back) : back()}>{backLabel}</Button>}</div><div className="action-group">{hint && <span className="action-hint small muted">{hint}</span>}{onContinue && <Button variant={continueVariant} onClick={onContinue} disabled={busy} aria-busy={busy}>{busy && <LoaderCircle className="spinner" size={20}/>} {busy ? 'Saving…' : continueLabel}</Button>}</div></div>
 }
 
 export function OtpInput({ value, onChange, error, label = 'Verification code' }: { value: string; onChange: (value: string) => void; error?: string; label?: string }) {
@@ -188,7 +189,7 @@ export function UploadDrop({ title = 'Drag and drop a file here', onUpload, erro
 }
 
 export function FileRow({ name, state = 'done', progress = 64, onRemove, onRetry }: { name: string; state?: 'done' | 'uploading' | 'error'; progress?: number; onRemove?: () => void; onRetry?: () => void }) {
-  return <div className={`file-row ${state === 'error' ? 'error' : ''}`} aria-live="polite">{state === 'done' ? <FileText size={32} color="var(--color-primary)" aria-hidden="true"/> : state === 'error' ? <CircleAlert size={32} color="var(--color-error)"/> : <FileText size={32} color="var(--color-grey600)"/>}<div className="grow stack-sm" style={{gap:6}}><strong className="small">{name}</strong>{state === 'done' && <span className="xsmall muted">Uploaded · 1.8 MB</span>}{state === 'uploading' && <><div className="file-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{width:`${progress}%`}}/></div><span className="xsmall muted">Uploading… {progress}%</span></>}{state === 'error' && <span className="xsmall text-error">This file type isn’t supported. Upload a PDF, JPG or PNG.</span>}</div>{state === 'done' && <div className="row"><LinkButton onClick={() => window.open('about:blank','_blank','noopener')}>View</LinkButton><LinkButton onClick={onRetry}>Replace</LinkButton><LinkButton onClick={onRemove}>Remove</LinkButton></div>}{state === 'uploading' && <LinkButton onClick={onRemove}>Cancel</LinkButton>}{state === 'error' && <LinkButton onClick={onRetry}>Choose another file</LinkButton>}</div>
+  return <div className={`file-row ${state === 'error' ? 'error' : ''}`} aria-live="polite">{state === 'done' ? <FileText size={32} color="var(--color-primary)" aria-hidden="true"/> : state === 'error' ? <CircleAlert size={32} color="var(--color-error)"/> : <FileText size={32} color="var(--color-grey600)"/>}<div className="grow stack-sm" style={{gap:6}}><strong className="small">{name}</strong>{state === 'done' && <span className="xsmall muted">Uploaded · 1.8 MB</span>}{state === 'uploading' && <><div className="file-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': progress / 100} as React.CSSProperties}/></div><span className="xsmall muted">Uploading… {progress}%</span></>}{state === 'error' && <span className="xsmall text-error">This file type isn’t supported. Upload a PDF, JPG or PNG.</span>}</div>{state === 'done' && <div className="row"><LinkButton onClick={() => window.open('about:blank','_blank','noopener')}>View</LinkButton><LinkButton onClick={onRetry}>Replace</LinkButton><LinkButton onClick={onRemove}>Remove</LinkButton></div>}{state === 'uploading' && <LinkButton onClick={onRemove}>Cancel</LinkButton>}{state === 'error' && <LinkButton onClick={onRetry}>Choose another file</LinkButton>}</div>
 }
 
 export function QRCode() {

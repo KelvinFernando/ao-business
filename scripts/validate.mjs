@@ -35,6 +35,13 @@ await page.evaluate(() => sessionStorage.clear())
 await page.reload()
 await clickButton('Start my application')
 if (!page.url().includes('02-1-prequal')) failures.push('happy path: start did not reach prequalification')
+// Audit N5 (PREQUAL_START_BLANK): a fresh start shows the 7 gates unanswered, and Continue asks for answers first.
+// This used to click Continue straight away on pre-answered gates.
+const prequalGroups = ['supportedStructure', 'registeredInCanada', 'applicantIsOwnerSigner', 'ownersMax4', 'signersAllOwners', 'ownersAllIndividuals', 'all18', 'allInCanada', 'onBehalf']
+if (await page.locator('.question-row input[type=radio]:checked').count() !== 0) failures.push('prequal: fresh start is not blank')
+await clickButton('Continue')
+if (await page.locator('.error-summary').count() !== 1 || !page.url().includes('02-1-prequal')) failures.push('prequal: unanswered gates did not block')
+for (const name of prequalGroups) await page.getByRole('radiogroup', { name, exact: true }).getByText(name === 'onBehalf' ? 'No' : 'Yes', { exact: true }).click()
 await clickButton('Continue')
 if (!page.url().includes('02-5-about-you')) failures.push('happy path: prequalification did not go straight to Tell us about you')
 if (!(await page.locator('main').textContent()).includes('Good news, you can apply online')) failures.push('about you: qualification success message missing')
@@ -275,6 +282,41 @@ await page.waitForTimeout(150)
 if (!page.url().includes('10-5-not-approved')) failures.push(`glass: Alt+ArrowRight failed at ${page.url()}`)
 await page.goto('http://127.0.0.1:4173/#/02-1-prequal?clean=1')
 if (await page.locator('[data-prototype-control]').count() !== 0) failures.push('clean mode: presenter control is still visible')
+// Audit F1: one status vocabulary. On a fresh overview, sections not open yet say "Not started"; only Review and sign says "Locked".
+await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=fresh')
+await page.waitForTimeout(150)
+const statusRows = await page.evaluate(() => [...document.querySelectorAll('.overview-row')].map(row => ({ title: row.querySelector('h3')?.textContent?.trim(), word: row.querySelector('.overview-row-copy p')?.textContent?.split(' · ')[0] })))
+const railWords = await page.evaluate(() => [...document.querySelectorAll('.section-rail .rail-item')].map(item => ({ title: item.querySelector('.rail-label')?.textContent?.trim(), word: item.querySelector('.status-line')?.textContent?.split(' · ')[0] })))
+for (const row of statusRows) {
+  const rail = railWords.find(item => item.title === row.title)
+  if (rail && rail.word !== row.word && row.title !== 'About you') failures.push(`F1: ${row.title} says "${row.word}" in the overview but "${rail.word}" in the rail`)
+  if (row.word === 'Locked' && row.title !== 'Review and sign') failures.push(`F1: ${row.title} says Locked`)
+}
+if (statusRows.find(row => row.title === 'Review and sign')?.word !== 'Locked') failures.push('F1: Review and sign does not say Locked')
+// Audit F2: locked Review lists every unfinished section in a full sentence, no lowercase reason.
+await page.goto('http://127.0.0.1:4173/#/09-1-review?v=default')
+await page.waitForTimeout(100)
+const lockedText = await page.locator('main').innerText()
+if (!/Finish 5 more sections to review and sign\./.test(lockedText) || await page.locator('main .overview-row').count() !== 5) failures.push('F2: locked Review does not list the 5 unfinished sections')
+await page.locator('main .overview-row').first().getByRole('button').click()
+await page.waitForTimeout(100)
+if (!page.url().includes('04-1-business-details')) failures.push(`F2: locked Review link did not open Business information (${page.url()})`)
+// Audit F3: "Finish later" appears once, in the header.
+await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')
+await page.waitForTimeout(100)
+for (const route of ['04-1-business-details', '04-4-industry', '05-1-people-exact', '06-1-idv-get-ready', '08-2-recommendation']) {
+  await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
+  await page.waitForTimeout(80)
+  const count = await page.getByText('Finish later', { exact: true }).count()
+  if (count !== 1) failures.push(`F3: ${route} shows ${count} "Finish later" controls`)
+}
+// Audit N5: no {token} placeholders on any route.
+for (const route of routes) {
+  await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
+  await page.waitForTimeout(60)
+  const token = (await page.locator('body').innerText()).match(/\{[a-zA-Z]+\}/)
+  if (token) failures.push(`N5: ${route} shows ${token[0]}`)
+}
 console.log(JSON.stringify({ routes: routes.length, failures, errors: [...new Set(errors)] }, null, 2))
 await browser.close()
 await server.close()

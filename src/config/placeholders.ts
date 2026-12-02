@@ -11,6 +11,14 @@ export const ADVISOR_CALLBACK = 'one business day' // PLACEHOLDER
 export const REVIEW_TIME = '2 to 3 business days' // PLACEHOLDER
 export const SAMPLE_SUBMITTED_AT = '2026-11-28T11:20:00' // PLACEHOLDER: sample submit time for status screens opened without submitting
 export const SIGNER_LINK_DAYS = 14 // PLACEHOLDER: signer link lifetime is not specified yet
+// Audit N5 (Dec 2026): realistic stand-ins for visible {tokens}. Kelvin confirms every value (K4).
+export const ADVISOR_HOURS = '8 a.m. to 8 p.m.' // PLACEHOLDER: advisor phone and callback hours, Monday to Friday, Eastern time
+export const PHONE_WAIT_MINUTES = 5 // PLACEHOLDER: average phone wait
+export const CODE_EXPIRY_MINUTES = 10 // PLACEHOLDER: one-time text code lifetime
+export const IDV_CODE_MINUTES = 15 // PLACEHOLDER: ID-check QR code lifetime
+export const APPLICATION_KEPT_DAYS = 30 // PLACEHOLDER: how long a saved, unsubmitted application is kept
+export const DOCUMENT_DUE_DAYS = 14 // PLACEHOLDER: time to send a requested document
+export const SIGNER_INVITE_SENT = '2025-05-12T09:00:00' // PLACEHOLDER: sample invite date shown in the signer email
 
 // PLACEHOLDER: pending Legal (OQ-87). 09-6 Sign and submit. Each flag false restores the drawn behaviour.
 export const SIGN_AND_SUBMIT_LABEL = true // applicant button reads “Sign and submit application” instead of “Accept and submit”
@@ -42,3 +50,7 @@ export const REVIEW_ROWS_COLLAPSED = false
 export const APPLICATION_TIME = 'about 20 minutes' // PLACEHOLDER
 export const MAX_OWNERS = 4
 export const MAX_SIGNERS = 4 // Every signer must be an owner, so this is implied by MAX_OWNERS.
+
+// Audit N5 (Dec 2026): pre-qualification opens with all 7 questions unanswered. Demo presets and variants keep seeded answers.
+// false restores the pre-answered gates.
+export const PREQUAL_START_BLANK = true

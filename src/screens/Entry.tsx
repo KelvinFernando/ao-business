@@ -3,7 +3,7 @@ import { CalendarDays, ChevronRight, Copy, CreditCard, FileText, Info, ListCheck
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton, OtpInput, YesNo } from '../components/ui'
 import { chosenPackage, personMaskedPhone, text, useApp } from '../state/AppState'
 import { PageHeader } from './shared'
-import { APPLICATION_TIME, CHANGE_MOBILE_INLINE, MAX_OWNERS, PACKAGE_PRICES } from '../config/placeholders'
+import { APPLICATION_TIME, CHANGE_MOBILE_INLINE, CODE_EXPIRY_MINUTES, MAX_OWNERS, PACKAGE_PRICES, PHONE_WAIT_MINUTES } from '../config/placeholders'
 
 const packageLabel = (id: ReturnType<typeof chosenPackage>) => id === 'hybrid' ? 'Hybrid Package' : id === 'premium' ? 'Premium Package' : 'Digital Package'
 
@@ -69,7 +69,7 @@ export function PrequalScreen() {
     <PageHeader eyebrow="Check you can apply" title="Can you apply online?" lead="Answer these questions to check that your business can open an account online. We don’t keep your answers. You’ll give your business details in the application."/>
     <div className="question-cards">
       {prequalGroups.map((group) => <Card key={group.title} className="question-card" title={group.title}>{group.gates.map(({ key, question, help }) => <div className="question-row" key={key} id={key}><div className="question-copy"><p className="question">{question}</p>{help && <p className="helper">{help}</p>}</div><div className="answer-slot"><YesNo compact name={key} value={text(state.data[key])} onChange={(value) => set(key, value)} error={attempted && !text(state.data[key]) ? 'Select an answer.' : undefined}/></div></div>)}</Card>)}
-      <ActionBar back="02-0-start" save={false} onContinue={next}/>
+      <ActionBar back="02-0-start" onContinue={next}/>
     </div>
   </>
 }
@@ -80,7 +80,7 @@ export function AssistanceScreen() {
   const { showToast } = useApp()
   return <>
     <PageHeader title="Let’s open your account with an advisor" lead="Based on your answers, you can’t open this account online. An advisor can open it with you, by phone, by video or in a branch."/>
-    <div className="stack-sm">{([[<CalendarDays/>, 'Book a meeting with an advisor', 'Pick a time that works for you.', 'Recommended'], [<Phone/>, 'Call us at 1 888 XXX-XXXX', '{Business hours}. Average wait {N} minutes.', ''], [<MapPin/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <button key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></button>)}</div>
+    <div className="stack-sm">{([[<CalendarDays/>, 'Book a meeting with an advisor', 'Pick a time that works for you.', 'Recommended'], [<Phone/>, 'Call us at 1 888 XXX-XXXX', `{Business hours}. Average wait ${PHONE_WAIT_MINUTES} minutes.`, ''], [<MapPin/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <button key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></button>)}</div>
     <Card className="bordered assistance-prepare"><strong>To make your meeting faster, have these ready</strong><p>• Your business registration documents</p><p>• Names of the owners and the people who will sign</p><p>• Valid photo ID for each person who will sign</p></Card>
     <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
   </>
@@ -138,7 +138,7 @@ export function AboutYouScreen() {
         <Checkbox id="marketingConsent" checked={state.data.marketingConsent === true} onChange={(v) => set('marketingConsent', v)} label="Send me offers and news about National Bank products by email." helper="This doesn’t affect your application. You can change it at any time."/>
       </Card>
     </section>
-    <ActionBar back="02-1-prequal" save={false} onContinue={() => { setAttempted(true); if (!Object.keys(errors).length) go('02-6-verify-phone') }}/>
+    <ActionBar back="02-1-prequal" onContinue={() => { setAttempted(true); if (!Object.keys(errors).length) go('02-6-verify-phone') }}/>
   </>
 }
 
@@ -163,7 +163,7 @@ export function PhoneScreen({ wrong = false, signer = false }: { wrong?: boolean
   }
   const resend = <>{seconds > 0 ? <span className="muted" aria-live="polite">Send a new code in 0:{String(seconds).padStart(2, '0')}</span> : <LinkButton onClick={() => { setSeconds(30); set(key, ''); if (wrong) go(signer ? '11-2-verify-code' : '02-6-verify-phone'); showToast('A new code was sent') }}>Didn’t get it? Send a new code</LinkButton>}</>
 
-  if (signer) return <><PageHeader eyebrow="Invited by Marie Tremblay for Boulangerie Laval inc." title="Confirm it’s you" lead={`We texted a 6-digit code to your mobile number ending in ${personMaskedPhone(state, 'luc')}, the number Marie Tremblay gave us for you.`}/><Field label="Your email" value="l••@boulangerielaval.ca" readOnly onChange={() => {}} helper="This is the email Marie used to invite you. It can’t be changed here." helperPosition="after" width="full" trailing={<LockKeyhole size={18}/>}/><Card><div className="otp-group"><OtpInput value={value} onChange={(v) => set(key, v)} error={error}/><p className="helper">The code expires in {'{N}'} minutes.</p></div><div className="row"><Button onClick={confirm}>Confirm</Button>{resend}</div></Card><Alert title="Not your mobile number?">For your security, it can’t be changed here. Ask Marie Tremblay to update it in the application, or call us at 1 888 XXX-XXXX.</Alert><Card title="How we protect your personal information" className="signer-privacy">We collect and use your personal information to confirm your identity, process this application and meet our legal obligations, such as anti-money laundering rules. We may check it with identity verification providers. We keep it confidential and don’t share it with the other people on this application.<a href="about:blank" target="_blank" rel="noopener">Read our privacy policy</a></Card></>
+  if (signer) return <><PageHeader eyebrow="Invited by Marie Tremblay for Boulangerie Laval inc." title="Confirm it’s you" lead={`We texted a 6-digit code to your mobile number ending in ${personMaskedPhone(state, 'luc')}, the number Marie Tremblay gave us for you.`}/><Field label="Your email" value="l••@boulangerielaval.ca" readOnly onChange={() => {}} helper="This is the email Marie used to invite you. It can’t be changed here." helperPosition="after" width="full" trailing={<LockKeyhole size={18}/>}/><Card><div className="otp-group"><OtpInput value={value} onChange={(v) => set(key, v)} error={error}/><p className="helper">The code expires in {CODE_EXPIRY_MINUTES} minutes.</p></div><div className="row"><Button onClick={confirm}>Confirm</Button>{resend}</div></Card><Alert title="Not your mobile number?">For your security, it can’t be changed here. Ask Marie Tremblay to update it in the application, or call us at 1 888 XXX-XXXX.</Alert><Card title="How we protect your personal information" className="signer-privacy">We collect and use your personal information to confirm your identity, process this application and meet our legal obligations, such as anti-money laundering rules. We may check it with identity verification providers. We keep it confidential and don’t share it with the other people on this application.<a href="about:blank" target="_blank" rel="noopener">Read our privacy policy</a></Card></>
 
   return <>
     <PageHeader title="Verify your mobile number" lead={<>We sent a 6-digit verification code to {maskedMobile}.</>}/>
@@ -171,7 +171,7 @@ export function PhoneScreen({ wrong = false, signer = false }: { wrong?: boolean
       <p className="conditional-label">Okta verification component · placeholder</p>
       {CHANGE_MOBILE_INLINE && editingMobile
         ? <div className="change-mobile"><Field id="changeMobile" label="Mobile phone number" type="tel" prefix="+1" inputMode="tel" autoComplete="tel-national" value={mobileDraft} onChange={setMobileDraft} helper="It must be able to receive text messages." helperPosition="after" width="w320" error={mobileError}/><div className="row"><Button variant="secondary" onClick={sendToNewMobile}>Send a new code</Button><LinkButton onClick={() => { setEditingMobile(false); setMobileDraft(text(state.data.mobile)); setMobileError(undefined) }}>Cancel</LinkButton></div></div>
-        : <><div className="otp-group"><OtpInput value={value} onChange={(v) => set(key, v)} error={error}/><p className="helper">The code expires in {'{N}'} minutes.</p></div><div className="row"><Button onClick={confirm}>Verify</Button>{resend}</div><p className="small">Wrong number? <LinkButton onClick={() => CHANGE_MOBILE_INLINE ? setEditingMobile(true) : go('02-5-about-you')}>Change it</LinkButton></p></>}
+        : <><div className="otp-group"><OtpInput value={value} onChange={(v) => set(key, v)} error={error}/><p className="helper">The code expires in {CODE_EXPIRY_MINUTES} minutes.</p></div><div className="row"><Button onClick={confirm}>Verify</Button>{resend}</div><p className="small">Wrong number? <LinkButton onClick={() => CHANGE_MOBILE_INLINE ? setEditingMobile(true) : go('02-5-about-you')}>Change it</LinkButton></p></>}
     </section>
     {wrong && <div className="support-path"><Phone size={20}/><div><strong>Still not working?</strong><p>An advisor can confirm it’s you and help you continue. Call 1 888 XXX-XXXX, {'{business hours}'}.</p></div></div>}
   </>

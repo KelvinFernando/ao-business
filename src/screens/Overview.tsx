@@ -1,5 +1,6 @@
 import { Home } from 'lucide-react'
 import { Alert, Button, Card, LinkButton, StatusIcon } from '../components/ui'
+import { statusWord } from '../components/status'
 import { applicationSectionOrder, BEFORE_LABEL, routeForSection, sectionConfigs, type ApplicationSectionId } from '../flow/sections'
 import { chosenPackage, hasReturningNotice, isSectionAvailable, nextAction, ownershipTotal, sectionStatus, text, useApp, type AppModel, type DemoState, type SectionState, type Status } from '../state/AppState'
 import { PACKAGE_PRICES } from '../config/placeholders'
@@ -8,8 +9,6 @@ import { PageHeader } from './shared'
 /* SCREENS 9–11 — Application Overview. Answers “What have I completed and what’s ahead?”
    Shows About you as complete, then the remaining sections in order.
    No “Who needs to act”. Sections not yet started show a rough time (“About N min”) in the subtitle. */
-
-const statusWord = (status: Status) => status === 'complete' ? 'Complete' : status === 'in_progress' ? 'In progress' : status === 'needs_attention' ? 'Needs attention' : status === 'waiting' ? 'Waiting' : status === 'locked' ? 'Not started' : 'Not started'
 
 const rowDetail = (section: ApplicationSectionId, state: SectionState) => {
   if (state.status === 'complete' || state.status === 'not_started' || state.status === 'locked') return undefined
@@ -58,10 +57,12 @@ const attentionReason = (model: AppModel, section: ApplicationSectionId, reason?
   return reason
 }
 
-function SectionRow({ title, status, detail, action, edit, note, alert = false }: { title: string; status: Status; detail?: string; action?: { label: string; onClick: () => void; primary: boolean }; edit?: () => void; note?: string; alert?: boolean }) {
+function SectionRow({ title, status, detail, action, edit, note, alert = false, waitingOn, ready = false, gate = false }: { title: string; status: Status; detail?: string; action?: { label: string; onClick: () => void; primary: boolean }; edit?: () => void; note?: string; alert?: boolean; waitingOn?: string[]; ready?: boolean; gate?: boolean }) {
+  // A ready Review and sign row has nothing done yet, so it keeps the empty glyph and says “Ready”.
+  const icon: Status = status === 'locked' || (ready && status === 'complete') ? 'not_started' : status
   return <li className={`overview-row status-${status} ${action?.primary ? 'is-next' : ''} ${note ? 'has-note' : ''}`}>
-    <StatusIcon status={status === 'locked' ? 'not_started' : status}/>
-    <div className="overview-row-copy"><h3>{title}</h3><p className={`small ${alert ? 'overview-row-reason' : 'muted'}`}>{statusWord(status)}{detail ? ` · ${detail}` : ''}</p></div>
+    <StatusIcon status={icon}/>
+    <div className="overview-row-copy"><h3>{title}</h3><p className={`small ${alert ? 'overview-row-reason' : 'muted'}`}>{statusWord(status, { waitingOn, ready, gate })}{detail ? ` · ${detail}` : ''}</p></div>
     {action && <Button variant={action.primary ? 'primary' : 'secondary'} onClick={action.onClick}>{action.label}</Button>}
     {!action && edit && <LinkButton className="overview-row-edit" aria-label={`Edit ${title}`} onClick={edit}>Edit</LinkButton>}
     {note && <p className="small muted overview-row-note">{note}</p>}
@@ -110,13 +111,13 @@ export function OverviewScreen() {
             : current.status === 'complete'
               ? completeSummary(state, section)
               : attention ? attentionReason(state, section, current.reason) : rowDetail(section, current)
-          return <SectionRow key={section} title={label} status={available ? current.status : 'locked'} detail={detail} alert={attention}
+          return <SectionRow key={section} title={label} status={available ? current.status : 'locked'} detail={detail} alert={attention} waitingOn={current.waitingOn}
             action={isNext ? { label: nextLabel(section, current.status), onClick: () => openSection(section), primary: true }
               : available && current.status !== 'complete' ? { label: actionVerb(current.status), onClick: () => openSection(section), primary: false } : undefined}
             edit={available && current.status === 'complete' ? () => openSection(section) : undefined}
             note={isNext && kickoff ? 'You can come back to this page any time. Select Application overview at the top of the list.' : undefined}/>
         })}
-        <SectionRow title="Review and sign" status={review.status === 'complete' ? 'not_started' : 'locked'} action={next === 'review' ? { label: 'Review and sign', onClick: () => go('09-1-review'), primary: true } : undefined}/>
+        <SectionRow title="Review and sign" status={review.status} ready={review.status === 'complete'} gate action={next === 'review' ? { label: 'Review and sign', onClick: () => go('09-1-review'), primary: true } : undefined}/>
       </ol>
     </Card>
   </>

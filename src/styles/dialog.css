@@ -11,7 +11,6 @@ dialog.side-panel {
   border: 0;
   color: inherit;
   overscroll-behavior: contain;
-  animation: none; /* base.css slide-in / sheet-in keyframes are replaced by the transitions below */
 }
 dialog.side-panel:not([open]) { display: none; } /* base.css sets display: flex unconditionally */
 

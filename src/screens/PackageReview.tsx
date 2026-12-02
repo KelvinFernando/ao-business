@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, Bell, Check, Clock3, Mail } from 'lucide-react'
-import { ActionBar, Alert, Badge, Button, Card, DialogButton, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField, StatusTracker } from '../components/ui'
+import { ActionBar, Alert, Badge, Button, Card, DialogButton, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField, StatusIcon, StatusTracker } from '../components/ui'
+import { statusWord } from '../components/status'
 import { formatLongDate, formatTime, submittedAt } from '../components/dates'
-import { array, bool, chosenPackage, ownershipTotal, reviewLocked, sectionStatus, text, useApp } from '../state/AppState'
+import { array, bool, chosenPackage, isSectionAvailable, ownershipTotal, reviewLocked, sectionStatus, text, useApp } from '../state/AppState'
 import { AgreementForm, DefinitionGrid, PackageRecommendation, PageHeader, ReviewCards, SignAndSubmitForm } from './shared'
-import { applicationSectionOrder, sectionConfigs } from '../flow/sections'
+import { applicationSectionOrder, routeForSection, sectionConfigs, type ApplicationSectionId } from '../flow/sections'
 import { ADVISOR_CALLBACK, PACKAGE_PRICES, PHONE, REVIEW_ROWS_COLLAPSED, REVIEW_TIME, SHORT_INCLUDED_LIST } from '../config/placeholders'
 
 const packageInfo={digital:['Digital Package',PACKAGE_PRICES.digital],hybrid:['Hybrid Package',PACKAGE_PRICES.hybrid],premium:['Premium Package',PACKAGE_PRICES.premium]} as const
@@ -93,9 +94,38 @@ export function CompareScreen() {
   return <><PageHeader eyebrow="Package and services · Part 2 of 2" title="Compare business packages" lead="See what each package includes side by side. Your recommended package is selected, but you can pick any of them."/><Card style={{overflowX:'auto'}}><table className="data-table compare-table"><thead><tr><th>Select a package</th>{(['digital','hybrid','premium'] as const).map(id=><th key={id} className={chosenPackage(state)===id?'selected':''}><label className="stack-sm"><input type="radio" name="compare-package" checked={chosenPackage(state)===id} onChange={()=>setPackage(id)}/><span>{packageInfo[id][0]}</span>{id===chosenPackage(state)&&<Badge tone="primary">Your chosen package</Badge>}</label></th>)}</tr></thead><tbody>{rows.map(row=><tr key={row[0]}>{row.map((cell,i)=><td key={i} className={i>0&&chosenPackage(state)===(['digital','hybrid','premium'] as const)[i-1]?'selected':''}>{cell}</td>)}</tr>)}<tr><td/>{[0,1,2].map(i=><td key={i}><a href="about:blank" target="_blank" rel="noopener">Full details and fees</a></td>)}</tr></tbody></table></Card><p className="small muted">Source: nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now. Fees start after approval and you can change package later.</p><ActionBar back="08-2-recommendation" continueLabel={`Continue with ${name} – ${fee}/month`} onContinue={()=>go('09-1-review')}/></>
 }
 
+/* Review and sign stays locked until every application section is complete. The page says how many are left,
+   in a full sentence, and lists each one. Sections that are open link to their first open question;
+   later sections open in order and show “Not started”, the same as the overview (audit F2). */
 function ReviewLocked() {
-  const { state, go } = useApp()
-  return <><PageHeader eyebrow="Review and sign" title="Review and sign is locked" lead="Complete all five sections and fix anything that needs attention before you review and sign."/><Alert tone="warning" title="Locked">{sectionStatus(state, 'review').reason}</Alert><Button variant="secondary" onClick={() => go('01-0-overview')}>Back to application overview</Button></>
+  const { state, go, setSection } = useApp()
+  const unfinished = applicationSectionOrder.filter((section) => sectionStatus(state, section).status !== 'complete')
+  const toFix = new Set(state.pendingAttention.map((entry) => entry.section)).size
+  const plural = (count: number) => `${count} ${count === 1 ? 'section' : 'sections'}`
+  const sentence = toFix > 0 ? `Fix ${plural(toFix)} to review and sign.` : `Finish ${unfinished.length} more ${unfinished.length === 1 ? 'section' : 'sections'} to review and sign.`
+  const open = (section: ApplicationSectionId) => {
+    if (sectionStatus(state, section).status === 'not_started') setSection(section, { status: 'in_progress', progress: { done: 0, total: sectionConfigs[section].parts.length } })
+    go(routeForSection(state, section))
+  }
+  return <>
+    <PageHeader eyebrow="Review and sign" title="Review and sign is locked" lead={`Complete all ${applicationSectionOrder.length} sections and fix anything that needs attention before you review and sign.`}/>
+    <Alert tone="warning">{sentence}</Alert>
+    <Card className="overview-list-card" aria-labelledby="locked-list-title">
+      <div className="overview-list-heading"><h2 id="locked-list-title">Still to do</h2><p className="small muted">Sections open in order</p></div>
+      <ul className="overview-list">{unfinished.map((section) => {
+        const current = sectionStatus(state, section)
+        const available = isSectionAvailable(state, section)
+        const label = sectionConfigs[section].label
+        const status = available ? current.status : 'locked'
+        const detail = available ? current.reason : undefined
+        return <li key={section} className={`overview-row status-${status}`}>
+          <StatusIcon status={status === 'locked' ? 'not_started' : status}/>
+          <div className="overview-row-copy"><h3>{available ? <LinkButton onClick={() => open(section)}>{label}</LinkButton> : label}</h3><p className="small muted">{statusWord(status, { waitingOn: current.waitingOn })}{detail ? ` · ${detail}` : ''}</p></div>
+        </li>
+      })}</ul>
+    </Card>
+    <Button variant="secondary" onClick={() => go('01-0-overview')}>Back to application overview</Button>
+  </>
 }
 
 /* Review and sign is two steps: 09-1 Check your answers (Part 1 of 2), 09-6 Sign and submit (Part 2 of 2). */

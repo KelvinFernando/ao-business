@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { REFERENCE } from '../config/placeholders'
+import { PREQUAL_START_BLANK, REFERENCE } from '../config/placeholders'
 import { identityProvider } from '../identity/IdentityProvider'
 import { impactsForChange, type ChangeId } from '../flow/dependencies'
 
@@ -57,10 +57,15 @@ export interface DemoState extends AppModel {
   idvResult: IdvResult
 }
 
-const initialData: Record<string, unknown> = {
-  // Pre-qualification answers. MVP assumption: these are NOT retained into the application (see docs/dao-iteration-notes.md).
+// Pre-qualification answers. MVP assumption: these are NOT retained into the application (see docs/dao-iteration-notes.md).
+// A fresh start shows the 7 gates unanswered (PREQUAL_START_BLANK, audit N5). Demo presets keep these seeded answers.
+const seededPrequal: Record<string, unknown> = {
   supportedStructure: 'Yes', registeredInCanada: 'Yes', applicantIsOwnerSigner: 'Yes', ownersMax4: 'Yes', signersAllOwners: 'Yes',
   ownersAllIndividuals: 'Yes', all18: 'Yes', allInCanada: 'Yes', onBehalf: 'No',
+}
+
+const initialData: Record<string, unknown> = {
+  ...(PREQUAL_START_BLANK ? {} : seededPrequal),
   // Application answers (asked again in the application, even when similar to pre-qualification).
   structure: 'Corporation',
   registrations: [{ jurisdiction: 'Quebec', number: '1170 123 456' }], registeredElsewhere: '', registrationCount: 1,
@@ -126,7 +131,7 @@ const applicationSections: Exclude<SectionId, 'before' | 'review'>[] = ['busines
 
 export function createDemoPreset(preset: DemoPreset): DemoState {
   const initial = freshState()
-  const base = { ...initial, data: { ...initial.data, consents: [true, true, true, true, true] } }
+  const base = { ...initial, data: { ...initial.data, ...seededPrequal, consents: [true, true, true, true, true] } }
   const beforeComplete = sectionStates({ before: { status: 'complete' } })
   if (preset === 'fresh') return { ...base, sections: beforeComplete }
 

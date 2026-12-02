@@ -58,7 +58,7 @@ legend { padding: 0; }
 .language-button { border: 0; background: none; padding: 8px 0; color: var(--color-primary); font-weight: 500; }
 .save-header { font-size: 16px; font-weight: 500; text-decoration: none; }
 .progress-track { height: 4px; background: var(--color-grey100); }
-/* Progress fills scale on the compositor. Width stays 100%; --progress (0–1) sets the fill. An inline width still works until the TSX passes --progress. */
+/* Progress fills scale on the compositor. Width stays 100%; the TSX passes --progress (0–1) to set the fill. */
 .progress-fill { width: 100%; height: 100%; background: var(--color-primary); transform: scaleX(var(--progress, 1)); transform-origin: left; }
 .flow-body { display: flex; flex: 1; align-items: stretch; }
 .sidebar { width: 400px; flex: 0 0 400px; background: var(--color-white); padding: 48px 40px; }
@@ -575,7 +575,14 @@ button.rail-label:hover { color: var(--color-primary); }
 .ownership-track { height: 12px; display: flex; border-radius: 6px; overflow: hidden; background: var(--color-grey100); }
 .ownership-track .marie { background: var(--color-brand-navy); }
 .ownership-track .luc { background: var(--color-primary); }
-.ownership-track .over { background: var(--color-error); }
+/* V3: over 100%. Owners keep their colours; only the overage past the 100% tick is red, hatched so it reads without colour. */
+.ownership-bar { position: relative; }
+.ownership-bar.over { margin-bottom: 20px; }
+.ownership-track .overage, .swatch.overage { background: repeating-linear-gradient(135deg, var(--color-error) 0 2px, var(--color-error-bg) 2px 6px); }
+.ownership-tick { position: absolute; inset-block: -4px; inset-inline-start: var(--tick); width: 2px; translate: -1px 0; background: var(--color-text); }
+.ownership-tick-label { position: absolute; top: calc(100% + 6px); inset-inline-start: var(--tick); translate: -50% 0; font-size: 12px; line-height: 16px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.ownership-total.over { border: 2px solid var(--color-error); border-radius: 8px; padding: 8px 14px; }
+@media (forced-colors: active) { .ownership-tick { background: CanvasText; forced-color-adjust: none; } }
 .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
 #ownership .row-between > strong { font-variant-numeric: tabular-nums; }
 .swatch { width: 12px; height: 12px; display: inline-block; margin-right: 6px; }
@@ -693,17 +700,15 @@ button.rail-label:hover { color: var(--color-primary); }
 .signer-status-complete { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; white-space: nowrap; }
 .signer-status-complete svg { color: var(--color-success); }
 
-.modal-scrim { position: fixed; inset: 0; z-index: var(--z-modal); background: rgba(43,45,49,.55); display: flex; align-items: center; justify-content: center; }
 .modal { width: 560px; max-height: 90vh; overflow: auto; background: var(--color-white); border-radius: 8px; box-shadow: 0 8px 32px #2B2D3133; }
 .modal-header { padding: 24px 32px; border-bottom: 1px solid var(--color-divider); display: flex; align-items: center; justify-content: space-between; }
 .modal-header h2 { font-size: 24px; }
 .modal-body { padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; }
 .modal-footer { padding: 16px 32px; background: var(--color-grey050); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .icon-button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--color-primary); display: grid; place-items: center; }
-.side-panel { position: fixed; right: 0; top: 0; bottom: 0; width: 440px; background: var(--color-white); box-shadow: -8px 0 32px #2B2D3133; display: flex; flex-direction: column; animation: slide-in .2s ease-out; }
+.side-panel { position: fixed; right: 0; top: 0; bottom: 0; width: 440px; background: var(--color-white); box-shadow: -8px 0 32px #2B2D3133; display: flex; flex-direction: column; }
 .side-panel-body { padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; overflow-y: auto; }
 .side-panel-footer { margin-top: auto; padding: 24px 32px; border-top: 1px solid var(--color-divider); display: flex; gap: 8px; }
-@keyframes slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
 .toast { position: fixed; z-index: var(--z-toast); top: 24px; left: 50%; transform: translateX(-50%); background: var(--color-grey900); color: var(--color-white); padding: 12px 20px; border-radius: 999px; box-shadow: 0 8px 24px #2B2D3133; }
 
 .prepare-body { display: grid; grid-template-columns: 440px 1fr; flex: 1; min-height: 900px; }
@@ -1256,8 +1261,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .prototype-screen { min-height: 44px; }
 
   /* Modal becomes a bottom sheet. */
-  .modal-scrim { align-items: flex-end; }
-  .modal, .modal.compare-modal { width: 100%; max-width: 100%; max-height: 90dvh; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); animation: sheet-in .25s cubic-bezier(.23, 1, .32, 1); }
+  .modal, .modal.compare-modal { width: 100%; max-width: 100%; max-height: 90dvh; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .modal-header { padding: 16px; gap: 12px; }
   .modal-body { padding: 20px 16px; }
   .modal-footer { flex-direction: column-reverse; align-items: stretch; padding: 16px; gap: 8px; }
@@ -1337,11 +1341,6 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .screen-11-8-signer-done .data-table td:first-child { font-weight: 700; font-size: 16px; line-height: 24px; }
   .screen-11-8-signer-done .data-table td + td { margin-top: 4px; }
 }
-@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
-  .modal, .modal.compare-modal { animation: sheet-fade .2s ease-out; }
-}
-@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* ≤560: tight phone. */
 @media (max-width: 560px) {
