@@ -147,6 +147,9 @@ if (await page.getByText('Review and sign · Part 1 of 2', { exact: true }).coun
 if (await page.locator('main input[type="checkbox"], main #signature').count() !== 0) failures.push('review: agreement or signature still on 09-1')
 if (await page.locator('main .review-sections > .review-row > details').count() !== 5) failures.push('review: expected 5 section rows on <details>')
 if (await page.locator('main .review-edit').count() !== 5) failures.push('review: every section row needs an Edit link')
+// Fix 1 · item 12 (REVIEW_ROWS_COLLAPSED = false): all five rows open by default, with the matching lead.
+if (await page.locator('main .review-sections details[open]').count() !== 5) failures.push('review: REVIEW_ROWS_COLLAPSED is false but rows are not all open')
+if (await page.getByText('Check each section. Edit takes you there and brings you straight back.', { exact: true }).count() !== 1) failures.push('review: open-rows lead missing')
 if (/PROCESS TO BE CONFIRMED|\{[^}]*\}/.test(await page.locator('main').innerText())) failures.push('review: annotation or {token} visible on 09-1')
 if (await page.locator('.sidebar .substeps li.current').first().textContent() !== 'Check your answers') failures.push('review: rail does not mark Check your answers')
 // A21: continue opens the sign step and stays there.
@@ -158,6 +161,9 @@ if (await page.getByText('Review and sign · Part 2 of 2', { exact: true }).coun
 if (await page.locator('.sidebar .substeps li.current').first().textContent() !== 'Sign and submit') failures.push('sign: rail does not mark Sign and submit')
 // A23 (COMBINED_AGREEMENT_CHECK on): one checkbox; submitting unchecked shows and focuses the error summary.
 if (await page.locator('main input[type="checkbox"]').count() !== 1) failures.push('sign: expected one combined agreement checkbox')
+// Fix 1 · item 4: on the normal flow the agreement starts unchecked and the signature blank.
+if (await page.locator('#agreement-check-0').isChecked()) failures.push('sign: combined agreement is pre-ticked on 09-6')
+if (await page.locator('#signature').inputValue() !== '') failures.push('sign: signature is pre-filled on 09-6')
 await page.locator('#agreement-check-0').uncheck({ force: true })
 await clickButton('Sign and submit application')
 if (await page.locator('.error-summary').count() !== 1) failures.push('sign: unchecked agreement did not block')
@@ -176,6 +182,31 @@ if (await page.locator('h1').textContent() !== 'Sign and submit') failures.push(
 await clickButton('Sign and submit application')
 await page.waitForTimeout(1350)
 if (!page.url().includes('09-4-submitted')) failures.push('agreement: retry after failure did not succeed')
+// Fix 1 · items 1, 6, 7, 9 on 09.4: names not pronouns, no tokens, long dates, shared tracker, one vocabulary.
+const pronouns = /\b(he|him|his|she|her|hers)\b/i
+const submittedText = await page.locator('main').innerText()
+if (pronouns.test(submittedText)) failures.push(`09-4: pronoun for Luc or Marie: ${submittedText.match(pronouns)?.[0]}`)
+if (/\{[^}]*\}/.test(submittedText)) failures.push('09-4: {token} visible')
+if (/Waiting for another signer|dashboard/i.test(submittedText)) failures.push('09-4: old badge or "dashboard" still shown')
+if (await page.locator('main .status-tracker .status-stage').count() !== 4) failures.push('09-4: shared StatusTracker missing')
+if (!/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}, \d{2}:\d{2}/.test(submittedText)) failures.push('09-4: submitted date is not Month D, YYYY')
+// Fix 1 · item 6: status meta lines and the tracker carry no {tokens}; item 1 on status pages.
+for (const route of ['10-1-status-waiting-signer', '10-2-action-required', '10-3-under-review', '10-4-account-open', '10-5-not-approved']) {
+  await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
+  await page.waitForTimeout(80)
+  const text = await page.locator('main').innerText()
+  if (/Updated \{date\}|Approved \{date\}|\{support email\}/.test(text)) failures.push(`${route}: {date} or {support email} token visible`)
+  if (/\{[^}]*\}/.test(await page.locator('main .status-tracker').innerText())) failures.push(`${route}: {token} in tracker`)
+  if (pronouns.test(text)) failures.push(`${route}: pronoun for Luc or Marie: ${text.match(pronouns)?.[0]}`)
+}
+await page.goto('http://127.0.0.1:4173/#/10-1-status-waiting-signer?v=default')
+await clickButton('Update Luc’s contact details')
+if (pronouns.test(await page.locator('main').innerText())) failures.push('10-1: pronoun in update-contact form')
+for (const route of ['11-1b-not-expecting', '11-3-signer-overview']) {
+  await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
+  await page.waitForTimeout(80)
+  if (pronouns.test(await page.locator('main').innerText())) failures.push(`${route}: pronoun for Luc or Marie`)
+}
 // A1: the next row needing attention names the problem in --color-warning at 14px.
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=midway')
 await page.waitForTimeout(100)
@@ -215,6 +246,10 @@ if (await page.locator('main input[type="checkbox"]').count() !== 3 || await pag
 await clickButton('Sign and submit')
 await page.waitForTimeout(1350)
 if (!page.url().includes('11-8-signer-done')) failures.push('happy path: signer agreement did not complete')
+// Fix 1 · item 8: the signer's tracker says Marie submitted, never "You submitted".
+const signerDone = await page.locator('main').innerText()
+if (/You submitted/.test(signerDone) || !/Marie submitted the application/.test(signerDone)) failures.push('11-8: tracker stage 1 is not "Marie submitted the application"')
+if (/\{[^}]*\}/.test(signerDone) || /\b(he|him|his|she|her|hers)\b/i.test(signerDone)) failures.push('11-8: {token} or pronoun visible')
 await page.goto('http://127.0.0.1:4173/#/02-1-prequal?v=default')
 await page.locator('.screen-jump').click()
 await page.getByLabel('Find a screen').fill('Account open')
