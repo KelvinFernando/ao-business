@@ -1422,3 +1422,16 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 .tracker-signer-name { font-size: 14px; line-height: 20px; font-weight: 600; }
 .status-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .status-foot > p { max-width: 65ch; }
+
+/* DE-6 · Signer welcome (11-3): what Marie entered, privacy line, phone Start row. */
+.signer-entered-card .definition { align-items: baseline; padding-top: 16px; }
+.signer-entered-card .definition:first-child { padding-top: 0; }
+.signer-entered-card .definition dt { font-weight: 400; color: var(--color-text-muted); }
+.signer-entered-card .definition dd { margin: 0; font-weight: 600; text-align: right; }
+.signer-privacy-line { display: flex; align-items: flex-start; gap: 8px; max-width: 65ch; }
+.signer-privacy-line > svg { flex: 0 0 16px; margin-top: 2px; }
+@media (max-width: 640px) {
+  .signer-start-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .signer-start-row > .btn { width: 100%; }
+  .signer-start-row > .link { align-self: center; min-height: 44px; }
+}

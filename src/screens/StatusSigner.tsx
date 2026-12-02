@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, CalendarDays, Check, ChevronDown, CircleCheck, Clock3, FileText, Info, Landmark, LockKeyhole, Mail, Phone, X } from 'lucide-react'
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, DateField, ErrorSummary, Field, FileRow, formatLongDate, LinkButton, SelectField, StatusTracker, submittedAt, YesNo } from '../components/ui'
-import { bool, chosenPackage, text, useApp } from '../state/AppState'
+import { bool, text, useApp } from '../state/AppState'
 import { APPLICANT_CAN_CORRECT_SIGNER_CONTACT, INVITEE_CAN_EDIT_ENTERED_DETAILS, PACKAGE_PRICES, PHONE, REVIEW_TIME, SIGNER_LINK_DAYS, UPLOAD_LIMIT } from '../config/placeholders'
 import { DefinitionGrid, PageHeader, SigningAuthorityLater } from './shared'
 import { routeForSection } from '../flow/sections'
@@ -67,26 +67,23 @@ export function ExpiredLinkScreen() {
 }
 
 export function SignerOverviewScreen() {
-  const { go, state } = useApp()
-  const selected = chosenPackage(state)
-  const packageName = selected === 'hybrid' ? 'Hybrid Package' : selected === 'premium' ? 'Premium Package' : 'Digital Package'
-  const people = state.people.filter((person) => person.id === 'marie' || person.id === 'luc')
+  const { go, state, showToast } = useApp()
+  const luc = state.people.find((person) => person.id === 'luc')
+  const applicant = state.people.find((person) => person.primary)
+  const applicantName = applicant ? `${applicant.firstName} ${applicant.lastName}` : 'Marie Tremblay'
+  const applicantFirst = applicant?.firstName ?? 'Marie'
   const steps = [
-    ['Consent', 'How we use your information and check your identity. About 1 min.'],
-    ['Confirm your details', 'Check what Marie entered, then add your date of birth, home address and occupation. About 3 min.'],
+    ['Consent', 'Agree to how we use and verify your information. About 1 min.'],
+    ['Confirm your details', `Check what ${applicantFirst} entered, then add your date of birth, home address and occupation. About 3 min.`],
     ['Verify your identity', 'Take a photo of your ID and a selfie with your phone. About 3 min.'],
     ['Review and sign', 'Check your details, then sign the account agreement. About 2 min.'],
   ]
   return <>
-    <PageHeader eyebrow="Hi Luc" title="Marie Tremblay asked you to sign for Boulangerie Laval inc." lead="She’s opening a business account and listed you as an owner and authorized signer. Your part takes about 9 minutes."/>
-    <Alert tone="success">You’ve successfully verified your identity with the code we texted you.</Alert>
-    <Card title="About this application"><DefinitionGrid items={[["Business", state.legalName], ["Reference", state.reference], ["Applicant", "Marie Tremblay"]]}/></Card>
-    <Card><div className="package-heading"><span className="muted">Selected package</span><h2>{packageName}</h2></div><strong>Key features</strong><ul className="check-list">{['Business chequing account', 'Digital access with online and mobile banking', 'Interac e-Transfer® for business', 'Online bill payments', 'Additional services you can add later'].map((item) => <li key={item}><Check size={16}/>{item}</li>)}</ul></Card>
-    <Card title="Owners and signers" subtitle="Marie Tremblay added you to this application with these details. If something isn’t right, contact her before you continue."><table className="data-table"><thead><tr><th>Name</th><th>Role</th><th>Ownership %</th><th>Authorized signer</th></tr></thead><tbody>{people.map((person) => <tr key={person.id} className={person.id === 'luc' ? 'selected' : ''}><td>{person.firstName} {person.lastName}{person.id === 'luc' ? ' (you)' : ''}</td><td>{person.owner ? 'Owner' : 'Signer'}</td><td>{person.ownership}%</td><td>{person.signer ? 'Yes' : 'No'}</td></tr>)}</tbody></table></Card>
+    <PageHeader eyebrow={`Hi ${luc?.firstName ?? 'Luc'}`} title={`${applicantName} asked you to sign for ${state.legalName}`} lead={`${applicantFirst} is opening a business account and listed you as an owner and authorized signer. Your part takes about 9 minutes.`}/>
+    <Card title={`What ${applicantFirst} entered about you`} className="signer-entered-card"><DefinitionGrid items={[["Role", luc?.title ?? text(state.data.lucTitle)], ["Ownership", `${luc?.ownership ?? 0}%`], ["Can sign for the business", luc?.signer ? 'Yes' : 'No']]}/><LinkButton onClick={() => showToast(INVITEE_CAN_EDIT_ENTERED_DETAILS ? `Contact ${applicantFirst} before you start. You can also correct these details in step 2.` : `Contact ${applicantFirst} before you start.`)}>Something’s wrong? Tell {applicantFirst} first</LinkButton></Card>
     <Card title="What you’ll do"><ol className="number-list">{steps.map(([title, body], index) => <li key={title}><span className="number-circle">{index + 1}</span><div><strong>{title}</strong><p className="small muted">{body}</p></div></li>)}</ol></Card>
-    <Card title="What you’ll need" subtitle="Have these ready before you start."><div className="form-row"><div><strong>Personal information</strong><p className="small">• Residential address</p><p className="small">• Contact information</p><p className="small">• Employment information</p></div><div><strong>Identification</strong><p className="small">• You’ll need valid government-issued photo ID, like a driver’s licence or passport.</p><p className="small">• You may be asked to take a selfie</p></div></div></Card>
-    <Alert>Your personal information stays private. Marie won’t see your date of birth, address or ID — only that you’ve completed your part.</Alert>
-    <div className="row"><Button onClick={() => go('11-4-signer-consent')}>Start</Button><LinkButton onClick={() => go('11-1b-not-expecting')}>I don’t recognize this request</LinkButton></div>
+    <p className="small muted signer-privacy-line"><LockKeyhole size={16} aria-hidden="true"/><span>{applicantFirst} won’t see your date of birth, address or ID, only that you’ve finished.</span></p>
+    <div className="row signer-start-row"><Button onClick={() => go('11-4-signer-consent')}>Start</Button><LinkButton onClick={() => go('11-1b-not-expecting')}>I don’t recognize this request</LinkButton></div>
   </>
 }
 
