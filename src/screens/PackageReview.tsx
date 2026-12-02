@@ -6,7 +6,7 @@ import { formatLongDate, formatTime, submittedAt } from '../components/dates'
 import { array, bool, chosenPackage, ownershipTotal, reviewLocked, sectionStatus, text, useApp } from '../state/AppState'
 import { AgreementForm, DefinitionGrid, PackageRecommendation, PageHeader, ReviewCards, SignAndSubmitForm } from './shared'
 import { applicationSectionOrder, sectionConfigs } from '../flow/sections'
-import { ADVISOR_CALLBACK, PACKAGE_PRICES, PHONE, REVIEW_TIME, SHORT_INCLUDED_LIST } from '../config/placeholders'
+import { ADVISOR_CALLBACK, PACKAGE_PRICES, PHONE, REVIEW_ROWS_COLLAPSED, REVIEW_TIME, SHORT_INCLUDED_LIST } from '../config/placeholders'
 
 const packageInfo={digital:['Digital Package',PACKAGE_PRICES.digital],hybrid:['Hybrid Package',PACKAGE_PRICES.hybrid],premium:['Premium Package',PACKAGE_PRICES.premium]} as const
 
@@ -107,14 +107,18 @@ export function ReviewScreen({ dependency = false }: { dependency?: boolean }) {
   if (location.hash === '#sign') return <Navigate to="/09-6-agreement" replace/>
   if (reviewLocked(state)) return <ReviewLocked/>
   return <>
-    <PageHeader eyebrow="Review and sign · Part 1 of 2" title="Check your answers" lead="Open a section to see everything in it. Edit takes you there and brings you straight back."/>
+    <PageHeader eyebrow="Review and sign · Part 1 of 2" title="Check your answers" lead={REVIEW_ROWS_COLLAPSED ? 'Open a section to see everything in it. Edit takes you there and brings you straight back.' : 'Check each section. Edit takes you there and brings you straight back.'}/>
     <ReviewCards/>
     <ActionBar back="01-0-overview" continueLabel="Looks right, continue to sign" onContinue={() => go('09-6-agreement')}/>
   </>
 }
 
 export function SignScreen({ failed = false }: { failed?: boolean }) {
-  const { state } = useApp()
+  const { state, set } = useApp()
+  // Demo jump-to only: the real flow reaches 09-5 after ticking the box and signing, so fill both when 09-5 opens blank.
+  const blank = failed && !text(state.data.signature)
+  const name = state.people.find((person) => person.primary)
+  useEffect(() => { if (blank && name) { set('agreementChecks', [true, true, true]); set('signature', `${name.firstName} ${name.lastName}`) } }, [blank, name, set])
   if (reviewLocked(state)) return <ReviewLocked/>
   return <SignAndSubmitForm failed={failed}/>
 }

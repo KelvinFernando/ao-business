@@ -5,7 +5,7 @@ import { array, bool, boolArray, chosenPackage, maskedPhone, ownershipTotal, tex
 import { registrationLabel, registrationsOf } from '../flow/registrations'
 import { sectionConfigs, type ApplicationSectionId } from '../flow/sections'
 import { formatLongDate } from '../components/dates'
-import { COMBINED_AGREEMENT_CHECK, OPEN_ONLY_DOCUMENTS, PACKAGE_PRICES, PHONE, REVIEW_TIME, SHORT_SIGNING_STATEMENT, SIGNING_BUTTON_LABELS } from '../config/placeholders'
+import { COMBINED_AGREEMENT_CHECK, OPEN_ONLY_DOCUMENTS, PACKAGE_PRICES, PHONE, REVIEW_ROWS_COLLAPSED, REVIEW_TIME, SHORT_SIGNING_STATEMENT, SIGNING_BUTTON_LABELS } from '../config/placeholders'
 
 /** `eyebrowIcon` is only used by the Application overview: its eyebrow carries the rail link's home icon. */
 export function PageHeader({ eyebrow, eyebrowIcon, title, lead, children }: { eyebrow?: string; eyebrowIcon?: ReactNode; title: string; lead?: ReactNode; children?: ReactNode }) {
@@ -113,7 +113,7 @@ export function SigningAuthorityLater() {
   return <div className="panel legal-placeholder"><strong className="xsmall text-warning">PROCESS TO BE CONFIRMED</strong><p className="small"><strong>Need to change signing rules later?</strong> {'{How to switch between one and two signers, or change who can sign, after the account is open — and where to do it.}'}</p></div>
 }
 
-/* 09-1 Check your answers. One card, one native <details> row per application section, closed by default.
+/* 09-1 Check your answers. One card, one native <details> row per application section, open unless REVIEW_ROWS_COLLAPSED.
    Edit sits beside the row, outside <summary>, so the disclosure button never holds a second control. */
 const countWord = (answer: string) => answer.split(' ')[0]?.toLowerCase() ?? ''
 const joinNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
@@ -122,7 +122,7 @@ const roleWords = (person: Person) => [person.owner ? 'Owner' : '', person.signe
 
 function ReviewRow({ label, summary, editLabel, onEdit, children }: { label: string; summary: string; editLabel: string; onEdit: () => void; children: ReactNode }) {
   return <div className="review-row">
-    <details className="review-details">
+    <details className="review-details" open={!REVIEW_ROWS_COLLAPSED}>
       <summary><ChevronDown size={20} className="review-chevron" aria-hidden="true"/><span className="review-row-text"><span className="review-row-label">{label}</span><span className="review-row-summary">{summary}</span></span></summary>
       <div className="review-row-body">{children}</div>
     </details>
@@ -234,9 +234,9 @@ export function SignAndSubmitForm({ failed = false }: { failed?: boolean }) {
   ]
   const statement = `By signing, you confirm that your answers are accurate and complete, and that you’re authorized to open this account for ${state.legalName}${state.legalName.endsWith('.') ? '' : '.'} National Bank will verify your identity and may share information with fraud-prevention services. A typed signature on these three documents has the same legal effect as a handwritten one.`
   return <>
-    {failed && <Alert tone="error" title="We couldn’t submit your application">Your answers are still here. Check your connection and select {SIGNING_BUTTON_LABELS.applicant} again. If it still doesn’t work, call us at <span className="phone">{PHONE}</span>.</Alert>}
     {attempted && errorItems.length > 0 && <ErrorSummary key={attempts} title="There’s information to confirm" items={errorItems}/>}
     <PageHeader eyebrow="Review and sign · Part 2 of 2" title="Sign and submit" lead={`You’re signing for ${state.legalName} as its ${(marie?.title ?? 'President').toLowerCase()} and an authorized signer.`}/>
+    {failed && <Alert tone="error" title="We couldn’t submit your application">Your answers are still here. Check your connection and select {SIGNING_BUTTON_LABELS.applicant} again. If it still doesn’t work, call us at <span className="phone">{PHONE}</span>.</Alert>}
     {!SHORT_SIGNING_STATEMENT && <Card title="What signing means" subtitle="When you sign, you confirm that:"><ul className="check-list">{[`The information you gave is accurate and complete, and you’re authorized to open this account for ${state.legalName}.`, 'National Bank will verify your identity and may share information with fraud-prevention services.', 'The account terms and fees in the documents below apply.', 'Your typed e-signature has the same legal effect as a handwritten one.'].map((item) => <li key={item}><Check size={16}/>{item}</li>)}</ul></Card>}
     <Card title="Three documents to read" subtitle={OPEN_ONLY_DOCUMENTS ? 'Each opens in a new tab. We email you copies after you submit.' : 'Open each document to read it. You can download or print a copy.'}>
       <ul className="sign-docs">{docs.map(([name, pages]) => <li key={name}>

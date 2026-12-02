@@ -79,7 +79,8 @@ const initialData: Record<string, unknown> = {
   employeesToPay: '6 to 20', payFrequency: 'Every 2 weeks', payrollManager: 'My accountant', payrollOptIn: true,
   international: ['Pay suppliers abroad','Buy or sell foreign currency'], suppliers: ['Interac e-Transfer','Electronic funds transfer (EFT)'], projects: ['Equipment'],
   partnerPayments: false, partnerPayroll: false, requestCall: false,
-  agreementChecks: [true,true,true], signature: 'Marie Tremblay', signerAgreementChecks: [true,true,true], signerSignature: 'Luc Gagnon',
+  // 09-6 starts unchecked and unsigned: consent must be an act. 09-5 fills both only when opened by jump-to (SignScreen).
+  agreementChecks: [false,false,false], signature: '', signerAgreementChecks: [true,true,true], signerSignature: 'Luc Gagnon',
   signerFirstName: 'Luc', signerLastName: 'Gagnon', signerDobDay: '14', signerDobMonth: 'March', signerDobYear: '1984', signerMobile: '(514) 555-0177', signerOccupation: 'Business owner', signerEmployment: 'Employed', signerHomeAddress: '4820 rue Fabre, Montréal, QC H2J 3V8', signerConfirm: true,
   fraudReport: false, dependencyAnswered: false, accountUses: ['Daily operations','Paying suppliers','Receiving customer payments','Cash deposits'], fundSources: ['Business revenue','Other'],
 }
