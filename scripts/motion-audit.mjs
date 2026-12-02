@@ -178,8 +178,8 @@ for (const [index, completion] of completions.entries()) {
     const dot = state.waapi.filter((animation) => animation.target.includes('spine-dot'))
     const roll = state.waapi.filter((animation) => animation.target.includes('count-digit'))
     const tick = state.waapi.find((animation) => animation.target.includes('status-icon'))
-    check(`T5-dot-${n}`, dot.length === 3 && dot.some((animation) => animation.duration === tokens.dot), dot.map((animation) => `${animation.properties}/${animation.duration}/${animation.delay}`).join(' '))
-    check(`T5-roll-${n}`, roll.length === 2 && roll.every((animation) => animation.duration === tokens.press && animation.delay === tokens.dot), roll.map((animation) => `${animation.target}/${animation.duration}/${animation.delay}`).join(' '))
+    check(`T5-no-dot-${n}`, dot.length === 0, dot.map((animation) => `${animation.properties}/${animation.duration}/${animation.delay}`).join(' '))
+    check(`T5-roll-${n}`, roll.length === 2 && roll.every((animation) => animation.duration === tokens.press && animation.delay === 0), roll.map((animation) => `${animation.target}/${animation.duration}/${animation.delay}`).join(' '))
     check(`T7-tick-${n}`, tick && tick.duration === tokens.feedback && JSON.stringify(tick.keyframes).includes('scale(0.9)'), JSON.stringify(tick?.keyframes))
   } else {
     check(`R2-no-dot-${n}`, state.waapi.every((animation) => animation.properties.join() === 'opacity' && animation.duration <= tokens.rm), state.waapi.map((animation) => `${animation.target}:${animation.properties}/${animation.duration}`).join(' '))

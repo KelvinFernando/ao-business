@@ -11,6 +11,8 @@ export interface SectionPart {
 export interface SectionConfig {
   label: string
   firstRoute: string
+  /** Rough time to complete, shown as “About N min” on the overview. */
+  minutes: number
   parts: SectionPart[]
 }
 
@@ -29,6 +31,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
   business: {
     label: 'Business information',
     firstRoute: '04-1-business-details',
+    minutes: 6,
     parts: [
       { label: 'Business details', routes: ['04-0-find-business', '04-1-business-details', '04-1b-registrations-count'] },
       { label: 'Address', routes: ['04-2-address', '04-3-address-manual'] },
@@ -39,6 +42,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
   package: {
     label: 'Package and services',
     firstRoute: '08-1-needs',
+    minutes: 3,
     parts: [
       { label: 'Your needs', routes: ['08-1-needs', '08-1b-use-case-opener'] },
       { label: 'Your package', routes: ['08-2-recommendation', '08-2b-suggest-hybrid', '08-3-compare'] },
@@ -47,6 +51,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
   people: {
     label: 'Owners and signers',
     firstRoute: '05-1-people-under',
+    minutes: 4,
     parts: [
       { label: 'Owners and signers', routes: ['05-1-people-under', '05-1-people-exact', '05-1-people-over', '05-2-person'] },
       { label: 'Signing requirements', routes: ['05-3-signing'] },
@@ -55,6 +60,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
   you_id: {
     label: 'You and your ID',
     firstRoute: '06-0-personal-info',
+    minutes: 5,
     parts: [
       { label: 'Your personal details', routes: ['06-0-personal-info'] },
       { label: 'Verify your identity', routes: ['06-1-idv-get-ready', '06-2-idv-phone-handoff', '06-3-idv-checking', '06-3b-idv-taking-longer', '06-4-idv-verified', '06-5-idv-try-again', '06-6-idv-another-way'] },
@@ -63,6 +69,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
   tax: {
     label: 'Tax and declarations',
     firstRoute: '07-1-tax-residency',
+    minutes: 2,
     parts: [
       { label: 'Tax and declarations', routes: ['07-1-tax-residency', '07-2-declarations', '07-3-declarations-error', '07-4-purpose-funds'] },
     ],

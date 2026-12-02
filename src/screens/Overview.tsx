@@ -6,7 +6,7 @@ import { PageHeader } from './shared'
 
 /* SCREENS 9–11 — Application Overview. Answers “What have I completed and what’s ahead?”
    Shows About you as complete, then the remaining sections in order.
-   No “Who needs to act” and no per-section minutes: one overall duration only. */
+   No “Who needs to act”. Sections not yet started show a rough time (“About N min”) in the subtitle. */
 
 const statusWord = (status: Status) => status === 'complete' ? 'Complete' : status === 'in_progress' ? 'In progress' : status === 'needs_attention' ? 'Needs attention' : status === 'waiting' ? 'Waiting' : status === 'locked' ? 'Not started' : 'Not started'
 
@@ -64,7 +64,10 @@ export function OverviewScreen() {
           const available = isSectionAvailable(state, section)
           const isNext = next === section
           const label = sectionConfigs[section].label
-          return <SectionRow key={section} title={label} status={available ? current.status : 'locked'} detail={available ? rowDetail(section, current) : undefined}
+          const detail = !available || current.status === 'not_started'
+            ? `About ${sectionConfigs[section].minutes} min`
+            : rowDetail(section, current)
+          return <SectionRow key={section} title={label} status={available ? current.status : 'locked'} detail={detail}
             action={isNext ? { label: `${actionVerb(current.status)} ${label.toLowerCase()}`, onClick: () => openSection(section), primary: true }
               : available && current.status !== 'complete' ? { label: actionVerb(current.status), onClick: () => openSection(section), primary: false } : undefined}
             note={isNext && kickoff ? 'You can come back to this page any time. Select Application overview at the top of the list.' : undefined}/>
