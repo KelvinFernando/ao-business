@@ -1233,6 +1233,40 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .prototype-bar > * { flex-shrink: 0; }
   body:has(.modal-scrim, .side-panel) .prototype-bar { z-index: 7999; }
   .prototype-panel { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 32px); max-height: 60dvh; }
+
+  /* Prototype panel: the screen list keeps a usable height; the panel scrolls instead.
+     min-height beats the inline max-height GlassControl sets, so short viewports still get a list. */
+  .prototype-panel { overflow-y: auto; overscroll-behavior: contain; }
+  .prototype-panel > * { flex-shrink: 0; }
+  .prototype-list { flex: 1 1 auto; min-height: 176px; }
+
+  /* Side panel: FAQ items keep their height and the body scrolls. */
+  .side-panel-body { flex: 1 1 auto; min-height: 0; }
+  .side-panel-body > * { flex-shrink: 0; }
+
+  /* Tap targets ≥44px (WCAG 2.5.8). Links inside running text are exempt and keep their line height. */
+  .site-header .brand { display: flex; align-items: center; min-height: 44px; }
+  .link, .inline-disclosure, .selected-product-change { min-height: 44px; }
+  .person-head > .link, .row-between > .link, .row > .link, .row.wrap > .link, span > .link { min-width: 44px; justify-content: center; }
+  p .link, .alert-body > .link { min-height: 0; }
+  p .link::after, .alert-body > .link::after { inset: -14px -4px; }
+  p a, .signer-privacy a, .step-label a { position: relative; }
+  p a::after, .signer-privacy a::after, .step-label a::after { content: ""; position: absolute; inset: -14px -4px; }
+  .badges:has(> .badge > .link) { gap: 20px 8px; }
+  .badge > .link { min-height: 0; min-width: 0; }
+  .badge > .link::after { inset: -14px -12px; }
+  .content-column.in-flow > a, section.card.compact > a.small, .side-panel .panel > a, .compare-table td > a { display: inline-flex; align-items: center; min-height: 44px; }
+  .screen-05-2-person .panel .checkbox-row { min-height: 44px; align-items: center; }
+  .modal-header > .icon-button { flex-shrink: 0; }
+
+  /* Words never break mid-word on phones: rows wrap before text gets squeezed. */
+  .card > .row-between:not(.inline-disclosure) { flex-wrap: wrap; gap: 12px 16px; }
+  .inline-disclosure { text-align: left; }
+  .card > .row-between > .btn { flex: 0 0 auto; }
+  .person-head { flex-wrap: wrap; row-gap: 8px; }
+  .person-head > .grow { flex: 1 1 calc(100% - 64px); min-width: 0; }
+  .person-head > .grow + * { margin-left: 64px; }
+  h1, h2, h3, .btn, .badge, .person-head strong { overflow-wrap: break-word; }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
