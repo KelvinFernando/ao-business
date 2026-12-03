@@ -107,4 +107,5 @@
   --ease-move: cubic-bezier(0.645, 0.045, 0.355, 1);
   --ease-exit: cubic-bezier(0.215, 0.61, 0.355, 1);
   --ease-fade: linear;
+  --ease-seam: cubic-bezier(0.32, 0.72, 0, 1);
 }
