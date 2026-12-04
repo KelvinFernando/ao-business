@@ -1038,16 +1038,17 @@ button.rail-label:hover { color: var(--color-primary); }
 .sidebar:has(.seam-handle) .sidebar-heading { width: auto; max-width: 320px; flex: 0 0 auto; clip-path: inset(-8px -40px -8px -40px); }
 .sidebar:has(.seam-handle) .sidebar-heading > * { width: 320px; flex-shrink: 0; }
 
-/* Labels: fade out 120ms at the start of a fold; fade in 160ms from the start of an expand (no delay, so the
-   opening sidebar never shows an empty bar). 160ms has no token yet. */
-.sidebar .rail-fold { transition: opacity 160ms ease-out, visibility 0s; }
+/* Labels: fade out 120ms at the start of a fold; fade in 180ms from the start of an expand (no delay, so the
+   opening sidebar never shows an empty bar). */
+.sidebar .rail-fold { transition: opacity var(--motion-feedback) ease-out, visibility 0s; }
 .sidebar.collapsed .rail-fold { opacity: 0; visibility: hidden; transition: opacity var(--motion-press) ease-out, visibility 0s linear var(--motion-press); }
 .sidebar.collapsed .rail-item { pointer-events: none; }
 .sidebar.collapsed .spine-glyph { pointer-events: auto; }
 
-/* Home tile: full row expanded, 44px icon tile on the spine. */
-.sidebar .overview-home { position: relative; overflow: visible; white-space: nowrap; transition: margin-right var(--motion-state) var(--ease-seam), padding-left var(--motion-state) var(--ease-seam); }
-.sidebar.collapsed .overview-home { margin-right: -8px; padding-left: 8px; }
+/* Home tile: full row expanded, 44px icon tile on the spine. Only the right edge moves; padding-left stays 10px in
+   both states, so the icon holds still, centred on the glyph lane and in the 44px tile. */
+.sidebar .overview-home { position: relative; overflow: visible; white-space: nowrap; padding-left: 10px; transition: margin-right var(--motion-state) var(--ease-seam); }
+.sidebar.collapsed .overview-home { margin-right: -8px; }
 .sidebar .overview-home > svg { flex: 0 0 20px; }
 
 /* Divider under the home tile: 320px expanded, 44px under the tile on the spine. */
