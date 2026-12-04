@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Button as UiButton } from '@ui-sdk/react/button'
 import { CalendarDays, ChevronRight, Copy, CreditCard, FileText, Info, ListChecks, LockKeyhole, MapPin, Mail, Pencil, Phone, UserRound } from 'lucide-react'
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton, OtpInput, YesNo } from '../components/ui'
 import { chosenPackage, personMaskedPhone, text, useApp } from '../state/AppState'
@@ -68,7 +69,7 @@ export function PrequalScreen() {
     {attempted && unanswered.length > 0 && <ErrorSummary title="Answer all the questions to continue." items={unanswered.map(({ key, question }) => ({ id: key, label: question }))}/>}
     <PageHeader eyebrow="Check you can apply" title="Can you apply online?" lead="Answer these questions to check that your business can open an account online. We don’t keep your answers. You’ll give your business details in the application."/>
     <div className="question-cards">
-      {prequalGroups.map((group) => <Card key={group.title} className="question-card" title={group.title}>{group.gates.map(({ key, question, help }) => <div className="question-row" key={key} id={key}><div className="question-copy"><p className="question">{question}</p>{help && <p className="helper">{help}</p>}</div><div className="answer-slot"><YesNo compact name={key} value={text(state.data[key])} onChange={(value) => set(key, value)} error={attempted && !text(state.data[key]) ? 'Select an answer.' : undefined}/></div></div>)}</Card>)}
+      {prequalGroups.map((group) => <Card key={group.title} className="question-card" title={group.title}>{group.gates.map(({ key, question, help }) => <div className="question-row" key={key} id={key}><div className="question-copy"><p className="question">{question}</p>{help && <p className="helper">{help}</p>}</div><div className="answer-slot"><YesNo compact name={key} label={question} value={text(state.data[key])} onChange={(value) => set(key, value)} error={attempted && !text(state.data[key]) ? 'Select an answer.' : undefined}/></div></div>)}</Card>)}
       <ActionBar back="02-0-start" onContinue={next}/>
     </div>
   </>
@@ -80,7 +81,7 @@ export function AssistanceScreen() {
   const { showToast } = useApp()
   return <>
     <PageHeader title="Let’s open your account with an advisor" lead="Based on your answers, you can’t open this account online. An advisor can open it with you, by phone, by video or in a branch."/>
-    <div className="stack-sm">{([[<CalendarDays/>, 'Book a meeting with an advisor', 'Pick a time that works for you.', 'Recommended'], [<Phone/>, 'Call us at 1 888 XXX-XXXX', `Monday to Friday, ${ADVISOR_HOURS} (Eastern time). Average wait ${PHONE_WAIT_MINUTES} minutes.`, ''], [<MapPin/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <button key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></button>)}</div>
+    <div className="stack-sm">{([[<CalendarDays/>, 'Book a meeting with an advisor', 'Pick a time that works for you.', 'Recommended'], [<Phone/>, 'Call us at 1 888 XXX-XXXX', `Monday to Friday, ${ADVISOR_HOURS} (Eastern time). Average wait ${PHONE_WAIT_MINUTES} minutes.`, ''], [<MapPin/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <UiButton key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></UiButton>)}</div>
     <Card className="bordered assistance-prepare"><strong>To make your meeting faster, have these ready</strong><p>• Your business registration documents</p><p>• Names of the owners and the people who will sign</p><p>• Valid photo ID for each person who will sign</p></Card>
     <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
   </>
@@ -92,7 +93,7 @@ export function NotSupportedScreen() {
     <PageHeader title="An owner with signing authority needs to apply" lead="To protect the business, only an owner who can sign for it can open an account online."/>
     <Badge><Info size={14}/>Based on your answer: you’re not an owner with signing authority</Badge>
     <Card title="Send this page to someone who can apply" className="send-page-card"><div className="application-link-row"><Field label="Application link" value="nbc.ca/business/open-account" readOnly onChange={() => {}} width="full"/><Button variant="secondary" className="fixed" onClick={() => { navigator.clipboard?.writeText('https://nbc.ca/business/open-account'); setCopied(true); showToast('Link copied') }}><Copy size={20}/>{copied ? 'Copied' : 'Copy link'}</Button></div></Card>
-    <button className="card compact advisor-option" onClick={() => showToast('Opens advisor booking')}><span className="icon-circle grey"><Phone/></span><div className="grow"><strong>Not sure who has signing authority?</strong><p className="small muted">An advisor can help you figure it out. Call 1 888 XXX-XXXX or book a meeting.</p></div><ChevronRight/></button>
+    <UiButton className="card compact advisor-option" onClick={() => showToast('Opens advisor booking')}><span className="icon-circle grey"><Phone/></span><div className="grow"><strong>Not sure who has signing authority?</strong><p className="small muted">An advisor can help you figure it out. Call 1 888 XXX-XXXX or book a meeting.</p></div><ChevronRight/></UiButton>
     <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
   </>
 }

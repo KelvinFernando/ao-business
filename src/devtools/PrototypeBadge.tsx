@@ -1,4 +1,5 @@
 import { Fit, Layout, useRive } from '@rive-app/react-webgl2'
+import { Button as UiButton } from '@ui-sdk/react/button'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 type Point = { x: number; y: number }
@@ -305,8 +306,7 @@ export function PrototypeBadge() {
         }}
       >
         <div className="prototype-badge-travel">
-          <button
-            type="button"
+          <UiButton
             className="prototype-badge-button"
             aria-label="Prototype mascot. Drag away from prototype controls or press Delete to dismiss."
             onKeyDown={onKeyDown}
@@ -316,7 +316,7 @@ export function PrototypeBadge() {
             onPointerCancel={onPointerCancel}
           >
             <RiveComponent />
-          </button>
+          </UiButton>
         </div>
       </div>
     </div>

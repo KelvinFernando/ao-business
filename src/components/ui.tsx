@@ -1,17 +1,27 @@
-import { useContext, useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
-import { AlertCircle, Check, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Plus, TriangleAlert, X } from 'lucide-react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { AlertCircle, Check, ChevronDown, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Plus, TriangleAlert, X } from 'lucide-react'
+import { Button as UiButton } from '@ui-sdk/react/button'
+import { Checkbox as UiCheckbox, CheckboxGroup, CheckboxIndicator } from '@ui-sdk/react/checkbox'
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/react/dialog'
+import { Field as UiField, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@ui-sdk/react/field'
+import { FileInput, FileInputDropzone, FileInputTrigger } from '@ui-sdk/react/file-input'
+import { Input, InputGroup } from '@ui-sdk/react/input'
+import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/react/number-input'
+import { OTPInput, OTPInputGroup, OTPInputSlot } from '@ui-sdk/react/otp-input'
+import { Radio, RadioGroup } from '@ui-sdk/react/radio'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { Textarea } from '@ui-sdk/react/textarea'
 import { useApp, type Status } from '../state/AppState'
 import { REVIEW_TIME, UPLOAD_LIMIT } from '../config/placeholders'
 import { formatLongDate, formatTime, submittedAt } from './dates'
-import { DialogCloseContext, useTopLayerDialog } from './useTopLayerDialog'
 import { statusWord } from './status'
 
-export function Button({ children, variant = 'primary', small = false, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; small?: boolean }) {
-  return <button className={`btn ${variant} ${small ? 'small' : ''} ${className}`} {...props}>{children}</button>
+export function Button({ children, variant = 'primary', small = false, className = '', ...props }: React.ComponentProps<typeof UiButton> & { variant?: 'primary' | 'secondary'; small?: boolean }) {
+  return <UiButton className={`btn ${variant} ${small ? 'small' : ''} ${className}`} {...props}>{children}</UiButton>
 }
 
-export function LinkButton({ children, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className={`link ${className}`} {...props}>{children}</button>
+export function LinkButton({ children, className = '', ...props }: React.ComponentProps<typeof UiButton>) {
+  return <UiButton className={`link ${className}`} {...props}>{children}</UiButton>
 }
 
 export function Badge({ children, tone = '', className = '' }: { children: ReactNode; tone?: string; className?: string }) {
@@ -32,7 +42,7 @@ export function RailItem({ label, status, reason, waitingOn, current = false, co
   return <li className={`rail-item ${current ? 'current' : ''}`}>
     <div className="step-indicator-col"><StatusIcon status={status}/>{connector && <span className={`step-connector ${status === 'complete' ? 'done' : ''}`}/>}</div>
     <div className="rail-item-content">
-      {onClick ? <button type="button" className="rail-label" aria-current={current ? 'step' : undefined} onClick={onClick}>{label}</button> : <span className="rail-label" aria-current={current ? 'step' : undefined}>{label}</span>}
+      {onClick ? <UiButton className="rail-label" aria-current={current ? 'step' : undefined} aria-label={`${label}, ${statusWord(status, { waitingOn, ready, gate }).toLowerCase()}`} onClick={onClick}>{label}</UiButton> : <span className="rail-label" aria-current={current ? 'step' : undefined}>{label}</span>}
       <StatusLine status={status} reason={reason} waitingOn={waitingOn} ready={ready} gate={gate}/>
       {current && substeps.length > 0 && <ol className="substeps">{substeps.map((substep) => <li key={substep.label} className={substep.current ? 'current' : ''}>{substep.label}</li>)}</ol>}
     </div>
@@ -93,82 +103,115 @@ interface FieldProps {
   prefix?: string
   suffix?: string
   trailing?: ReactNode
+  secret?: boolean
 }
 
-export function Field({ id: providedId, label, value, onChange, onBlur, helper, helperPosition = 'before', error, type = 'text', placeholder, readOnly, autoComplete, inputMode, width = 'w480', maxLength, prefix, suffix, trailing }: FieldProps) {
-  const generated = useId()
-  const id = providedId ?? generated
-  const describedBy = [helper ? `${id}-helper` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined
-  const control = <input id={id} className={`input ${error ? 'error' : ''}`} type={type} value={value} onChange={(event) => onChange?.(event.target.value)} onBlur={onBlur} placeholder={placeholder} readOnly={readOnly} autoComplete={autoComplete} inputMode={inputMode} maxLength={maxLength} aria-invalid={!!error} aria-describedby={describedBy} />
-  return <div className={`field ${width}`}>
-    <label className="field-label" htmlFor={id}>{label}</label>
-    {helper && helperPosition === 'before' && <div className="helper" id={`${id}-helper`}>{helper}</div>}
-    {error && <div className="field-error" id={`${id}-error`}><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div>}
-    {prefix ? <div className={`input-prefix ${error ? 'error' : ''}`}><span className="prefix">{prefix}</span>{control}{trailing && <span className="input-prefix-trailing">{trailing}</span>}</div> : suffix ? <div className="input-suffix">{control}<span className="suffix">{suffix}</span></div> : trailing ? <div style={{position:'relative'}}>{control}<div style={{position:'absolute',right:12,top:10}}>{trailing}</div></div> : control}
-    {helper && helperPosition === 'after' && <div className="helper" id={`${id}-helper`}>{helper}</div>}
-  </div>
+function FieldErrorText({ children }: { children?: ReactNode }) {
+  return <FieldError className="field-error"><AlertCircle size={16} aria-hidden="true"/><span>{children}</span></FieldError>
 }
 
-export function SelectField({ id: providedId, label, value, onChange, options, helper, error, width = 'w296', placeholder }: { id?: string; label: string; value: string; onChange: (value: string) => void; options: string[]; helper?: ReactNode; error?: string; width?: FieldProps['width']; placeholder?: string }) {
-  const generated = useId(); const id = providedId ?? generated
-  const describedBy = [helper ? `${id}-helper` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined
-  return <div className={`field ${width}`}><label className="field-label" htmlFor={id}>{label}</label>{helper && <div className="helper" id={`${id}-helper`}>{helper}</div>}{error && <div className="field-error" id={`${id}-error`}><AlertCircle size={16}/>{error}</div>}<select id={id} className={`select ${error ? 'error' : ''}`} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={describedBy}>{placeholder && <option value="">{placeholder}</option>}{options.map((option) => <option key={option}>{option}</option>)}</select></div>
+export function Field({ id, label, value, onChange, onBlur, helper, helperPosition = 'before', error, type = 'text', placeholder, readOnly, required, autoComplete, inputMode, width = 'w480', maxLength, prefix, suffix, trailing, secret }: FieldProps) {
+  const control = <Input id={id} className={`input ${error ? 'error' : ''}`} type={type} value={String(value)} onValueChange={(next) => onChange?.(next)} onBlur={onBlur} placeholder={placeholder} readOnly={readOnly} required={required} autoComplete={autoComplete} inputMode={inputMode} maxLength={maxLength} data-agent-secret={secret || undefined}/>
+  const description = helper && <FieldDescription render={<div/>} className="helper">{helper}</FieldDescription>
+  return <UiField className={`field ${width}`} invalid={!!error}>
+    <FieldLabel className="field-label">{label}</FieldLabel>
+    {helperPosition === 'before' && description}
+    <FieldErrorText>{error}</FieldErrorText>
+    {prefix ? <InputGroup className={`input-prefix ${error ? 'error' : ''}`}><span className="prefix">{prefix}</span>{control}{trailing && <span className="input-prefix-trailing">{trailing}</span>}</InputGroup> : suffix ? <InputGroup className="input-suffix">{control}<span className="suffix">{suffix}</span></InputGroup> : trailing ? <InputGroup className="input-trailing">{control}<span className="input-trailing-slot">{trailing}</span></InputGroup> : control}
+    {helperPosition === 'after' && description}
+  </UiField>
 }
 
-export function TextareaField({ id: providedId, label, value, onChange, helper, maxLength = 500, error }: { id?: string; label: string; value: string; onChange: (value: string) => void; helper?: string; maxLength?: number; error?: string }) {
-  const generated = useId(); const id = providedId ?? generated
-  const describedBy = [helper ? `${id}-helper` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined
-  return <div className="field full"><label className="field-label" htmlFor={id}>{label}</label>{helper && <p className="helper" id={`${id}-helper`}>{helper}</p>}{error && <p className="field-error" id={`${id}-error`}><AlertCircle size={16}/>{error}</p>}<textarea id={id} className={`textarea ${error ? 'error' : ''}`} maxLength={maxLength} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={describedBy}/><div className="counter" aria-live="polite">{value.length} of {maxLength} characters</div></div>
+export function SelectField({ id, label, value, onChange, options, helper, error, width = 'w296', placeholder }: { id?: string; label: string; value: string; onChange: (value: string) => void; options: string[]; helper?: ReactNode; error?: string; width?: FieldProps['width']; placeholder?: string }) {
+  return <UiField className={`field ${width}`} invalid={!!error}>
+    <FieldLabel className="field-label">{label}</FieldLabel>
+    {helper && <FieldDescription render={<div/>} className="helper">{helper}</FieldDescription>}
+    <FieldErrorText>{error}</FieldErrorText>
+    <SelectList id={id} className={`select ${error ? 'error' : ''}`} value={value} onChange={onChange} options={options} placeholder={placeholder}/>
+  </UiField>
 }
 
-export function Checkbox({ id: providedId, checked, onChange, label, helper, error, boxed = false }: { id?: string; checked: boolean; onChange: (checked: boolean) => void; label: ReactNode; helper?: ReactNode; error?: string; boxed?: boolean }) {
-  const generated = useId(); const id = providedId ?? generated
-  return <div className="stack-sm" style={{gap:8}}>
-    <label className={`checkbox-row ${boxed ? 'boxed-check' : ''}`} htmlFor={id}><input id={id} type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} aria-invalid={!!error} aria-describedby={[helper ? `${id}-helper` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}/><span className="checkbox-box"><Check size={15} strokeWidth={2.5}/></span><span>{label}</span></label>
-    {helper && <div className="helper" id={`${id}-helper`} style={{paddingLeft:36}}>{helper}</div>}
-    {error && <div className="field-error" id={`${id}-error`} style={{paddingLeft:36}}><AlertCircle size={16}/>{error}</div>}
-  </div>
+function SelectList({ id, className, value, onChange, options, placeholder, ...props }: { id?: string; className: string; value: string; onChange: (value: string) => void; options: string[]; placeholder?: string; 'aria-label'?: string; style?: React.CSSProperties }) {
+  return <Select items={options} value={value || null} onValueChange={(next) => onChange(next ?? '')} placeholder={placeholder}>
+    <SelectTrigger id={id} className={className} {...props}><SelectValue/><ChevronDown size={20} aria-hidden="true"/></SelectTrigger>
+    <SelectContent className="select-list">{options.map((option) => <SelectItem key={option} value={option} className="select-option">{option}<Check size={18} aria-hidden="true" className="select-option-check"/></SelectItem>)}</SelectContent>
+  </Select>
 }
 
-export function RadioRow({ name, value, checked, onChange, label }: { name: string; value: string; checked: boolean; onChange: (value: string) => void; label: string }) {
-  const id = useId()
-  return <label className="radio-row" htmlFor={id}><input id={id} type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)}/><span className="radio-dot"/><span>{label}</span></label>
+export function TextareaField({ id, label, value, onChange, helper, maxLength = 500, error }: { id?: string; label: string; value: string; onChange: (value: string) => void; helper?: string; maxLength?: number; error?: string }) {
+  return <UiField className="field full" invalid={!!error}>
+    <FieldLabel className="field-label">{label}</FieldLabel>
+    {helper && <FieldDescription className="helper">{helper}</FieldDescription>}
+    <FieldErrorText>{error}</FieldErrorText>
+    <Textarea id={id} className={`textarea ${error ? 'error' : ''}`} maxLength={maxLength} value={value} onValueChange={onChange}/>
+    <div className="counter" aria-live="polite">{value.length} of {maxLength} characters</div>
+  </UiField>
+}
+
+export function Checkbox({ id, checked, onChange, label, helper, error, boxed = false }: { id?: string; checked: boolean; onChange: (checked: boolean) => void; label: ReactNode; helper?: ReactNode; error?: string; boxed?: boolean }) {
+  return <UiField className="stack-sm checkbox-field" invalid={!!error}>
+    <FieldLabel className={`checkbox-row ${boxed ? 'boxed-check' : ''}`}><UiCheckbox id={id} className="checkbox-box" checked={checked} onCheckedChange={(next) => onChange(next === true)}><CheckboxIndicator render={<span/>} className="checkbox-check"><Check size={15} strokeWidth={2.5} aria-hidden="true"/></CheckboxIndicator></UiCheckbox><span>{label}</span></FieldLabel>
+    {helper && <FieldDescription render={<div/>} className="helper checkbox-aside">{helper}</FieldDescription>}
+    <FieldError className="field-error checkbox-aside"><AlertCircle size={16} aria-hidden="true"/><span>{error}</span></FieldError>
+  </UiField>
 }
 
 function ChoiceCheck() {
   return <svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
 }
 
-export function ChoiceTiles({ name, value, onChange, options, columns = 2, type = 'radio', disabledOptions = [] }: { name: string; value: string | string[]; onChange: (value: string) => void; options: (string | { label: string; description?: string; value?: string })[]; columns?: 1 | 2 | 3 | 4; type?: 'radio' | 'checkbox'; disabledOptions?: string[] }) {
-  const groupId = useId()
-  return <div className={`choice-grid ${columns === 4 ? 'four' : columns === 3 ? 'three' : columns === 1 ? 'single' : ''}`} role={type === 'radio' ? 'radiogroup' : 'group'} aria-label={name}>
-    {options.map((raw, index) => {
-      const option = typeof raw === 'string' ? { label: raw, value: raw } : { ...raw, value: raw.value ?? raw.label }
-      const checked = Array.isArray(value) ? value.includes(option.value) : value === option.value
-      const disabled = disabledOptions.includes(option.value)
-      const id = `${groupId}-${index}`
-      return <label key={option.value} className={`choice-tile ${disabled ? 'disabled' : ''}`} htmlFor={id}>
-        <input id={id} type={type} name={name} value={option.value} checked={checked} disabled={disabled} onChange={() => onChange(option.value)}/>
-        {option.description ? <><span className="choice-tile-title">{type === 'radio' ? <span className="radio-dot"/> : <span className="checkbox-box"><ChoiceCheck/></span>}<span className="choice-title">{option.label}</span></span><span className="choice-description">{option.description}</span></> : <>{type === 'radio' ? <span className="radio-dot"/> : <span className="checkbox-box"><ChoiceCheck/></span>}<span className="stack-sm" style={{gap:4}}><span className="choice-title">{option.label}</span></span></>}
-      </label>
-    })}
-  </div>
+type ChoiceOption = string | { label: string; description?: string; value?: string }
+const normalize = (raw: ChoiceOption) => typeof raw === 'string' ? { label: raw, value: raw, description: undefined } : { ...raw, value: raw.value ?? raw.label }
+const gridClass = (columns: 1 | 2 | 3 | 4) => `choice-grid ${columns === 4 ? 'four' : columns === 3 ? 'three' : columns === 1 ? 'single' : ''}`
+
+function ChoiceTile({ option, type, disabled }: { option: ReturnType<typeof normalize>; type: 'radio' | 'checkbox'; disabled: boolean }) {
+  const control = type === 'radio'
+    ? <Radio value={option.value} disabled={disabled} className="radio-dot"/>
+    : <UiCheckbox value={option.value} disabled={disabled} className="checkbox-box"><ChoiceCheck/></UiCheckbox>
+  return <label className={`choice-tile ${disabled ? 'disabled' : ''}`}>
+    {option.description ? <><span className="choice-tile-title">{control}<span className="choice-title">{option.label}</span></span><span className="choice-description">{option.description}</span></> : <>{control}<span className="choice-title">{option.label}</span></>}
+  </label>
 }
 
-export function YesNo({ name, value, onChange, compact = false, options = ['Yes','No'], error }: { name: string; value?: string; onChange: (value: string) => void; compact?: boolean; options?: string[]; error?: string }) {
-  const groupId = useId()
-  return <div className="stack-sm" style={{gap:8}}><div className={`yesno ${compact ? 'compact' : ''}`} role="radiogroup" aria-label={name} aria-describedby={error ? `${groupId}-error` : undefined}>
-    {options.map((option) => <label key={option} className="choice-tile"><input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)}/><span className="radio-dot"/><span className="choice-title">{option}</span></label>)}
-  </div>{error && <div className="field-error" id={`${groupId}-error`}><AlertCircle size={16}/>{error}</div>}</div>
+/* label names the group for screen readers and agents; the visible question usually sits above it in the screen. */
+export function ChoiceTiles({ name, label, value, onChange, options, columns = 2, type = 'radio', disabledOptions = [] }: { name: string; label: string; value: string | string[]; onChange: (value: string) => void; options: ChoiceOption[]; columns?: 1 | 2 | 3 | 4; type?: 'radio' | 'checkbox'; disabledOptions?: string[] }) {
+  const items = options.map(normalize)
+  const tiles = items.map((option) => <ChoiceTile key={option.value} option={option} type={type} disabled={disabledOptions.includes(option.value)}/>)
+  if (type === 'radio') return <RadioGroup className={gridClass(columns)} name={name} aria-label={label} value={typeof value === 'string' && value ? value : null} onValueChange={(next) => next !== null && onChange(next)}>{tiles}</RadioGroup>
+  const current = Array.isArray(value) ? value : []
+  return <CheckboxGroup className={gridClass(columns)} name={name} aria-label={label} value={current} onValueChange={(next) => {
+    const toggled = next.find((item) => !current.includes(item)) ?? current.find((item) => !next.includes(item))
+    if (toggled) onChange(toggled)
+  }}>{tiles}</CheckboxGroup>
+}
+
+export function YesNo({ name, label, value, onChange, compact = false, options = ['Yes','No'], error }: { name: string; label: string; value?: string; onChange: (value: string) => void; compact?: boolean; options?: string[]; error?: string }) {
+  return <UiField className="stack-sm yesno-field" invalid={!!error}>
+    <RadioGroup className={`yesno ${compact ? 'compact' : ''}`} name={name} aria-label={label} value={value || null} onValueChange={(next) => next !== null && onChange(next)}>
+      {options.map((option) => <label key={option} className="choice-tile"><Radio value={option} className="radio-dot"/><span className="choice-title">{option}</span></label>)}
+    </RadioGroup>
+    <FieldErrorText>{error}</FieldErrorText>
+  </UiField>
 }
 
 export function NumberStepper({ value, onChange, min = 1, max = 99, label }: { value: number; onChange: (value: number) => void; min?: number; max?: number; label: string }) {
-  return <div className="number-stepper"><button type="button" aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min,value-1))}><Minus size={18}/></button><input aria-label={label} type="number" inputMode="numeric" value={value} min={min} max={max} onChange={(event) => onChange(Math.max(min,Math.min(max,Number(event.target.value) || min)))}/><button type="button" aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max,value+1))}><Plus size={18}/></button></div>
+  return <NumberInput className="number-stepper-root" value={value} min={min} max={max} onValueChange={(next) => next !== null && onChange(next)}>
+    <NumberInputGroup className="number-stepper">
+      <NumberInputDecrement aria-label={`Decrease ${label}`}><Minus size={18} aria-hidden="true"/></NumberInputDecrement>
+      <NumberInputControl aria-label={label}/>
+      <NumberInputIncrement aria-label={`Increase ${label}`}><Plus size={18} aria-hidden="true"/></NumberInputIncrement>
+    </NumberInputGroup>
+  </NumberInput>
 }
 
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
+
 export function DateField({ label, day, month, year, onDay, onMonth, onYear, yearOptional = false }: { label: string; day: string; month: string; year?: string; onDay: (value: string) => void; onMonth: (value: string) => void; onYear?: (value: string) => void; yearOptional?: boolean }) {
-  const months = ['January','February','March','April','May','June','July','August','September','October','November','December']
-  return <fieldset className="field full"><legend className="field-label">{label}</legend><div className="date-row"><div className="date-part"><span>Day</span><input className="input" aria-label={`${label} day`} style={{width:64}} inputMode="numeric" maxLength={2} value={day} onChange={(e) => onDay(e.target.value)}/></div><div className="date-part"><span>Month</span><select className="select" aria-label={`${label} month`} style={{width:148}} value={month} onChange={(e) => onMonth(e.target.value)}>{months.map((m) => <option key={m}>{m}</option>)}</select></div>{!yearOptional && <div className="date-part"><span>Year</span><input className="input" aria-label={`${label} year`} style={{width:96}} inputMode="numeric" maxLength={4} value={year} onChange={(e) => onYear?.(e.target.value)}/></div>}</div></fieldset>
+  return <FieldSet className="field full"><FieldLegend className="field-label">{label}</FieldLegend><div className="date-row">
+    <div className="date-part"><span aria-hidden="true">Day</span><Input className="input" aria-label={`${label} day`} style={{width:64}} inputMode="numeric" maxLength={2} value={day} onValueChange={onDay}/></div>
+    <div className="date-part"><span aria-hidden="true">Month</span><SelectList className="select" aria-label={`${label} month`} style={{width:148}} value={month} onChange={onMonth} options={MONTHS}/></div>
+    {!yearOptional && <div className="date-part"><span aria-hidden="true">Year</span><Input className="input" aria-label={`${label} year`} style={{width:96}} inputMode="numeric" maxLength={4} value={year ?? ''} onValueChange={(next) => onYear?.(next)}/></div>}
+  </div></FieldSet>
 }
 
 export function ActionBar({ back, continueLabel = 'Continue', onContinue, hideBack = false, backLabel = 'Back', continueVariant = 'primary', busy = false, hint }: { back?: string | (() => void); continueLabel?: string; onContinue?: () => void; hideBack?: boolean; backLabel?: string; continueVariant?: 'primary' | 'secondary'; busy?: boolean; hint?: string }) {
@@ -177,19 +220,24 @@ export function ActionBar({ back, continueLabel = 'Continue', onContinue, hideBa
   return <div className="action-bar"><div>{!hideBack && back && <Button variant="secondary" onClick={() => typeof back === 'string' ? go(back) : back()}>{backLabel}</Button>}</div><div className="action-group">{hint && <span className="action-hint small muted">{hint}</span>}{onContinue && <Button variant={continueVariant} onClick={onContinue} disabled={busy} aria-busy={busy}>{busy && <LoaderCircle className="spinner" size={20}/>} {busy ? 'Saving…' : continueLabel}</Button>}</div></div>
 }
 
+
 export function OtpInput({ value, onChange, error, label = 'Verification code' }: { value: string; onChange: (value: string) => void; error?: string; label?: string }) {
-  const id = useId(); const ref = useRef<HTMLInputElement>(null)
-  const digits = Array.from({length:6},(_,index) => value[index] ?? '')
-  return <div className="field full"><label htmlFor={id} className="field-label">{label}</label>{error && <div className="field-error"><AlertCircle size={16}/>{error}</div>}<div className={`otp-wrap ${error ? 'error' : ''}`} onClick={() => ref.current?.focus()}><input ref={ref} id={id} className="otp-input" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={value} onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value.replace(/\D/g,'').slice(0,6))} aria-invalid={!!error}/><div className="otp-boxes" aria-hidden="true">{digits.map((digit,index) => <span key={index} className={`otp-box ${value.length === index ? 'active' : ''}`}>{digit}</span>)}</div></div></div>
+  const id = useId()
+  return <div className="field full"><label htmlFor={id} className="field-label">{label}</label>{error && <div className="field-error" id={`${id}-error`}><AlertCircle size={16} aria-hidden="true"/>{error}</div>}
+    <OTPInput id={id} className={`otp-wrap ${error ? 'error' : ''}`} maxLength={6} pattern="digits" value={value} onValueChange={onChange} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined}>
+      <OTPInputGroup className="otp-boxes">{[0,1,2,3,4,5].map((index) => <OTPInputSlot key={index} index={index} className="otp-box"/>)}</OTPInputGroup>
+    </OTPInput>
+  </div>
 }
 
-export function UploadDrop({ title = 'Drag and drop a file here', onUpload, error }: { title?: string; onUpload: (file?: File) => void; error?: boolean }) {
-  const input = useRef<HTMLInputElement>(null)
-  return <div className={`upload-drop ${error ? 'error' : ''}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); onUpload(event.dataTransfer.files[0]) }}><CloudUpload size={40} color="var(--color-primary)"/><div className="grow"><strong>{title}</strong><p className="helper">PDF, JPG or PNG, up to {UPLOAD_LIMIT}</p></div><Button variant="secondary" small onClick={() => input.current?.click()}>Browse files</Button><input ref={input} className="sr-only" type="file" aria-label="Upload document" accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => onUpload(event.target.files?.[0])}/></div>
+export function UploadDrop({ title = 'Drag and drop a file here', label, onUpload, error }: { title?: string; label?: string; onUpload: (file?: File) => void; error?: boolean }) {
+  return <FileInput accept={['.pdf', '.jpg', '.jpeg', '.png']} onValueChange={(files) => { if (files[0]) onUpload(files[0]) }}>
+    <FileInputDropzone className={`upload-drop ${error ? 'error' : ''}`}><CloudUpload size={40} color="var(--color-primary)" aria-hidden="true"/><div className="grow"><strong>{title}</strong><p className="helper">PDF, JPG or PNG, up to {UPLOAD_LIMIT}</p></div><FileInputTrigger className="btn secondary small" aria-label={label ? `Browse files for the ${label}` : undefined}>Browse files</FileInputTrigger></FileInputDropzone>
+  </FileInput>
 }
 
 export function FileRow({ name, state = 'done', progress = 64, onRemove, onRetry }: { name: string; state?: 'done' | 'uploading' | 'error'; progress?: number; onRemove?: () => void; onRetry?: () => void }) {
-  return <div className={`file-row ${state === 'error' ? 'error' : ''}`} aria-live="polite">{state === 'done' ? <FileText size={32} color="var(--color-primary)" aria-hidden="true"/> : state === 'error' ? <CircleAlert size={32} color="var(--color-error)"/> : <FileText size={32} color="var(--color-grey600)"/>}<div className="grow stack-sm" style={{gap:6}}><strong className="small">{name}</strong>{state === 'done' && <span className="xsmall muted">Uploaded · 1.8 MB</span>}{state === 'uploading' && <><div className="file-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': progress / 100} as React.CSSProperties}/></div><span className="xsmall muted">Uploading… {progress}%</span></>}{state === 'error' && <span className="xsmall text-error">This file type isn’t supported. Upload a PDF, JPG or PNG.</span>}</div>{state === 'done' && <div className="row"><LinkButton onClick={() => window.open('about:blank','_blank','noopener')}>View</LinkButton><LinkButton onClick={onRetry}>Replace</LinkButton><LinkButton onClick={onRemove}>Remove</LinkButton></div>}{state === 'uploading' && <LinkButton onClick={onRemove}>Cancel</LinkButton>}{state === 'error' && <LinkButton onClick={onRetry}>Choose another file</LinkButton>}</div>
+  return <div className={`file-row ${state === 'error' ? 'error' : ''}`} aria-live="polite">{state === 'done' ? <FileText size={32} color="var(--color-primary)" aria-hidden="true"/> : state === 'error' ? <CircleAlert size={32} color="var(--color-error)"/> : <FileText size={32} color="var(--color-grey600)"/>}<div className="grow stack-sm" style={{gap:6}}><strong className="small">{name}</strong>{state === 'done' && <span className="xsmall muted">Uploaded · 1.8 MB</span>}{state === 'uploading' && <><div className="file-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': progress / 100} as React.CSSProperties}/></div><span className="xsmall muted">Uploading… {progress}%</span></>}{state === 'error' && <span className="xsmall text-error">This file type isn’t supported. Upload a PDF, JPG or PNG.</span>}</div>{state === 'done' && <div className="row"><LinkButton aria-label={`View ${name}`} onClick={() => window.open('about:blank','_blank','noopener')}>View</LinkButton><LinkButton aria-label={`Replace ${name}`} onClick={onRetry}>Replace</LinkButton><LinkButton aria-label={`Remove ${name}`} onClick={onRemove}>Remove</LinkButton></div>}{state === 'uploading' && <LinkButton aria-label={`Cancel upload of ${name}`} onClick={onRemove}>Cancel</LinkButton>}{state === 'error' && <LinkButton onClick={onRetry}>Choose another file</LinkButton>}</div>
 }
 
 export function QRCode() {
@@ -236,34 +284,39 @@ export function StatusTracker({ mode = 'waiting', title = 'Where things stand', 
   })}</ol></Card>
 }
 
-/* Native modal dialog (M2). showModal() gives the top layer, ::backdrop, an inert page, the focus trap and focus
-   return, so none of that is hand-written here. Every close path (close button, Esc, footer buttons, light dismiss)
-   goes through closeWith(): it sets data-closing so dialog.css plays the exit, waits for it, then calls close().
-   The data-closing exit is used in every browser (not only where `overlay` is unsupported) because the parent
-   unmounts the dialog on close, which would cut a native display/overlay exit short. */
+/* Modal is mounted open and unmounted by its parent. Every close path (close button, Esc, footer buttons) runs through
+   the UI SDK Dialog, which plays the data-ending-style exit; the footer action or onClose runs once the exit finishes. */
+const DialogActionsContext = createContext<Map<string, () => void> | null>(null)
+
 /* A footer button that plays the dialog exit before running its action. */
-export function DialogButton({ onClick, ...props }: Omit<React.ComponentProps<typeof Button>, 'onClick'> & { onClick: () => void }) {
-  const closeWith = useContext(DialogCloseContext)
-  return <Button {...props} onClick={() => closeWith(onClick)}/>
-}
-
-export function Modal({ title, children, footer, onClose, className = '' }: { title: string; children: ReactNode; footer?: ReactNode; onClose: () => void; className?: string }) {
-  const { ref, closeWith } = useTopLayerDialog(onClose)
-  return <dialog ref={ref} className={`modal ${className}`} aria-labelledby="modal-title"><DialogCloseContext.Provider value={closeWith}><div className="modal-header"><h2 id="modal-title" tabIndex={-1}>{title}</h2><button className="icon-button" aria-label="Close" onClick={() => closeWith()}><X size={20}/></button></div><div className="modal-body">{children}</div>{footer && <div className="modal-footer">{footer}</div>}</DialogCloseContext.Provider></dialog>
-}
-
-/* Toast (M2 catch): a manual popover, so showPopover() puts it in the top layer above an open dialog. */
-const popoverSupported = typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover')
-export function Toast({ message }: { message: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [last, setLast] = useState(message)
-  if (message && message !== last) setLast(message)
+export function DialogButton({ onClick, variant = 'primary', small = false, className = '', children, ...props }: Omit<React.ComponentProps<typeof DialogClose>, 'onClick' | 'value' | 'action'> & { onClick: () => void; variant?: 'primary' | 'secondary'; small?: boolean }) {
+  const actions = useContext(DialogActionsContext)
+  const value = useId()
+  const onClickRef = useRef(onClick)
+  useEffect(() => { onClickRef.current = onClick })
   useEffect(() => {
-    const toast = ref.current
-    if (!toast || !popoverSupported) return
-    if (toast.matches(':popover-open')) toast.hidePopover()
-    if (message) toast.showPopover()
-  }, [message])
-  if (!popoverSupported) return message ? <div className="toast" role="status">{message}</div> : null
-  return <div ref={ref} popover="manual" className="toast" role="status">{message || last}</div>
+    actions?.set(value, () => onClickRef.current())
+    return () => { actions?.delete(value) }
+  }, [actions, value])
+  return <DialogClose value={value} className={`btn ${variant} ${small ? 'small' : ''} ${className}`} {...props}>{children}</DialogClose>
+}
+
+export function Modal({ title, children, footer, onClose, className = '', dismissible = true, side = false, closeLabel = 'Close', header }: { title: string; children: ReactNode; footer?: ReactNode; onClose: () => void; className?: string; dismissible?: boolean; side?: boolean; closeLabel?: string; header?: ReactNode }) {
+  const [open, setOpen] = useState(true)
+  const [actions] = useState(() => new Map<string, () => void>())
+  const returnValue = useRef<unknown>(undefined)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose })
+  return <Dialog open={open} closeOnOutsidePress={side} dismissible={dismissible}
+    onOpenChange={(next, details) => { returnValue.current = details.returnValue; setOpen(next) }}
+    onOpenChangeComplete={(next) => { if (next) return; const action = typeof returnValue.current === 'string' ? actions.get(returnValue.current) : undefined; (action ?? onCloseRef.current)() }}>
+    <DialogBackdrop className={`dialog-backdrop ${side ? 'side' : ''}`}/>
+    <DialogContent className={`${side ? 'side-panel' : 'modal'} ${className}`}>
+      <DialogActionsContext.Provider value={actions}>
+        <div className="modal-header">{header ? <div><DialogTitle>{title}</DialogTitle>{header}</div> : <DialogTitle>{title}</DialogTitle>}<DialogClose className="icon-button" aria-label={closeLabel}><X size={20} aria-hidden="true"/></DialogClose></div>
+        {side ? children : <div className="modal-body">{children}</div>}
+        {footer && <div className="modal-footer">{footer}</div>}
+      </DialogActionsContext.Provider>
+    </DialogContent>
+  </Dialog>
 }
