@@ -10,9 +10,13 @@ import { Toasts } from './components/toaster'
 import { AppStateProvider, isDemoPreset, isSectionAvailable, useApp } from './state/AppState'
 import './styles/base.css'
 import './styles/dialog.css'
+import './styles/merge-entry.css'
+import './styles/merge-business.css'
+import './styles/merge-identity.css'
+import './styles/merge-review.css'
 
 const redirects: Record<string, string> = {
-  // Removed in the Dec 2026 iteration: success and consent now live on Tell us about you.
+  // Removed in the Dec 2026 iteration: success and consent now live on About you.
   '02-0b-package': '02-0-start',
   '02-2-eligible': '02-5-about-you',
   '03-1-prepare': '01-0-overview',
@@ -25,6 +29,8 @@ const redirects: Record<string, string> = {
   '09-2-edit-business': '04-1-business-details',
   '09-3-review-dependency': '04-4-industry?v=impact',
   '12-9-resume-welcome-back': '01-0-overview?v=returning',
+  // Merge Dec 2026 (P3): the count-first registration variant is gone; extra registrations are a Yes/No repeater.
+  '04-1b-registrations-count': '04-1-business-details',
 }
 
 function Prototype() {

@@ -32,7 +32,13 @@ export interface Person {
   primary?: boolean
   invited?: boolean
   mobileVerified?: boolean
+  /** From sample data. Copy falls back to they/them/their when unknown (board 01, shared terms). */
+  pronouns?: Pronouns
 }
+
+export interface Pronouns { subject: string; object: string; possessive: string }
+export const THEY: Pronouns = { subject: 'they', object: 'them', possessive: 'their' }
+export const pronounsOf = (person?: { pronouns?: Pronouns }) => person?.pronouns ?? THEY
 
 export interface AppModel {
   reference: string
@@ -69,15 +75,15 @@ const initialData: Record<string, unknown> = {
   ...(PREQUAL_START_BLANK ? {} : seededPrequal),
   // Application answers (asked again in the application, even when similar to pre-qualification).
   structure: 'Corporation',
-  registrations: [{ jurisdiction: 'Quebec', number: '1170 123 456' }], registeredElsewhere: '', registrationCount: 1,
+  registrations: [{ jurisdiction: 'Quebec', number: '1170 123 456' }], registeredElsewhere: 'No', registrationCount: 1,
   verificationConsent: true, marketingConsent: false,
   legalBusinessName: 'Boulangerie Laval inc.', firstName: 'Marie', lastName: 'Tremblay', email: 'marie@boulangerielaval.ca', mobile: '(514) 555-0142',
   privacyConsent: true, accountLanguage: 'English', smsCredentials: false, phoneCode: '123456', signerCode: '123456',
   consents: [true, true, true, true, true], signerConsents: [true, true, true],
   operatingName: 'Boulangerie Laval', businessPhone: '(450) 555-0137', website: 'boulangerielaval.ca', province: 'Quebec', neq: '1170 123 456', bn: '',
-  operatingSixMonths: 'Yes', incorporationDate: '14 March 2019', operatingSince: 'May 1, 2019', fiscalYearEnd: 'December 31', businessAddress: '1250 boul Saint-Mar', unit: '', mailingSame: 'Yes', ownLease: 'Lease',
+  operatingSixMonths: 'Yes', incorporationDate: '14 March 2019', operatingSince: 'May 1, 2019', fiscalYearEnd: 'December 31', businessAddress: '1250 boul Saint-Mar', unit: '', mailingSame: 'Yes', ownLease: 'Rent',
   street: '1250 boul. Saint-Martin O', city: 'Laval', postal: 'H7S 1M', description: 'Artisan bakery in Laval. We bake bread and pastries on site and sell them in our shop, with a small café counter.',
-  industry: 'Bakery that sells to the public', otherActivities: 'Yes', mainPercent: 80, otherPercent: 20, employees: 6, revenue: '$250,000 to $499,999',
+  industry: 'Bakery that sells to the public', activities: [{ name: '', percent: '80' }, { name: 'Limited-service eating places', percent: '20' }], employees: 6, revenue: '$250,000 to $499,999',
   lucFirstName: 'Luc', lucLastName: 'Gagnon', lucEmail: 'luc@boulangerielaval.ca', lucMobile: '(514) 555-0177', lucTitle: 'Vice-president', lucOwner: true, lucSigner: true, lucPercent: 40, lucAdded: false,
   openingSigners: 'One signer', daySigners: 'Two signers', loanSigners: 'One signer',
   dobDay: '14', dobMonth: 'March', dobYear: '1984', homeAddress: '4820 rue Fabre, Montréal, QC H2J 3V8', homeMailingSame: 'Yes', occupation: 'Business owner', employment: 'Self-employed', sin: '123 456 482', preferredLanguage: 'English',
@@ -85,15 +91,15 @@ const initialData: Record<string, unknown> = {
   employeesToPay: '6 to 20', payFrequency: 'Every 2 weeks', payrollManager: 'My accountant', payrollOptIn: true,
   international: ['Pay suppliers abroad','Buy or sell foreign currency'], suppliers: ['Interac e-Transfer','Electronic funds transfer (EFT)'], projects: ['Equipment'],
   partnerPayments: false, partnerPayroll: false, requestCall: false,
-  // 09-6 starts unchecked and unsigned: consent must be an act. 09-5 fills both only when opened by jump-to (SignScreen).
-  agreementChecks: [false,false,false], signature: '', signerAgreementChecks: [true,true,true], signerSignature: 'Luc Gagnon',
+  // Dec 7, 2026 (prototype): 09-6 starts checked and signed so a demo can click straight through. Clear both to test the errors.
+  agreementChecks: [true,true,true], signature: 'Marie Tremblay', signerAgreementChecks: [true,true,true], signerSignature: 'Luc Gagnon',
   signerFirstName: 'Luc', signerLastName: 'Gagnon', signerDobDay: '14', signerDobMonth: 'March', signerDobYear: '1984', signerMobile: '(514) 555-0177', signerOccupation: 'Business owner', signerEmployment: 'Employed', signerHomeAddress: '4820 rue Fabre, Montréal, QC H2J 3V8', signerConfirm: true,
   fraudReport: false, dependencyAnswered: false, accountUses: ['Daily operations','Paying suppliers','Receiving customer payments','Cash deposits'], fundSources: ['Business revenue','Other'],
 }
 
 const peopleWithOwnership = (lucOwnership: number): Person[] => [
-  { id: 'marie', firstName: 'Marie', lastName: 'Tremblay', title: 'President', email: 'marie@boulangerielaval.ca', mobile: '(514) 555-0142', owner: true, signer: true, ownership: 60, primary: true, mobileVerified: true },
-  { id: 'luc', firstName: 'Luc', lastName: 'Gagnon', title: 'Vice-president', email: 'luc@boulangerielaval.ca', mobile: '(514) 555-0177', owner: true, signer: true, ownership: lucOwnership, invited: true, mobileVerified: true },
+  { id: 'marie', firstName: 'Marie', lastName: 'Tremblay', title: 'President', email: 'marie@boulangerielaval.ca', mobile: '(514) 555-0142', owner: true, signer: true, ownership: 60, primary: true, mobileVerified: true, pronouns: { subject: 'she', object: 'her', possessive: 'her' } },
+  { id: 'luc', firstName: 'Luc', lastName: 'Gagnon', title: 'Vice-president', email: 'luc@boulangerielaval.ca', mobile: '(514) 555-0177', owner: true, signer: true, ownership: lucOwnership, invited: true, mobileVerified: true, pronouns: { subject: 'he', object: 'him', possessive: 'his' } },
   // Every signer must also be an owner; Sophie is an owner who doesn't sign.
   { id: 'sophie', firstName: 'Sophie', lastName: 'Roy', title: 'Secretary', email: 'sophie@boulangerielaval.ca', mobile: '', owner: true, signer: false, ownership: 0 },
 ]
@@ -105,7 +111,7 @@ const sectionStates = (overrides: Partial<Record<SectionId, SectionState>> = {})
   people: { status: 'not_started' },
   you_id: { status: 'not_started' },
   tax: { status: 'not_started' },
-  review: { status: 'locked', reason: 'finish 5 more sections' },
+  review: { status: 'locked', reason: 'finish 4 more sections' },
   ...overrides,
 })
 
@@ -128,11 +134,13 @@ const freshState = (): DemoState => ({
   idvResult: 'verified',
 })
 
-const applicationSections: Exclude<SectionId, 'before' | 'review'>[] = ['business', 'package', 'people', 'you_id', 'tax']
+// Package is out of the flow (merge board P14); its state stays so the module can come back.
+const applicationSections: Exclude<SectionId, 'before' | 'review'>[] = ['business', 'people', 'you_id', 'tax']
 
 export function createDemoPreset(preset: DemoPreset): DemoState {
   const initial = freshState()
-  const base = { ...initial, data: { ...initial.data, ...seededPrequal, consents: [true, true, true, true, true] } }
+  // Demo presets have 04-4 answered: 80% bakery, 20% café counter.
+  const base = { ...initial, data: { ...initial.data, ...seededPrequal, consents: [true, true, true, true, true], activities: [{ name: '', percent: '80' }, { name: 'Limited-service eating places', percent: '20' }] } }
   const beforeComplete = sectionStates({ before: { status: 'complete' } })
   if (preset === 'fresh') return { ...base, sections: beforeComplete }
 
@@ -220,6 +228,7 @@ export function isSectionAvailable(model: AppModel, section: Exclude<SectionId, 
   if (sectionStatus(model, 'before').status !== 'complete') return false
   if (sectionStatus(model, section).status === 'complete') return true
   const index = applicationSections.indexOf(section)
+  if (index < 0) return true
   return applicationSections.slice(0, index).every((previous) => sectionStatus(model, previous).status === 'complete')
 }
 
@@ -288,7 +297,7 @@ export function appReducer(state: DemoState, action: AppAction): DemoState {
   }
 }
 
-export const STATE_KEY = 'dco-demo-state-v4'
+export const STATE_KEY = 'dco-demo-state-v7'
 
 const loadState = (initial: DemoState): DemoState => {
   try {
@@ -452,11 +461,12 @@ export function runStateModelChecks() {
     ['fresh: Business is next', nextAction(fresh) === 'business'],
     ['fresh: only Business is available', isSectionAvailable(fresh, 'business') && applicationSections.slice(1).every((section) => !isSectionAvailable(fresh, section))],
     ['fresh: Luc not added', fresh.data.lucAdded === false],
-    ['Business complete: Package is next and available', nextAction(businessComplete) === 'package' && isSectionAvailable(businessComplete, 'package')],
-    ['Business complete: later sections stay locked', !isSectionAvailable(businessComplete, 'people') && !isSectionAvailable(businessComplete, 'you_id') && !isSectionAvailable(businessComplete, 'tax')],
+    ['Business complete: Owners and signers is next and available', nextAction(businessComplete) === 'people' && isSectionAvailable(businessComplete, 'people')],
+    ['Business complete: later sections stay locked', !isSectionAvailable(businessComplete, 'you_id') && !isSectionAvailable(businessComplete, 'tax')],
+    ['package is out of the flow', !applicationSections.some((section) => section === 'package')],
     ['fresh: starting package separate from final package', fresh.startingPackage === 'digital' && fresh.package === null && chosenPackage(fresh) === 'digital'],
     ['midway: Business complete', sectionStatus(midway, 'business').status === 'complete'],
-    ['midway: Package complete with Digital', sectionStatus(midway, 'package').status === 'complete' && chosenPackage(midway) === 'digital'],
+    ['midway: starting package kept as Digital', chosenPackage(midway) === 'digital'],
     ['midway: 85% ownership gives 15% of ownership isn’t assigned', ownershipTotal(midway) === 85 && sectionStatus(midway, 'people').reason === '15% of ownership isn’t assigned'],
     ['midway: You and your ID in progress', sectionStatus(midway, 'you_id').status === 'in_progress'],
     ['midway: Tax not started', sectionStatus(midway, 'tax').status === 'not_started'],

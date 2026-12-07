@@ -115,16 +115,16 @@ const motionOnly = (animations) => animations.every((animation) => animation.pro
 
 const report = { base: BASE, reduced, noViewTransitions, tokens, steps: [] }
 
-// 1. Fresh session, Before you apply: the link is already there, at 0 of 5.
+// 1. Fresh session, Before you apply: the link is already there, at 0 of 4.
 await page.evaluate(() => sessionStorage.clear())
 await page.goto(`${BASE}/#/02-0-start?v=default`)
 await page.reload()
-await click('Start my application')
+await click('Start application')
 await wait(200)
-check('L1-shown-prequal', await page.locator('.overview-home:visible').count() === 1 && (await railState()).countText === '0 of 5 complete', `02-1-prequal: ${(await railState()).countText}`)
+check('L1-shown-prequal', await page.locator('.overview-home:visible').count() === 1 && (await railState()).countText === '0 of 4 complete', `02-1-prequal: ${(await railState()).countText}`)
 // Audit N5 (PREQUAL_START_BLANK): a fresh pre-qualification is blank, so answer the gates before Continue.
 for (const name of ['supportedStructure', 'registeredInCanada', 'applicantIsOwnerSigner', 'ownersMax4', 'signersAllOwners', 'ownersAllIndividuals', 'all18', 'allInCanada', 'onBehalf']) {
-  await page.getByRole('radiogroup', { name, exact: true }).getByText(name === 'onBehalf' ? 'No' : 'Yes', { exact: true }).click()
+  await page.locator(`.question-row#${name}`).getByText(name === 'onBehalf' ? 'No' : 'Yes', { exact: true }).click()
 }
 await click('Continue')
 await wait(200)
@@ -134,33 +134,33 @@ check('L1-shown-verify', await page.locator('.overview-home:visible').count() ==
 
 // 2. About you completes → kickoff overview. The link was already present, so nothing arrives.
 await reset()
-await click('Verify')
+await click('Confirm')
 await wait(settle)
 let state = await audit()
 report.steps.push({ step: 'About you complete', waapi: state.waapi, vt: state.vt, live: state.live, shifts: state.shifts, focus: state.focus, rail: await railState() })
 check('L2-no-arrival', !state.waapi.some((animation) => animation.target.includes('section-rail') || animation.target.includes('overview-home')), JSON.stringify(state.waapi.map((animation) => animation.target)))
 check('L2-rest', (await railState()).linkOpacity === '1' && (await railState()).linkTransform === 'none' && (await railState()).railTransform === 'none', JSON.stringify(await railState()))
 check('T4-about-you-silent', state.live.length === 0, `live changes ${state.live.length}`)
-check('D8-helper', (await page.getByText('You can come back to this page any time. Select Application overview at the top of the list.', { exact: true }).count()) === 1)
-check('T2-kickoff-0', (await railState()).countText === '0 of 5 complete', (await railState()).countText)
-check('T3-name-0', await page.getByRole('button', { name: 'Application overview, 0 of 5 sections complete', exact: true }).count() === 1)
+// The overview no longer carries the document prep note.
+check('D8-no-document-prep', (await page.getByText('You’ll need to grab some documents before you fill out the next section.', { exact: true }).count()) === 0)
+check('T2-kickoff-0', (await railState()).countText === '0 of 4 complete', (await railState()).countText)
+check('T3-name-0', await page.getByRole('button', { name: 'Application overview, 0 of 4 sections complete', exact: true }).count() === 1)
 
 // 3. Start on the kickoff: a plain route change. No view transition and no rail motion.
 await reset()
-await click('Start business information')
+await click('Start business details')
 await wait(settle)
 state = await audit()
 report.steps.push({ step: 'Start', waapi: state.waapi, vt: state.vt, live: state.live, focus: state.focus, rail: await railState() })
 check('S1-start-no-motion', state.vt === 0 && state.waapi.length === 0 && page.url().includes('04-1-business-details'), `vt ${state.vt}, waapi ${state.waapi.length}, url ${page.url().split('#')[1]}`)
 check('D9-start-rest', (await railState()).current === null && (await railState()).linkOpacity === '1', JSON.stringify(await railState()))
 
-// 4. The five completions, in rail order.
+// 4. The four completions, in rail order (merge flow: Package is out of the main flow).
 const completions = [
-  { label: 'Business information', route: '04-5-documents', prepare: () => page.evaluate(() => window.dispatchEvent(new CustomEvent('dco-upload', { detail: 'success' }))), button: 'Finish Business' },
-  { label: 'Package and services', route: '08-2-recommendation', button: 'Keep Digital Package' }, // 08-2 primary names the package (DE-3)
-  { label: 'Owners and signers', route: '05-3-signing', button: 'Finish Owners and signers' },
-  { label: 'You and your ID', route: '06-4-idv-verified', button: 'Continue' },
-  { label: 'Tax and declarations', route: '07-1-tax-residency', button: 'Finish Tax and declarations' },
+  { label: 'Enter your business details', route: '04-5-documents', prepare: () => page.evaluate(() => window.dispatchEvent(new CustomEvent('dco-upload', { detail: 'success' }))), button: 'Finish business details' },
+  { label: 'Pick owners and signers', route: '05-3-signing', button: 'Finish Owners and signers' },
+  { label: 'Verify your ID', route: '06-4-idv-verified', button: 'Continue' },
+  { label: 'Make declarations', route: '07-1-tax-residency', button: 'Finish Taxes and declarations' },
 ]
 for (const [index, completion] of completions.entries()) {
   await go(`${completion.route}?v=default`)
@@ -175,8 +175,8 @@ for (const [index, completion] of completions.entries()) {
   const rail = await railState()
   const n = index + 1
   report.steps.push({ step: `complete ${completion.label}`, waapi: state.waapi, sampled: sample, live: state.live, shifts: state.shifts, focus: state.focus, rail })
-  check(`T2-count-${n}`, rail.countText === `${n} of 5 complete`, rail.countText)
-  check(`T4-live-${n}`, state.live.length === 1 && state.live[0] === `${completion.label} is complete. ${n} of 5 sections complete.`, JSON.stringify(state.live))
+  check(`T2-count-${n}`, rail.countText === `${n} of 4 complete`, rail.countText)
+  check(`T4-live-${n}`, state.live.length === 1 && state.live[0] === `${completion.label} is complete. ${n} of 4 sections complete.`, JSON.stringify(state.live))
   check(`T6-dot-gone-${n}`, rail.dots === 0)
   if (!reduced) {
     const dot = state.waapi.filter((animation) => animation.target.includes('spine-dot'))
@@ -191,7 +191,7 @@ for (const [index, completion] of completions.entries()) {
   check(`M5-cap-${n}`, maxEnd(state.waapi) <= 400 && motionOnly(state.waapi), `longest ${maxEnd(state.waapi)}`)
   check(`D10-focus-${n}`, state.focus.every((target) => target.startsWith('H1') || target.startsWith('BUTTON.btn')), JSON.stringify(state.focus))
 }
-check('T2-ready-5', (await railState()).countText === '5 of 5 complete', (await railState()).countText)
+check('T2-ready-4', (await railState()).countText === '4 of 4 complete', (await railState()).countText)
 
 // 5. Silence: reload, presets, return.
 for (const [label, action] of [['reload', () => page.reload()], ['midway', () => go('01-0-overview?v=midway')], ['returning', () => go('01-0-overview?v=returning')], ['back to a section', () => go('04-1-business-details?v=default')]]) {
@@ -208,15 +208,13 @@ await go('01-0-overview?v=midway')
 await wait(300)
 await click('Hide steps')
 await wait(400)
-const spine = await page.evaluate(() => {
-  const home = document.querySelector('.sidebar.collapsed .overview-home')
-  return { name: home?.getAttribute('aria-label'), tip: home?.querySelector('.tip')?.textContent ?? null }
-})
-check('T9-spine', spine.name === 'Application overview, 2 of 5 sections complete' && spine.tip === 'Application overview · 2 of 5 complete', JSON.stringify(spine))
+// Folded, the home tile takes its name from its UI SDK tooltip (aria-labelledby). Midway is 1 of 4 in the merge flow.
+const spine = await page.locator('.sidebar.collapsed').getByRole('button', { name: 'Application overview · 1 of 4 complete', exact: true }).count()
+check('T9-spine', spine === 1, `folded home tiles named "Application overview · 1 of 4 complete": ${spine}`)
 await click('Show steps')
 await page.setViewportSize({ width: 390, height: 844 })
 await wait(300)
-check('T10-mobile', (await page.locator('.mobile-progress > summary').textContent()).includes('2 of 5 sections complete'), await page.locator('.mobile-progress > summary').textContent())
+check('T10-mobile', (await page.locator('.mobile-progress-trigger').textContent()).includes('1 of 4 sections complete'), await page.locator('.mobile-progress-trigger').textContent())
 await page.setViewportSize({ width: 1440, height: 900 })
 
 check('N3-no-errors', errors.length === 0, errors.join(' | '))

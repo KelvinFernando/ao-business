@@ -15,6 +15,9 @@ page.on('pageerror', error => errors.push(`pageerror: ${error.message}`))
 page.on('console', message => { if (message.type() === 'error') errors.push(`console: ${message.text()}`) })
 await mkdir(`${root}validation`, { recursive: true })
 const failures = []
+page.setDefaultTimeout(5000)
+let finished = false
+process.on('exit', () => { if (!finished) console.log(JSON.stringify({ crashedAt: page.url(), failures, errors: [...new Set(errors)] }, null, 2)) })
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')
 await page.waitForTimeout(100)
 for (const route of routes) {
@@ -30,21 +33,27 @@ for (const route of ['02-1-prequal','04-1-business-details','05-1-people-under',
   await page.screenshot({ path: `${root}validation/${route}.png`, fullPage: false })
 }
 const clickButton = async (name) => { await page.getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(100) }
+// The presenter panel can run taller than the viewport; its actions are dev-only, so click them through the DOM.
+const glassAction = async (name) => { await page.locator('[data-prototype-control]').getByRole('button', { name, exact: true }).evaluate(button => button.click()); await page.waitForTimeout(100) }
 await page.goto('http://127.0.0.1:4173/#/02-0-start?v=default')
 await page.evaluate(() => sessionStorage.clear())
 await page.reload()
-await clickButton('Start my application')
+await clickButton('Start application')
 if (!page.url().includes('02-1-prequal')) failures.push('happy path: start did not reach prequalification')
+const PREQUAL_START_BLANK = /PREQUAL_START_BLANK = true/.test(await readFile(new URL('../src/config/placeholders.ts', import.meta.url), 'utf8'))
 // Audit N5 (PREQUAL_START_BLANK): a fresh start shows the 9 gates unanswered, and Continue asks for answers first.
 // This used to click Continue straight away on pre-answered gates.
 const prequalGroups = ['supportedStructure', 'registeredInCanada', 'applicantIsOwnerSigner', 'ownersMax4', 'signersAllOwners', 'ownersAllIndividuals', 'all18', 'allInCanada', 'onBehalf']
-if (await page.locator('.question-row input[type=radio]:checked').count() !== 0) failures.push('prequal: fresh start is not blank')
+const checkedGates = await page.locator('.question-row input[type=radio]:checked').count()
+if (checkedGates !== (PREQUAL_START_BLANK ? 0 : prequalGroups.length)) failures.push(`prequal: fresh start has ${checkedGates} answered gates`)
+if (PREQUAL_START_BLANK) {
+  await clickButton('Continue')
+  if (await page.locator('.error-summary').count() !== 1 || !page.url().includes('02-1-prequal')) failures.push('prequal: unanswered gates did not block')
+}
+for (const name of prequalGroups) await page.locator(`.question-row#${name}`).getByText(name === 'onBehalf' ? 'No' : 'Yes', { exact: true }).click()
 await clickButton('Continue')
-if (await page.locator('.error-summary').count() !== 1 || !page.url().includes('02-1-prequal')) failures.push('prequal: unanswered gates did not block')
-for (const name of prequalGroups) await page.getByRole('radiogroup', { name, exact: true }).getByText(name === 'onBehalf' ? 'No' : 'Yes', { exact: true }).click()
-await clickButton('Continue')
-if (!page.url().includes('02-5-about-you')) failures.push('happy path: prequalification did not go straight to Tell us about you')
-if (!(await page.locator('main').textContent()).includes('Good news, you can apply online')) failures.push('about you: qualification success message missing')
+if (!page.url().includes('02-5-about-you')) failures.push('happy path: prequalification did not go straight to About you')
+if (!(await page.locator('main').textContent()).includes('Good news — you can apply to open an account online')) failures.push('about you: qualification success message missing')
 await page.locator('#verificationConsent').uncheck({ force: true })
 await clickButton('Continue')
 if (await page.locator('.error-summary').count() !== 1) failures.push('consent: required verification consent did not block')
@@ -52,19 +61,21 @@ await page.locator('#verificationConsent').check({ force: true })
 if (await page.locator('#marketingConsent').isChecked()) failures.push('consent: marketing should start unchecked')
 await clickButton('Continue')
 if (!page.url().includes('02-6-verify-phone')) failures.push('consent: marketing (optional) blocked Continue')
-if (await page.locator('.otp-input').inputValue() !== '123456') failures.push('happy path: phone code was not prefilled')
-await clickButton('Verify')
+if (await page.getByRole('textbox', { name: 'Verification code' }).inputValue() !== '123456') failures.push('happy path: phone code was not prefilled')
+await clickButton('Confirm')
 if (!page.url().includes('01-0-overview')) failures.push('happy path: verified phone did not reach the overview')
 if (!(await page.locator('.overview-row').first().textContent()).includes('Complete')) failures.push('overview: About you not shown as complete')
 if (await page.locator('.who-act-card').count() !== 0) failures.push('overview: Who needs to act should be removed')
-// e37e58b: locked rows keep their time as “About N min” in the subtitle (this used to assert the opposite).
-if (!/About \d+ min/.test(await page.locator('main').textContent())) failures.push('overview: locked rows lost their About N min estimate')
+// Overview: one card, rows show “About N minutes”, no document prep note.
+const overviewText = await page.locator('main').textContent()
+if (!/About \d+ minutes/.test(overviewText)) failures.push('overview: next row lost its About N minutes estimate')
+if (/You’ll need to grab some documents/.test(overviewText)) failures.push('overview: document prep note should be removed')
 if (await page.locator('.overview-row .btn').count() !== 1) failures.push('overview: only the next section should have an action')
-await page.goto('http://127.0.0.1:4173/#/08-1-needs?v=default')
+await page.goto('http://127.0.0.1:4173/#/07-1-tax-residency?v=default')
 await page.waitForTimeout(100)
 if (!page.url().includes('01-0-overview')) failures.push('linear: direct URL skipped Business')
 await page.goto('http://127.0.0.1:4173/#/02-1-prequal?v=default')
-await page.getByRole('radiogroup', { name: 'ownersMax4' }).getByText('No').click()
+await page.locator('.question-row#ownersMax4').getByText('No', { exact: true }).click()
 await clickButton('Continue')
 if (!page.url().includes('02-3-assistance')) failures.push('prequal: more than 4 owners did not stop the digital route')
 if (await page.getByRole('button', { name: /change my answers/i }).count() !== 0) failures.push('not eligible: Change my answers should be removed')
@@ -80,7 +91,7 @@ await clickButton('Continue')
 if (!page.url().includes('05-3-signing')) failures.push('ownership: exact 100 did not continue')
 await clickButton('Finish Owners and signers')
 if (!page.url().includes('06-0-personal-info')) failures.push('flow: finishing Owners did not open You and your ID part 1')
-if (await page.getByText('You and your ID · Part 1 of 2', { exact: true }).count() !== 1) failures.push('flow: You and your ID part 1 eyebrow missing')
+if (await page.getByText('Verify your ID · Part 1 of 2', { exact: true }).count() !== 1) failures.push('flow: Verify your ID part 1 eyebrow missing')
 await clickButton('Continue')
 if (!page.url().includes('06-1-idv-get-ready')) failures.push('flow: personal information did not reach identity verification')
 await clickButton('Continue on this computer')
@@ -90,36 +101,35 @@ if (!page.url().includes('06-4-idv-verified')) failures.push('flow: identity che
 await clickButton('Continue')
 if (!page.url().includes('07-1-tax-residency')) failures.push('flow: verified identity did not continue to Tax')
 await page.goto('http://127.0.0.1:4173/#/07-1-tax-residency?v=default')
-await clickButton('Finish Tax and declarations')
+await clickButton('Finish Taxes and declarations')
 if (await page.locator('.error-summary').count() !== 0) failures.push('happy path: default Tax showed an error')
 await page.goto('http://127.0.0.1:4173/#/07-3-declarations-error?v=error')
-await clickButton('Finish Tax and declarations')
+await clickButton('Finish Taxes and declarations')
 if (await page.locator('.error-summary').count() !== 1) failures.push('declarations: unanswered PEP did not show error')
 await page.locator('input[name="pep"][value="No"]').check({ force: true })
-await clickButton('Finish Tax and declarations')
+await clickButton('Finish Taxes and declarations')
 if (await page.locator('.error-summary').count() !== 0) failures.push('declarations: answering PEP did not clear the error')
 await page.goto('http://127.0.0.1:4173/#/04-2-address?v=default')
 await page.locator('.screen-jump').click()
-await clickButton('No results')
+await glassAction('No results')
 if (await page.getByText('No addresses found. Check what you typed or enter it manually.', { exact: true }).count() !== 1) failures.push('address: no-results simulation failed')
-await clickButton('Show suggestions')
-if (await page.locator('.address-results').getByRole('option').count() !== 3) failures.push('address: suggestion simulation failed')
+await glassAction('Show suggestions')
+const addressOptions = await page.locator('.address-results').getByRole('option').allTextContents()
+if (addressOptions.length !== 4 || !/Enter it manually/.test(addressOptions.at(-1) ?? '')) failures.push(`address: suggestion simulation failed ${JSON.stringify(addressOptions)}`)
+// Merge flow: Package is out of the main flow, so finishing business opens Owners and signers.
 await page.goto('http://127.0.0.1:4173/#/04-5-documents?v=default')
-await clickButton('Finish Business')
-if (!page.url().includes('08-1-needs')) failures.push('happy path: finishing Business did not open Package and services')
-await page.goto('http://127.0.0.1:4173/#/08-2-recommendation?v=default')
-await clickButton('Keep Digital Package')
-if (!page.url().includes('05-1-people-exact')) failures.push('flow: finishing Package did not open Owners and signers')
+await clickButton('Finish business details')
+if (!page.url().includes('05-1-people')) failures.push('happy path: finishing business did not open Owners and signers')
 await page.goto('http://127.0.0.1:4173/#/04-5-documents?v=default')
 await page.locator('.screen-jump').click()
-await clickButton('Upload fails')
-await clickButton('Finish Business')
+await glassAction('Upload fails')
+await clickButton('Finish business details')
 if (!page.url().includes('04-6-documents-error')) failures.push('documents: failed upload did not reach error state')
 if (await page.getByRole('heading', { name: 'Legal forms', exact: true }).count() !== 1) failures.push('documents: required Legal forms row is hidden on the error screen')
 await page.locator('.screen-jump').click()
-await clickButton('Upload succeeds')
-await clickButton('Finish Business')
-if (!page.url().includes('08-1-needs')) failures.push('documents: successful error recovery did not continue')
+await glassAction('Upload succeeds')
+await clickButton('Finish business details')
+if (!page.url().includes('05-1-people')) failures.push('documents: successful error recovery did not continue')
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')
 await page.goto('http://127.0.0.1:4173/#/04-1-business-details?v=edit-review')
 await clickButton('Save and return to review')
@@ -127,20 +137,18 @@ if (!page.url().includes('09-1-review')) failures.push('review edit: Business di
 await page.goto('http://127.0.0.1:4173/#/05-3-signing?v=edit-review')
 await clickButton('Finish Owners and signers')
 if (!page.url().includes('09-1-review')) failures.push('review edit: Owners did not return to Review')
-await page.goto('http://127.0.0.1:4173/#/08-2-recommendation?v=edit-review')
-await clickButton('Keep Digital Package')
-if (!page.url().includes('09-1-review')) failures.push('review edit: Package did not return to Review')
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')
 await page.goto('http://127.0.0.1:4173/#/07-1-tax-residency?v=default')
-await clickButton('Finish Tax and declarations')
+await clickButton('Finish Taxes and declarations')
 if (!page.url().includes('09-1-review')) failures.push('flow: finishing the last section did not open Review')
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')
 await page.goto('http://127.0.0.1:4173/#/04-4-industry?v=default')
-await clickButton('None of these fit? Browse all industries')
-// Nov 2026 industry browser: search, then choose the leaf row (the old radio list is gone).
-await page.getByLabel('Search industries').fill('Restaurants (full')
-await page.locator('.industry-row', { hasText: 'Restaurants (full service)' }).click()
-await page.waitForTimeout(100)
+// Merge board P5: dependent selects. Changing a parent clears its children; picking a cash-intensive leaf asks first.
+const pickOption = async (trigger, option) => { await page.locator(trigger).click(); await page.getByRole('option', { name: option, exact: true }).click(); await page.waitForTimeout(100) }
+await pickOption('#industrySector', 'Accommodation and food services')
+if (!(await page.locator('#industryLeaf').isDisabled())) failures.push('industry: Industry select is not disabled after its parent changed')
+await pickOption('#industrySubsector', 'Food services and drinking places')
+await pickOption('#industryLeaf', 'Restaurants (full service)')
 if (await page.getByRole('dialog').count() !== 1) failures.push('review edit: change-impact dialog did not open')
 await clickButton('Save and answer now')
 // M2: dialog buttons play the 150ms exit before their action runs, so wait for the navigation.
@@ -151,28 +159,27 @@ await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')
 // A17 / A27: 09-1 is review only, five native disclosure rows, rail sub-step marked.
 await page.goto('http://127.0.0.1:4173/#/09-1-review?v=default')
 await page.waitForTimeout(100)
-if (await page.locator('h1').textContent() !== 'Check your answers') failures.push('review: 09-1 title is not Check your answers')
-if (await page.getByText('Review and sign · Part 1 of 2', { exact: true }).count() !== 1) failures.push('review: Part 1 of 2 eyebrow missing')
+if (await page.locator('h1').textContent() !== 'Review your answers') failures.push('review: 09-1 title is not Review your answers')
+if (await page.getByText('Review and submit · Part 1 of 2', { exact: true }).count() !== 1) failures.push('review: Part 1 of 2 eyebrow missing')
 if (await page.locator('main input[type="checkbox"], main #signature').count() !== 0) failures.push('review: agreement or signature still on 09-1')
-if (await page.locator('main .review-sections > .review-row > details').count() !== 5) failures.push('review: expected 5 section rows on <details>')
-if (await page.locator('main .review-edit').count() !== 5) failures.push('review: every section row needs an Edit link')
-// Fix 1 · item 12 (REVIEW_ROWS_COLLAPSED = false): all five rows open by default, with the matching lead.
-if (await page.locator('main .review-sections details[open]').count() !== 5) failures.push('review: REVIEW_ROWS_COLLAPSED is false but rows are not all open')
-if (await page.getByText('Check each section. Edit takes you there and brings you straight back.', { exact: true }).count() !== 1) failures.push('review: open-rows lead missing')
+// Merge board P12: one card per topic; identity verification is locked, every other card has Edit.
+if (await page.locator('main .review-card').count() !== 6) failures.push(`review: expected 6 review cards, found ${await page.locator('main .review-card').count()}`)
+const cardsWithoutEdit = await page.locator('main .review-card').evaluateAll(cards => cards.filter(card => !card.querySelector(':scope > .review-card-head .review-card-edit')).map(card => card.querySelector('h2')?.textContent))
+if (JSON.stringify(cardsWithoutEdit) !== '["Identity verification"]') failures.push(`review: cards without Edit ${JSON.stringify(cardsWithoutEdit)}; only Identity verification is locked`)
 if (/PROCESS TO BE CONFIRMED|\{[^}]*\}/.test(await page.locator('main').innerText())) failures.push('review: annotation or {token} visible on 09-1')
-if (await page.locator('.sidebar .substeps li.current').first().textContent() !== 'Check your answers') failures.push('review: rail does not mark Check your answers')
+if (await page.locator('.sidebar .substeps li.current').first().textContent() !== 'Review your answers') failures.push('review: rail does not mark Review your answers')
 // A21: continue opens the sign step and stays there.
-await clickButton('Looks right, continue to sign')
+await clickButton('Continue to sign')
 await page.waitForTimeout(100)
 if (!page.url().includes('09-6-agreement')) failures.push('review: continue did not open 09-6')
-if (await page.locator('h1').textContent() !== 'Sign and submit') failures.push('sign: 09-6 title is not Sign and submit')
-if (await page.getByText('Review and sign · Part 2 of 2', { exact: true }).count() !== 1) failures.push('sign: Part 2 of 2 eyebrow missing')
+if (await page.locator('h1').textContent() !== 'Sign and submit your application') failures.push('sign: 09-6 title is not Sign and submit your application')
+if (await page.getByText('Review and submit · Part 2 of 2', { exact: true }).count() !== 1) failures.push('sign: Part 2 of 2 eyebrow missing')
 if (await page.locator('.sidebar .substeps li.current').first().textContent() !== 'Sign and submit') failures.push('sign: rail does not mark Sign and submit')
 // A23 (COMBINED_AGREEMENT_CHECK on): one checkbox; submitting unchecked shows and focuses the error summary.
 if (await page.locator('main input[type="checkbox"]').count() !== 1) failures.push('sign: expected one combined agreement checkbox')
-// Fix 1 · item 4: on the normal flow the agreement starts unchecked and the signature blank.
-if (await page.locator('#agreement-check-0').isChecked()) failures.push('sign: combined agreement is pre-ticked on 09-6')
-if (await page.locator('#signature').inputValue() !== '') failures.push('sign: signature is pre-filled on 09-6')
+// Dec 7, 2026 (prototype): the agreement starts checked and signed so a demo can click straight through.
+if (!(await page.locator('#agreement-check-0').isChecked())) failures.push('sign: combined agreement is not pre-ticked on 09-6')
+if (await page.locator('#signature').inputValue() !== 'Marie Tremblay') failures.push('sign: signature is not pre-filled on 09-6')
 await page.locator('#agreement-check-0').uncheck({ force: true })
 await clickButton('Sign and submit application')
 if (await page.locator('.error-summary').count() !== 1) failures.push('sign: unchecked agreement did not block')
@@ -183,20 +190,20 @@ await clickButton('Sign and submit application')
 if (await page.getByText('Type your full legal name exactly as shown: Marie Tremblay.').count() < 1) failures.push('sign: wrong name did not block')
 await page.locator('#signature').fill('Marie Tremblay')
 await page.locator('.screen-jump').click()
-await clickButton('Next submit fails')
+await glassAction('Next submit fails')
 await clickButton('Sign and submit application')
 await page.waitForTimeout(1350)
 if (!page.url().includes('09-5-submit-failed')) failures.push('agreement: simulated submission failure did not open failure state')
-if (await page.locator('h1').textContent() !== 'Sign and submit') failures.push('agreement: failure state is not the sign step')
+if (await page.locator('h1').textContent() !== 'Sign and submit your application') failures.push('agreement: failure state is not the sign step')
 await clickButton('Sign and submit application')
 await page.waitForTimeout(1350)
 if (!page.url().includes('09-4-submitted')) failures.push('agreement: retry after failure did not succeed')
-// Fix 1 · items 1, 6, 7, 9 on 09.4: names not pronouns, no tokens, long dates, shared tracker, one vocabulary.
-const pronouns = /\b(he|him|his|she|her|hers)\b/i
+// 09-4: no tokens, long dates, shared tracker. Merge board P14 brings back the "Waiting for another signer" badge
+// and uses each person's pronouns (Luc he/him), so the old pronoun ban is gone.
 const submittedText = await page.locator('main').innerText()
-if (pronouns.test(submittedText)) failures.push(`09-4: pronoun for Luc or Marie: ${submittedText.match(pronouns)?.[0]}`)
 if (/\{[^}]*\}/.test(submittedText)) failures.push('09-4: {token} visible')
-if (/Waiting for another signer|dashboard/i.test(submittedText)) failures.push('09-4: old badge or "dashboard" still shown')
+if (/dashboard/i.test(submittedText)) failures.push('09-4: "dashboard" still shown')
+if (!/Waiting for another signer/.test(submittedText)) failures.push('09-4: Waiting for another signer badge missing')
 if (await page.locator('main .status-tracker .status-stage').count() !== 4) failures.push('09-4: shared StatusTracker missing')
 if (!/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}, \d{2}:\d{2}/.test(submittedText)) failures.push('09-4: submitted date is not Month D, YYYY')
 // Fix 2 · N3: the lead never prints a double period after a legal name ending in "." (inc.).
@@ -208,7 +215,6 @@ for (const route of ['10-1-status-waiting-signer', '10-2-action-required', '10-3
   const text = await page.locator('main').innerText()
   if (/Updated \{date\}|Approved \{date\}|\{support email\}/.test(text)) failures.push(`${route}: {date} or {support email} token visible`)
   if (/\{[^}]*\}/.test(await page.locator('main .status-tracker').innerText())) failures.push(`${route}: {token} in tracker`)
-  if (pronouns.test(text)) failures.push(`${route}: pronoun for Luc or Marie: ${text.match(pronouns)?.[0]}`)
 }
 // Fix 2 · T1: 10.5 link labels carry no {link}; "When can I apply again?" appears once; 10.4 has no {Next step 2}.
 await page.goto('http://127.0.0.1:4173/#/10-5-not-approved?v=default')
@@ -221,18 +227,12 @@ await page.waitForTimeout(80)
 if (/\{Next step 2\}|\{Short explanation\}/.test(await page.locator('main').innerText())) failures.push('10-4: {Next step 2} still shown')
 await page.goto('http://127.0.0.1:4173/#/10-1-status-waiting-signer?v=default')
 await clickButton('Update Luc’s contact details')
-if (pronouns.test(await page.locator('main').innerText())) failures.push('10-1: pronoun in update-contact form')
-for (const route of ['11-1b-not-expecting', '11-3-signer-overview']) {
-  await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
-  await page.waitForTimeout(80)
-  if (pronouns.test(await page.locator('main').innerText())) failures.push(`${route}: pronoun for Luc or Marie`)
-}
 // A1: the next row needing attention names the problem in --color-warning at 14px.
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=midway')
 await page.waitForTimeout(100)
-if (await page.locator('.overview-row .btn').count() !== 1 || (await page.locator('.overview-row .btn').textContent())?.trim() !== 'Fix ownership') failures.push('overview: midway next action is not Fix ownership')
+if (await page.locator('.overview-row .btn').count() !== 1 || (await page.locator('.overview-row .btn').textContent())?.trim() !== 'Fix ownership in Owners and signers') failures.push('overview: midway next action is not Fix ownership in Owners and signers')
 const reason = await page.locator('.overview-row-reason').first().evaluate(element => ({ text: element.textContent, color: getComputedStyle(element).color, size: getComputedStyle(element).fontSize, token: getComputedStyle(document.documentElement).getPropertyValue('--color-warning').trim() }))
-if (!reason.text.includes('15% of ownership isn’t assigned') || reason.size !== '14px' || reason.color !== 'rgb(204, 54, 0)' || reason.token.toUpperCase() !== '#CC3600') failures.push(`overview: attention reason wrong ${JSON.stringify(reason)}`)
+if (!reason.text.includes('15% of the business isn’t assigned to anyone') || reason.size !== '14px' || reason.color !== 'rgb(204, 54, 0)' || reason.token.toUpperCase() !== '#CC3600') failures.push(`overview: attention reason wrong ${JSON.stringify(reason)}`)
 // A30: the status tracker has four stages and names who still has to sign.
 await page.goto('http://127.0.0.1:4173/#/10-1-status-waiting-signer?v=default')
 await page.waitForTimeout(100)
@@ -241,9 +241,9 @@ if (await page.locator('.status-tracker .status-stage').count() !== 4) failures.
 if (!(await page.locator('.tracker-signers').innerText()).match(/Luc Gagnon[\s\S]*not started/)) failures.push('status: Luc not listed as not started')
 if (/\{[^}]*\}/.test(await page.locator('main').innerText())) failures.push('status: {token} visible on 10-1')
 await page.goto('http://127.0.0.1:4173/#/02-7-verify-phone-wrong-code?v=wrong')
-await page.locator('.otp-input').fill('123456')
+await page.getByRole('textbox', { name: 'Verification code' }).fill('123456')
 if (await page.locator('.field-error').count() !== 0) failures.push('phone: correct code did not clear the wrong-code error')
-await clickButton('Verify')
+await clickButton('Confirm')
 if (!page.url().includes('01-0-overview')) failures.push('phone: wrong-code recovery did not continue')
 await page.goto('http://127.0.0.1:4173/#/10-2-action-required?v=default')
 await clickButton('Upload document')
@@ -269,7 +269,7 @@ if (!page.url().includes('11-8-signer-done')) failures.push('happy path: signer 
 // Fix 1 · item 8: the signer's tracker says Marie submitted, never "You submitted".
 const signerDone = await page.locator('main').innerText()
 if (/You submitted/.test(signerDone) || !/Marie submitted the application/.test(signerDone)) failures.push('11-8: tracker stage 1 is not "Marie submitted the application"')
-if (/\{[^}]*\}/.test(signerDone) || /\b(he|him|his|she|her|hers)\b/i.test(signerDone)) failures.push('11-8: {token} or pronoun visible')
+if (/\{[^}]*\}/.test(signerDone)) failures.push('11-8: {token} visible')
 // Fix 2 · N2: the signer's Decision stage does not promise Luc the emails Marie gets.
 if (/We email you and update this page/.test(signerDone) || !/We email Marie and let you know the result\./.test(signerDone)) failures.push('11-8: Decision stage still says "We email you"')
 await page.goto('http://127.0.0.1:4173/#/02-1-prequal?v=default')
@@ -282,7 +282,7 @@ await page.waitForTimeout(150)
 if (!page.url().includes('10-5-not-approved')) failures.push(`glass: Alt+ArrowRight failed at ${page.url()}`)
 await page.goto('http://127.0.0.1:4173/#/02-1-prequal?clean=1')
 if (await page.locator('[data-prototype-control]').count() !== 0) failures.push('clean mode: presenter control is still visible')
-// Audit F1: one status vocabulary. On a fresh overview, sections not open yet say "Not started"; only Review and sign says "Locked".
+// Audit F1: one status vocabulary. On a fresh overview, sections not open yet say "Not started"; only Review and submit says "Locked".
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=fresh')
 await page.waitForTimeout(150)
 const statusRows = await page.evaluate(() => [...document.querySelectorAll('.overview-row')].map(row => ({ title: row.querySelector('h3')?.textContent?.trim(), word: row.querySelector('.overview-row-copy p')?.textContent?.split(' · ')[0] })))
@@ -290,25 +290,25 @@ const railWords = await page.evaluate(() => [...document.querySelectorAll('.sect
 for (const row of statusRows) {
   const rail = railWords.find(item => item.title === row.title)
   if (rail && rail.word !== row.word && row.title !== 'About you') failures.push(`F1: ${row.title} says "${row.word}" in the overview but "${rail.word}" in the rail`)
-  if (row.word === 'Locked' && row.title !== 'Review and sign') failures.push(`F1: ${row.title} says Locked`)
+  if (row.word === 'Locked' && row.title !== 'Review and submit') failures.push(`F1: ${row.title} says Locked`)
 }
-if (statusRows.find(row => row.title === 'Review and sign')?.word !== 'Locked') failures.push('F1: Review and sign does not say Locked')
+if (statusRows.find(row => row.title === 'Review and submit')?.word !== 'Locked') failures.push('F1: Review and submit does not say Locked')
 // Audit F2: locked Review lists every unfinished section in a full sentence, no lowercase reason.
 await page.goto('http://127.0.0.1:4173/#/09-1-review?v=default')
 await page.waitForTimeout(100)
 const lockedText = await page.locator('main').innerText()
-if (!/Finish 5 more sections to review and sign\./.test(lockedText) || await page.locator('main .overview-row').count() !== 5) failures.push('F2: locked Review does not list the 5 unfinished sections')
+if (!/Finish 4 more sections to review and submit\./.test(lockedText) || await page.locator('main .overview-row').count() !== 4) failures.push('F2: locked Review does not list the 4 unfinished sections')
 await page.locator('main .overview-row').first().getByRole('button').click()
 await page.waitForTimeout(100)
 if (!page.url().includes('04-1-business-details')) failures.push(`F2: locked Review link did not open Business information (${page.url()})`)
-// Audit F3: "Finish later" appears once, in the header.
+// Audit F3: "Save and finish later" appears once, in the header.
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')
 await page.waitForTimeout(100)
-for (const route of ['04-1-business-details', '04-4-industry', '05-1-people-exact', '06-1-idv-get-ready', '08-2-recommendation']) {
+for (const route of ['04-1-business-details', '04-4-industry', '05-1-people-exact', '06-1-idv-get-ready', '06-3b-idv-taking-longer', '09-6-agreement']) {
   await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
   await page.waitForTimeout(80)
-  const count = await page.getByText('Finish later', { exact: true }).count()
-  if (count !== 1) failures.push(`F3: ${route} shows ${count} "Finish later" controls`)
+  const count = await page.getByText('Save and finish later', { exact: true }).count()
+  if (count !== 1) failures.push(`F3: ${route} shows ${count} "Save and finish later" controls`)
 }
 // Audit N5: no {token} placeholders on any route.
 // Single-word tokens always fail. Multi-word tokens fail too (Copy-1 G7: "{business hours}" slipped past the
@@ -316,6 +316,8 @@ for (const route of ['04-1-business-details', '04-4-industry', '05-1-people-exac
 // unsourced placeholders below, which Copy Review lists for Kelvin.
 const intentionalTokens = new Set([
   '{Branch hours}', '{Video call hours}', '{IDV vendor}', '{Accepted document 1}', '{Accepted document 2}', '{Accepted document 3}',
+  // Merge board P7 / Q: the 2-signer alert body stays a placeholder until Content supplies it.
+  '{Placeholder copy}',
   '{document requested}', '{what happens}', '{last 4}', '{Error reference}', '{Answer pending}',
   // Runtime content from the reviewer or the customer's upload, not a value the prototype holds.
   '{Reviewer’s explanation of what’s needed and why.}', '{file name}', '{Reason, e.g. part of the document is cut off or the image is blurry}',
@@ -331,6 +333,23 @@ for (const route of routes) {
     if (!intentionalToken(multi)) failures.push(`N5: ${route} shows multi-word token ${multi}`)
   }
 }
+// Merge board V / Q: an upload or ID check is never called "verified"; 06-4 title is "You’re verified" (Kelvin, Dec 7, 2026).
+await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=ready')
+for (const route of ['09-1-review', '04-5-documents']) {
+  await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
+  await page.waitForTimeout(80)
+  const text = await page.locator('main').innerText()
+  if (/\bverified\b/i.test(text)) failures.push(`V: ${route} says "verified"`)
+}
+if (await page.goto('http://127.0.0.1:4173/#/06-4-idv-verified?v=default').then(() => page.locator('h1').textContent()) !== 'You’re verified') failures.push('V: 06-4 title is not You’re verified')
+// Merge board X: responsive. No route scrolls sideways on a 390px phone.
+await page.setViewportSize({ width: 390, height: 844 })
+for (const route of routes) {
+  await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
+  await page.waitForTimeout(60)
+  if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) failures.push(`X: ${route} overflows at 390px`)
+}
+finished = true
 console.log(JSON.stringify({ routes: routes.length, failures, errors: [...new Set(errors)] }, null, 2))
 await browser.close()
 await server.close()

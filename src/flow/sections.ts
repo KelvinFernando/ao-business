@@ -11,29 +11,34 @@ export interface SectionPart {
 export interface SectionConfig {
   label: string
   firstRoute: string
-  /** Rough time to complete, shown as “About N min” on the overview. */
+  /** Rough time to complete, shown as “About N minutes” on the overview. */
   minutes: number
   parts: SectionPart[]
 }
 
-export const applicationSectionOrder: ApplicationSectionId[] = ['business', 'package', 'people', 'you_id', 'tax']
+/* Dec 2026 merge (board 01, P14): package is out of the flow. Its config stays so the module can be re-inserted later. */
+export const applicationSectionOrder: ApplicationSectionId[] = ['business', 'people', 'you_id', 'tax']
+export const isInFlow = (section: ApplicationSectionId) => applicationSectionOrder.includes(section)
 
 export const beforeYouApplyParts: SectionPart[] = [
-  { label: 'Check you can apply', routes: ['02-1-prequal', '02-3-assistance', '02-4-not-supported'] },
-  { label: 'Your details and consent', routes: ['02-5-about-you'] },
-  { label: 'Verify your mobile', routes: ['02-6-verify-phone', '02-7-verify-phone-wrong-code'] },
+  { label: 'Tell us about your business', routes: ['02-1-prequal', '02-3-assistance', '02-4-not-supported'] },
+  { label: 'About you', routes: ['02-5-about-you'] },
+  { label: 'Verify your mobile number', routes: ['02-6-verify-phone', '02-7-verify-phone-wrong-code'] },
 ]
 
 /** The "before" section is shown to applicants as "About you" in the overview and the navigation. */
 export const BEFORE_LABEL = 'About you'
+/** One label for the last step everywhere: rail, overview row and overview button (board 01). */
+export const REVIEW_LABEL = 'Review and submit'
+export const REVIEW_LOCKED_REASON = 'Opens after the other sections are complete'
 
 export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
   business: {
-    label: 'Business information',
+    label: 'Enter your business details',
     firstRoute: '04-1-business-details',
     minutes: 6,
     parts: [
-      { label: 'Business details', routes: ['04-0-find-business', '04-1-business-details', '04-1b-registrations-count'] },
+      { label: 'Business details', routes: ['04-0-find-business', '04-1-business-details'] },
       { label: 'Address', routes: ['04-2-address', '04-3-address-manual'] },
       { label: 'Industry and employees', routes: ['04-4-industry'] },
       { label: 'Documents', routes: ['04-5-documents', '04-6-documents-error'] },
@@ -49,7 +54,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
     ],
   },
   people: {
-    label: 'Owners and signers',
+    label: 'Pick owners and signers',
     firstRoute: '05-1-people-under',
     minutes: 4,
     parts: [
@@ -58,7 +63,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
     ],
   },
   you_id: {
-    label: 'You and your ID',
+    label: 'Verify your ID',
     firstRoute: '06-0-personal-info',
     minutes: 5,
     parts: [
@@ -67,11 +72,11 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
     ],
   },
   tax: {
-    label: 'Tax and declarations',
+    label: 'Make declarations',
     firstRoute: '07-1-tax-residency',
     minutes: 2,
     parts: [
-      { label: 'Tax and declarations', routes: ['07-1-tax-residency', '07-2-declarations', '07-3-declarations-error', '07-4-purpose-funds'] },
+      { label: 'Taxes and declarations', routes: ['07-1-tax-residency', '07-2-declarations', '07-3-declarations-error', '07-4-purpose-funds'] },
     ],
   },
 }

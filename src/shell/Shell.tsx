@@ -3,15 +3,15 @@ import { Check, ChevronDown, ChevronLeft, CircleCheck, Home, Phone } from 'lucid
 import { useLocation } from 'react-router-dom'
 import logo from '../assets/nbc-logo.svg'
 import { type ScreenDef } from '../flow/registry'
-import { applicationSectionOrder, BEFORE_LABEL, beforeYouApplyParts, partForScreen, routeForSection, sectionConfigs, sectionForScreen, type ApplicationSectionId } from '../flow/sections'
-import { chosenPackage, isSectionAvailable, sectionStatus, useApp, type SectionState, type Status } from '../state/AppState'
+import { applicationSectionOrder, BEFORE_LABEL, beforeYouApplyParts, partForScreen, REVIEW_LABEL, REVIEW_LOCKED_REASON, routeForSection, sectionConfigs, sectionForScreen, type ApplicationSectionId } from '../flow/sections'
+import { isSectionAvailable, sectionStatus, text, useApp, type SectionState, type Status } from '../state/AppState'
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@ui-sdk/react/accordion'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip'
 import { Button, DialogButton, LinkButton, Modal, RailItem, StatusIcon, StatusLine } from '../components/ui'
 import { statusWord } from '../components/status'
-import { ADVISOR_HOURS } from '../config/placeholders'
+import { ADVISOR_HOURS, APPLICATION_KEPT_DAYS } from '../config/placeholders'
 import { motionMs, postCompletion } from './motion'
 
 const signerLabels = ['Consent','Confirm your details','Verify your identity','Review and sign']
@@ -22,7 +22,7 @@ function Header({ save, language, bordered = true }: { save: boolean; language: 
   const french = () => showToast('French version not included in this prototype')
   return <header className={`site-header ${bordered ? 'bordered' : ''}`}>
     <a className="brand" href="#/02-0-start?v=default" aria-label="National Bank prototype home" onClick={(event) => { event.preventDefault(); go('02-0-start') }}><img src={logo} alt="National Bank"/></a>
-    <div className="header-actions"><div className="help-group"><Phone size={18}/><LinkButton className="help-link" onClick={() => setOverlay('help')}>Need help? Talk to a business advisor</LinkButton><a className="phone-link" href="tel:+1888XXXXXXX">1 888 XXX-XXXX</a></div>{language && <><span className="vertical-divider"/><UiButton className="language-button" lang="fr" onClick={french}>Français</UiButton></>}{save && <><span className="vertical-divider"/><LinkButton className="save-header" onClick={saveExit}>Finish later</LinkButton></>}</div>
+    <div className="header-actions"><div className="help-group"><Phone size={18}/><LinkButton className="help-link" onClick={() => setOverlay('help')}>Need help with a step?</LinkButton><a className="phone-link" href="tel:+1888XXXXXXX">1 888 XXX-XXXX</a></div>{language && <><span className="vertical-divider"/><UiButton className="language-button" lang="fr" onClick={french}>Français</UiButton></>}{save && <><span className="vertical-divider"/><LinkButton className="save-header" onClick={saveExit}>Save and finish later</LinkButton></>}</div>
   </header>
 }
 
@@ -41,8 +41,6 @@ function SignerStepper({ current }: { current: number }) {
   })}</ol></nav></div>
 }
 
-const packageName = (value: ReturnType<typeof chosenPackage>) => value === 'hybrid' ? 'Hybrid' : value === 'premium' ? 'Premium' : 'Digital'
-
 /* Rail tooltips show only while the rail is folded, where they stand in for the hidden labels. They name the control,
    so the trigger carries no aria-label of its own. */
 function RailTip({ text, enabled, children }: { text: string; enabled: boolean; children: ReactElement }) {
@@ -53,9 +51,9 @@ function RailTip({ text, enabled, children }: { text: string; enabled: boolean; 
 /* Same words the rail's status line shows, so a spine tooltip reads like the folded label. */
 const entryStatusWord = (entry: RailEntry) => statusWord(entry.status, { waitingOn: entry.waitingOn, ready: entry.ready, gate: entry.key === 'review' })
 
-/* Review and sign is two steps; they show as rail sub-steps (no separate progress bar). 09-2 edits live in their own sections. */
+/* Review and submit is two steps; they show as rail sub-steps (no separate progress bar). 09-2 edits live in their own sections. */
 const reviewSubsteps = [
-  { label: 'Check your answers', routes: ['09-1-review', '09-3-review-dependency'] },
+  { label: 'Review your answers', routes: ['09-1-review', '09-3-review-dependency'] },
   { label: 'Sign and submit', routes: ['09-6-agreement', '09-5-submit-failed'] },
 ]
 
@@ -75,7 +73,6 @@ function useRailEntries(screen: ScreenDef): RailEntry[] {
     go(route)
   }
   const reasonFor = (section: ApplicationSectionId, current: SectionState) => {
-    if (current.status === 'complete' && section === 'package') return `${packageName(chosenPackage(state))} Package`
     if (current.status === 'in_progress' && currentSection === section && currentPart) return `part ${currentPart} of ${sectionConfigs[section].parts.length}`
     if (current.status === 'complete') return undefined
     return current.reason
@@ -88,11 +85,11 @@ function useRailEntries(screen: ScreenDef): RailEntry[] {
       const available = isSectionAvailable(state, section)
       return { key: section, label: config.label, status: available ? current.status : 'locked', reason: available ? reasonFor(section, current) : undefined, waitingOn: current.waitingOn, current: currentSection === section, onClick: available ? () => openSection(section) : undefined, substeps: config.parts.length > 1 ? config.parts.map((part, index) => ({ label: part.label, current: currentPart === index + 1 })) : [] }
     }),
-    { key: 'review', label: 'Review and sign', status: review.status, current: currentSection === 'review', onClick: review.status === 'locked' ? undefined : () => go('09-1-review'), substeps: reviewSubsteps.map((substep) => ({ label: substep.label, current: substep.routes.includes(screen.id) })), ready: review.status === 'complete' },
+    { key: 'review', label: REVIEW_LABEL, status: review.status, reason: review.status === 'locked' ? REVIEW_LOCKED_REASON : undefined, current: currentSection === 'review', onClick: review.status === 'locked' ? undefined : () => go('09-1-review'), substeps: reviewSubsteps.map((substep) => ({ label: substep.label, current: substep.routes.includes(screen.id) })), ready: review.status === 'complete' },
   ]
 }
 
-/* Running total: the link is the balance line. It counts the five application sections only (never About you, never Review and sign). */
+/* Running total: the link is the balance line. It counts the four application sections only (never About you, never Review and submit). */
 const SECTION_TOTAL = applicationSectionOrder.length
 const overviewName = (count: number) => `Application overview, ${count} of ${SECTION_TOTAL} sections complete`
 
@@ -193,7 +190,7 @@ const subscribeWide = (onChange: () => void) => { const query = window.matchMedi
 const readWide = () => window.matchMedia(WIDE_QUERY).matches
 
 const helpQuestions = [
-  { value: 'names', question: "What's the difference between the legal name and the operating name?", answer: "The legal name is the one on your registration documents, for example “Boulangerie Laval inc.”. The operating name is the name customers see on your sign or website. Leave it blank if it's the same." },
+  { value: 'names', question: 'What’s the difference between the legal name and the trade name?', answer: 'The legal name is the one on your registration documents, for example “Boulangerie Laval inc.”. The trade name is the name customers see on your sign or website. Leave it blank if it’s the same.' },
   { value: 'structure', question: 'Which business structure should I choose?', answer: 'Choose the structure shown on your registration documents.' },
   { value: 'documents', question: 'Which documents will I need for this step?', answer: 'We’ll tell you exactly which documents are needed before you upload.' },
 ]
@@ -201,12 +198,12 @@ const helpQuestions = [
 function HelpPanel({ onClose }: { onClose: () => void }) {
   const { showToast } = useApp()
   /* Modal side sheet: an outside press closes it (light dismiss) only here; change-impact and leave stay explicit-close. */
-  return <Modal side title="Talk to a business advisor" header={<p className="helper">Help with your application</p>} closeLabel="Close help panel" onClose={onClose}><div className="side-panel-body"><div className="panel"><span className="icon-circle"><Phone size={22}/></span><span className="helper">Call a business advisor</span><a href="tel:+1888XXXXXXX" style={{fontSize:24}}>1 888 XXX-XXXX</a><p>Monday to Friday, {ADVISOR_HOURS} (Eastern time)</p><Button onClick={() => showToast('Callback request registered')}>Request a callback</Button><p className="xsmall muted">Choose a time and an advisor will call you at (450) 555-0137. Your application stays saved while you wait.</p></div><h3 id="help-questions">Questions about this step</h3><Accordion multiple defaultValue={['names']} aria-labelledby="help-questions" className="disclosure-list">{helpQuestions.map((item) => <AccordionItem key={item.value} value={item.value} className="disclosure"><AccordionHeader render={<h4/>}><AccordionTrigger className="disclosure-trigger">{item.question}<ChevronDown size={16} aria-hidden="true"/></AccordionTrigger></AccordionHeader><AccordionPanel className="disclosure-body">{item.answer}</AccordionPanel></AccordionItem>)}</Accordion></div><div className="side-panel-footer"><CircleCheck size={18} color="var(--color-success)" aria-hidden="true"/><span className="small">Your progress is saved. Close this panel to go back to where you were.</span></div></Modal>
+  return <Modal side title="Contact customer service" header={<p className="helper">Help with your application</p>} closeLabel="Close help panel" onClose={onClose}><div className="side-panel-body"><div className="panel"><span className="icon-circle"><Phone size={22}/></span><span className="helper">Call customer service</span><a href="tel:+1888XXXXXXX" style={{fontSize:24}}>1 888 XXX-XXXX</a><p>Monday to Friday, {ADVISOR_HOURS} (Eastern time)</p><Button onClick={() => showToast('Callback request registered')}>Request a callback</Button><p className="xsmall muted">Choose a time and an advisor will call you at (450) 555-0137. Your application stays saved while you wait.</p></div><h3 id="help-questions">Questions about this step</h3><Accordion multiple defaultValue={['names']} aria-labelledby="help-questions" className="disclosure-list">{helpQuestions.map((item) => <AccordionItem key={item.value} value={item.value} className="disclosure"><AccordionHeader render={<h4/>}><AccordionTrigger className="disclosure-trigger">{item.question}<ChevronDown size={16} aria-hidden="true"/></AccordionTrigger></AccordionHeader><AccordionPanel className="disclosure-body">{item.answer}</AccordionPanel></AccordionItem>)}</Accordion></div><div className="side-panel-footer"><CircleCheck size={18} color="var(--color-success)" aria-hidden="true"/><span className="small">Your progress is saved. Close this panel to go back to where you were.</span></div></Modal>
 }
 
-function LeaveDialog({ onClose }: { onClose: () => void }) {
-  const { go } = useApp()
-  return <Modal title="Finish later?" onClose={onClose} footer={<><DialogButton variant="secondary" onClick={onClose}>Stay here</DialogButton><DialogButton onClick={() => go('12-2-application-saved')}>Finish later</DialogButton></>}><p><CircleCheck size={16} color="var(--color-success)"/> <strong>Your progress is saved.</strong></p><p className="small">We’ll email a link to marie@boulangerielaval.ca so you can pick up where you left off.</p></Modal>
+function LeaveDialog({ section, onClose }: { section: string; onClose: () => void }) {
+  const { go, state } = useApp()
+  return <Modal title="Leave this application?" onClose={onClose} footer={<><DialogButton variant="secondary" onClick={onClose}>Stay here</DialogButton><DialogButton onClick={() => go('12-2-application-saved')}>Save and finish later</DialogButton></>}><p><CircleCheck size={16} color="var(--color-success)"/> <strong>Your progress up to {section} is saved.</strong></p><p className="small">We’ll email a link to {text(state.data.email, 'marie@boulangerielaval.ca')} so you can pick up where you left off. Saved applications are kept for {APPLICATION_KEPT_DAYS} days.</p></Modal>
 }
 
 export function Shell({ screen, children }: { screen: ScreenDef; children: ReactNode }) {
@@ -238,7 +235,7 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   const showSidebar = isFlow || isSigner
   const navCollapsed = collapsed && !isSigner
   return <div className="app-shell"><a className="skip-link" href="#main-content" onClick={(event)=>{event.preventDefault();document.querySelector<HTMLElement>('#main-content h1')?.focus();document.getElementById('main-content')?.scrollIntoView()}}>Skip to main content</a>
-    {/* Saving only means something once the applicant is verified, so “Finish later” starts after About you. */}
+    {/* Saving only means something once the applicant is verified, so “Save and finish later” starts after About you. */}
     <Header save={showSidebar && !inBefore && !forcedLeave && !forcedHelp} language={screen.shell === 'pre' && screen.id.startsWith('02')} bordered={!showSidebar}/>
     {showSidebar && <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{'--progress': progress / 100} as React.CSSProperties}/></div>}
     <main id="main-content" className={isPre ? 'preflow-main' : isPrepare ? 'prepare-body' : 'flow-body'}>
@@ -250,5 +247,5 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
       </div></aside>}
       {showSidebar && !isSigner && <MobileProgress screen={screen} entries={entries} count={count}/>}
       {isPre ? <div className={`preflow-column w${screen.width ?? 640} ${screen.shell === 'status' ? 'status-column' : ''} screen-${screen.id}`}>{children}</div> : isPrepare ? children : <div className="main-column"><div className={`content-column in-flow w${screen.width ?? 736} screen-${screen.id}`}>{children}</div></div>}
-    </main><Footer/><p ref={liveRef} className="sr-only" aria-live="polite" data-rail-live=""/>{(overlay === 'help' || forcedHelp) && <HelpPanel onClose={() => forcedHelp ? history.back() : setOverlay(null)}/>}{(overlay === 'leave' || forcedLeave) && <LeaveDialog onClose={() => forcedLeave ? history.back() : setOverlay(null)}/>}</div>
+    </main><Footer/><p ref={liveRef} className="sr-only" aria-live="polite" data-rail-live=""/>{(overlay === 'help' || forcedHelp) && <HelpPanel onClose={() => forcedHelp ? history.back() : setOverlay(null)}/>}{(overlay === 'leave' || forcedLeave) && <LeaveDialog section={entries.find((entry) => entry.current)?.label ?? BEFORE_LABEL} onClose={() => forcedLeave ? history.back() : setOverlay(null)}/>}</div>
 }

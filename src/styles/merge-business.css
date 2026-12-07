@@ -1,0 +1,58 @@
+/* Merge Dec 2026: styles owned by the business screens. Loaded after base.css. */
+
+/* 04-1 operations: date question, its error and helper stay together. */
+.date-question { display: flex; flex-direction: column; gap: 8px; }
+.date-question:focus { outline: none; }
+
+/* 04-4 industry (P5): three dependent selects, stacked. */
+.industry-selects { display: flex; flex-direction: column; gap: 16px; }
+.industry-selects > legend { margin-bottom: 4px; }
+.industry-selects .field[data-disabled] .field-label { color: var(--color-text-muted); }
+.industry-selects .select[data-disabled] { background-color: var(--color-grey050); border-color: var(--color-grey200); color: var(--color-text-muted); cursor: not-allowed; }
+.industry-result { font-variant-numeric: tabular-nums; }
+
+/* 04-4 activity mix (P6): rows shown directly, live total. */
+.activity-list { display: flex; flex-direction: column; gap: 12px; }
+.activity-entry { display: flex; flex-direction: column; gap: 8px; }
+.activity-entry .activity-row:has(.field) { align-items: flex-end; }
+.activity-entry .activity-name .field { width: 100%; }
+.activity-percent.error { border: 2px solid var(--color-error); padding: 0 15px; }
+.add-activity { align-self: flex-start; }
+.activity-total:focus { outline: none; }
+.activity-total > strong { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+@media (max-width: 560px) {
+  .activity-entry .activity-row:has(.field) { flex-wrap: wrap; }
+  .activity-entry .activity-row:has(.field) .activity-name { flex: 1 0 100%; }
+}
+
+/* 04-5 documents (P4, P11): what happens next. */
+.document-slot { display: flex; flex-direction: column; gap: 8px; }
+.document-slot:focus { outline: none; }
+
+/* 05-2: personal details entered by the applicant. */
+
+/* 05-3 signing (P7): signer checklist per activity, then the live summary table. */
+.signing-people { display: flex; flex-direction: column; gap: 8px; }
+.signing-people-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+@media (max-width: 480px) { .signing-people-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Summary table scrolls sideways inside its card on narrow screens; the signer column stays put. */
+.signing-summary-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 4px; }
+.signing-summary-scroll:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.signing-summary { min-width: 600px; border-collapse: separate; border-spacing: 0; }
+.signing-summary tbody th { padding: 14px 16px; border-bottom: 1px solid var(--color-divider); text-align: left; font-weight: 400; vertical-align: top; }
+.signing-summary :is(thead th, tbody th):first-child { position: sticky; inset-inline-start: 0; z-index: 1; }
+.signing-summary tbody th { background: var(--color-white); }
+.signing-summary td { white-space: nowrap; }
+.signing-summary .signing-required :is(th, td) { font-weight: 700; border-bottom: 0; border-top: 1px solid var(--color-grey200); }
+@media (max-width: 640px) {
+  .signing-summary :is(thead th, tbody th):first-child { box-shadow: 1px 0 0 var(--color-divider); }
+}
+
+/* Owner vs signer explainer: breathing room under the trigger and between each term and its definition. */
+.role-explainer { margin-block-start: 20px; gap: 32px; }
+.role-explainer > div { display: flex; flex-direction: column; gap: 6px; }
+.role-explainer p { margin: 0; }
+@media (max-width: 640px) {
+  .role-explainer { gap: 20px; }
+}

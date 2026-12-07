@@ -5,12 +5,12 @@ import { ArrowRight, Bell, Check, Clock3, Mail } from 'lucide-react'
 import { ActionBar, Alert, Badge, Button, Card, DialogButton, Checkbox, ChoiceTiles, Field, LinkButton, Modal, SelectField, StatusIcon, StatusTracker } from '../components/ui'
 import { statusWord } from '../components/status'
 import { formatLongDate, formatTime, submittedAt } from '../components/dates'
-import { array, bool, chosenPackage, isSectionAvailable, ownershipTotal, reviewLocked, sectionStatus, text, useApp, type PackageId } from '../state/AppState'
+import { array, bool, chosenPackage, isSectionAvailable, ownershipTotal, pronounsOf, reviewLocked, sectionStatus, text, useApp, type PackageId } from '../state/AppState'
 import { AgreementForm, DefinitionGrid, PackageRecommendation, PageHeader, ReviewCards, SignAndSubmitForm } from './shared'
-import { applicationSectionOrder, routeForSection, sectionConfigs, type ApplicationSectionId } from '../flow/sections'
-import { ADVISOR_CALLBACK, PACKAGE_PRICES, PHONE, REVIEW_ROWS_COLLAPSED, REVIEW_TIME, SHORT_INCLUDED_LIST } from '../config/placeholders'
+import { applicationSectionOrder, REVIEW_LABEL, routeForSection, sectionConfigs, type ApplicationSectionId } from '../flow/sections'
+import { ADVISOR_CALLBACK, PACKAGE_NAMES, PACKAGE_PRICES, PHONE, REVIEW_TIME, SHORT_INCLUDED_LIST } from '../config/placeholders'
 
-const packageInfo={digital:['Digital Package',PACKAGE_PRICES.digital],hybrid:['Hybrid Package',PACKAGE_PRICES.hybrid],premium:['Premium Package',PACKAGE_PRICES.premium]} as const
+const packageInfo={digital:[PACKAGE_NAMES.digital,PACKAGE_PRICES.digital],hybrid:[PACKAGE_NAMES.hybrid,PACKAGE_PRICES.hybrid],premium:[PACKAGE_NAMES.premium,PACKAGE_PRICES.premium]} as const
 
 export function NeedsScreen() {
   const { state, set, setSection, go } = useApp()
@@ -74,8 +74,7 @@ export function RecommendationScreen({ hybrid = false }: { hybrid?: boolean }) {
   const changeAnswers = <LinkButton onClick={() => go('08-1-needs')}>Change answers</LinkButton>
   const lead = stillFits
     ? <>It matches your answers. Switch any time before you sign. {changeAnswers}</>
-    : <>The {startingName} doesn’t include assisted (in-branch) transactions, so fees may apply if you need them. The Hybrid Package includes 10 digital or assisted transactions a month. Switch any time before you sign. {changeAnswers}</>
-  const nextSection = applicationSectionOrder[applicationSectionOrder.indexOf('package') + 1]
+    : <>The {startingName} doesn’t include assisted (in-branch) transactions, so fees may apply if you need them. The {PACKAGE_NAMES.hybrid} includes 10 digital or assisted transactions a month. Switch any time before you sign. {changeAnswers}</>
   const continueLabel = chosenPackage(state) === state.startingPackage ? `Keep ${chosenName}` : `Choose ${chosenName}`
   return <>
     <PageHeader eyebrow="Package and services · Part 2 of 2" title={title} lead={lead}/>
@@ -84,7 +83,7 @@ export function RecommendationScreen({ hybrid = false }: { hybrid?: boolean }) {
     {!SHORT_INCLUDED_LIST && <Card title="Included with every business account" subtitle="Whatever package you choose, you get these at no extra cost."><div className="definition-grid">{['Online banking', 'Mobile banking', 'Bill payments', 'Government remittances', 'Mobile cheque deposit', 'Interac e-Transfer Autodeposit', 'Unlimited incoming Interac e-Transfers'].map((item) => <span key={item}><Check className="text-success" size={16}/> {item}</span>)}</div></Card>}
     <p className="small muted package-closing-note">Nothing is charged now. Fees start after approval.{SHORT_INCLUDED_LIST ? ' Every package includes online and mobile banking, bill payments and unlimited incoming Interac e-Transfers.' : ' You can change package later.'} <LinkButton onClick={() => { set('requestCall', true); showToast(`A specialist will call you within ${ADVISOR_CALLBACK}`) }}>Request a call</LinkButton></p>
     {bool(state.data.requestCall) && <Alert tone="success">A business banking specialist will call you within {ADVISOR_CALLBACK}.</Alert>}
-    <ActionBar back={variant === 'edit-review' ? '09-1-review' : '08-1-needs'} hint={variant === 'edit-review' ? undefined : `Next: ${sectionConfigs[nextSection].label}`} continueLabel={continueLabel} onContinue={() => { setSection('package', { status: 'complete' }); go(variant === 'edit-review' ? '09-1-review' : ownershipTotal(state) === 100 ? '05-1-people-exact' : '05-1-people-under') }}/>
+    <ActionBar back={variant === 'edit-review' ? '09-1-review' : '08-1-needs'} hint={variant === 'edit-review' ? undefined : `Next: ${sectionConfigs.people.label}`} continueLabel={continueLabel} onContinue={() => { setSection('package', { status: 'complete' }); go(variant === 'edit-review' ? '09-1-review' : ownershipTotal(state) === 100 ? '05-1-people-exact' : '05-1-people-under') }}/>
     <PackageCompareModal open={compareOpen} onClose={closeCompare}/>
   </>
 }
@@ -95,7 +94,7 @@ export function CompareScreen() {
   return <><PageHeader eyebrow="Package and services · Part 2 of 2" title="Compare business packages" lead="See what each package includes side by side. Your recommended package is selected, but you can pick any of them."/><Card style={{overflowX:'auto'}}><RadioGroup aria-label="Select a package" value={chosenPackage(state)} onValueChange={(next)=>next&&setPackage(next as PackageId)} className="compare-radio-group"><table className="data-table compare-table"><thead><tr><th>Select a package</th>{(['digital','hybrid','premium'] as const).map(id=><th key={id} className={chosenPackage(state)===id?'selected':''}><label className="stack-sm"><Radio value={id} className="radio-dot"/><span>{packageInfo[id][0]}</span>{id===chosenPackage(state)&&<Badge tone="primary">Your chosen package</Badge>}</label></th>)}</tr></thead><tbody>{rows.map(row=><tr key={row[0]}>{row.map((cell,i)=><td key={i} className={i>0&&chosenPackage(state)===(['digital','hybrid','premium'] as const)[i-1]?'selected':''}>{cell}</td>)}</tr>)}<tr><td/>{[0,1,2].map(i=><td key={i}><a href="about:blank" target="_blank" rel="noopener">Full details and fees</a></td>)}</tr></tbody></table></RadioGroup></Card><p className="small muted">Source: nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now. Fees start after approval and you can change package later.</p><ActionBar back="08-2-recommendation" continueLabel={`Continue with ${name} – ${fee}/month`} onContinue={()=>go('09-1-review')}/></>
 }
 
-/* Review and sign stays locked until every application section is complete. The page says how many are left,
+/* Review and submit stays locked until every application section is complete. The page says how many are left,
    in a full sentence, and lists each one. Sections that are open link to their first open question;
    later sections open in order and show “Not started”, the same as the overview (audit F2). */
 function ReviewLocked() {
@@ -107,14 +106,14 @@ function ReviewLocked() {
   const toFinish = unfinished.filter((section) => !fixSections.has(section)).length
   const plural = (count: number) => `${count} ${count === 1 ? 'section' : 'sections'}`
   const sentence = toFix > 0
-    ? (toFinish > 0 ? `Fix ${plural(toFix)} and finish ${toFinish} more to review and sign.` : `Fix ${plural(toFix)} to review and sign.`)
-    : `Finish ${toFinish} more ${toFinish === 1 ? 'section' : 'sections'} to review and sign.`
+    ? (toFinish > 0 ? `Fix ${plural(toFix)} and finish ${toFinish} more to review and submit.` : `Fix ${plural(toFix)} to review and submit.`)
+    : `Finish ${toFinish} more ${toFinish === 1 ? 'section' : 'sections'} to review and submit.`
   const open = (section: ApplicationSectionId) => {
     if (sectionStatus(state, section).status === 'not_started') setSection(section, { status: 'in_progress', progress: { done: 0, total: sectionConfigs[section].parts.length } })
     go(routeForSection(state, section))
   }
   return <>
-    <PageHeader eyebrow="Review and sign" title="Review and sign is locked" lead={`Complete all ${applicationSectionOrder.length} sections and fix anything that needs attention before you review and sign.`}/>
+    <PageHeader eyebrow={REVIEW_LABEL} title={`${REVIEW_LABEL} is locked`} lead={`Complete all ${applicationSectionOrder.length} sections and fix anything that needs attention before you review and submit.`}/>
     <Alert tone="warning">{sentence}</Alert>
     <Card className="overview-list-card" aria-labelledby="locked-list-title">
       <div className="overview-list-heading"><h2 id="locked-list-title">Still to do</h2><p className="small muted">Each section opens after the one before it.</p></div>
@@ -134,7 +133,7 @@ function ReviewLocked() {
   </>
 }
 
-/* Review and sign is two steps: 09-1 Check your answers (Part 1 of 2), 09-6 Sign and submit (Part 2 of 2). */
+/* Review and submit is two steps: 09-1 Review your answers (Part 1 of 2), 09-6 Sign and submit your application (Part 2 of 2). */
 export function ReviewScreen({ dependency = false }: { dependency?: boolean }) {
   const { state, go } = useApp()
   const location = useLocation()
@@ -143,9 +142,9 @@ export function ReviewScreen({ dependency = false }: { dependency?: boolean }) {
   if (location.hash === '#sign') return <Navigate to="/09-6-agreement" replace/>
   if (reviewLocked(state)) return <ReviewLocked/>
   return <>
-    <PageHeader eyebrow="Review and sign · Part 1 of 2" title="Check your answers" lead={REVIEW_ROWS_COLLAPSED ? 'Open a section to see everything in it. Edit takes you there and brings you straight back.' : 'Check each section. Edit takes you there and brings you straight back.'}/>
+    <PageHeader eyebrow="Review and submit · Part 1 of 2" title="Review your answers" lead="Check your answers. To fix something, select Edit. You’ll come straight back here."/>
     <ReviewCards/>
-    <ActionBar back="01-0-overview" continueLabel="Looks right, continue to sign" onContinue={() => go('09-6-agreement')}/>
+    <ActionBar back="01-0-overview" continueLabel="Continue to sign" onContinue={() => go('09-6-agreement')}/>
   </>
 }
 
@@ -171,22 +170,26 @@ export function EditBusinessScreen() {
   })
   const update=(key:keyof typeof form,value:string)=>setForm(current=>({...current,[key]:value}))
   const save=()=>{Object.entries(form).forEach(([key,value])=>set(key,value));go(form.industry==='Bakeries and pastry shops'?'09-1-review':'09-3-review-dependency',form.industry==='Bakeries and pastry shops'?'default':'dependency')}
-  return <><PageHeader eyebrow="Review and submit · Editing" title="Edit business information" lead="Make your changes, then save. You’ll go straight back to the review page."/><Card><div className="form-row"><Field label="Legal name" value={form.legalBusinessName} onChange={v=>update('legalBusinessName',v)}/><Field label="Operating name (optional)" value={form.operatingName} onChange={v=>update('operatingName',v)}/></div><div className="form-row"><SelectField label="Business structure" value={form.structure} onChange={v=>update('structure',v)} options={['Corporation (Québec)','Partnership','Sole proprietorship']}/><Field label="Business number" value={showNumber?'117 123 789':'*** *** 789'} onChange={()=>{}} readOnly trailing={<LinkButton aria-label={showNumber?'Hide business number':'Show business number'} onClick={()=>setShowNumber(!showNumber)}>{showNumber?'Hide':'Show'}</LinkButton>}/></div><Field label="Industry" value={form.industry} onChange={v=>update('industry',v)} helper="Start typing and choose the closest match."/><Alert>Changing your industry can change the questions we need to ask. If it does, we’ll show you what to update when you return to the review page.</Alert><Field label="Business address" value={form.businessAddress} onChange={v=>update('businessAddress',v)}/></Card><div className="action-bar"><Button variant="secondary" onClick={()=>go('09-1-review')}>Cancel</Button><Button onClick={save}>Save and return to review</Button></div></>
+  return <><PageHeader eyebrow="Review and submit · Editing" title="Edit business information" lead="Make your changes, then save. You’ll go straight back to the review page."/><Card><div className="form-row"><Field label="Legal business name" value={form.legalBusinessName} onChange={v=>update('legalBusinessName',v)}/><Field label="Trade name (optional)" value={form.operatingName} onChange={v=>update('operatingName',v)}/></div><div className="form-row"><SelectField label="Business structure" value={form.structure} onChange={v=>update('structure',v)} options={['Corporation (Québec)','Partnership','Sole proprietorship']}/><Field label="Business number" value={showNumber?'117 123 789':'*** *** 789'} onChange={()=>{}} readOnly trailing={<LinkButton aria-label={showNumber?'Hide business number':'Show business number'} onClick={()=>setShowNumber(!showNumber)}>{showNumber?'Hide':'Show'}</LinkButton>}/></div><Field label="Industry" value={form.industry} onChange={v=>update('industry',v)} helper="Start typing and choose the closest match."/><Alert>Changing your industry can change the questions we need to ask. If it does, we’ll show you what to update when you return to the review page.</Alert><Field label="Business address" value={form.businessAddress} onChange={v=>update('businessAddress',v)}/></Card><div className="action-bar"><Button variant="secondary" onClick={()=>go('09-1-review')}>Cancel</Button><Button onClick={save}>Save and return to review</Button></div></>
 }
 
 export function SubmittedScreen() {
   const { go, state } = useApp()
   const otherSigners = state.people.filter((person) => person.signer && !person.primary)
+  const [signer] = otherSigners
+  const { object, possessive } = otherSigners.length === 1 ? pronounsOf(signer) : pronounsOf()
+  const signerNames = otherSigners.map((person) => `${person.firstName} ${person.lastName}`)
+  const waitingOn = signerNames.length < 2 ? signerNames.join('') : `${signerNames.slice(0, -1).join(', ')} and ${signerNames[signerNames.length - 1]}`
   const sent = submittedAt(state.submitted)
   const submittedOn = `${formatLongDate(sent)}, ${formatTime(sent)}`
   return <>
     <span className="icon-circle success large"><Check size={32}/></span>
-    <PageHeader title="Your part is done, Marie" lead={`We received the application for ${state.legalName}${state.legalName.endsWith('.') ? '' : '.'} ${otherSigners.length ? 'Our review starts once Luc Gagnon verifies identity and signs.' : 'Our review starts now.'}`}/>
+    <PageHeader title="Your part is done, Marie" lead={`We received the application for ${state.legalName}${state.legalName.endsWith('.') ? '' : '.'} ${otherSigners.length ? `Our review starts once ${waitingOn} ${otherSigners.length === 1 ? 'verifies' : 'verify'} ${possessive} identity and ${otherSigners.length === 1 ? 'signs' : 'sign'}.` : 'Our review starts now.'}`}/>
     <Card className="status-card"><p><Mail size={16}/> We’ve emailed a confirmation to {text(state.data.email)}.</p><p><Bell size={16}/> We’ll email you and update your application status page at each stage.</p><p><Clock3 size={16}/> Review usually takes {REVIEW_TIME} after everyone signs. We’ll only contact you if we need more information.</p></Card>
-    <Card className="application-summary"><div className="summary-heading"><span className="muted">Business account application</span><div className="row-between"><h2>{state.legalName}</h2>{otherSigners.length === 0 && <Badge tone="tint">In progress with us</Badge>}</div></div>{otherSigners.length > 0 && <p>Your application is on hold until every authorized signer completes their part.</p>}<hr className="divider"/><DefinitionGrid items={[["Reference", state.reference], ["Submitted on", submittedOn], ["Product", packageInfo[chosenPackage(state)][0]]]}/></Card>
-    {otherSigners.length > 0 && <Card title="What Luc needs to do" subtitle="We emailed Luc a secure link that’s unique to Luc."><ol className="number-list">{[
-      ['Consent', 'Allow us to collect, use and verify Luc’s information.'],
-      ['Confirm your details', 'Check what Marie entered and add the details only Luc can give.'],
+    <Card className="application-summary"><div className="summary-heading"><span className="muted">Business account application</span><div className="row-between"><h2>{state.legalName}</h2>{otherSigners.length ? <Badge tone="warning">Waiting for another signer</Badge> : <Badge tone="tint">Ready for review</Badge>}</div></div>{otherSigners.length > 0 && <p>Your application is on hold until every authorized signer completes their part.</p>}<hr className="divider"/><DefinitionGrid items={[["Reference", state.reference], ["Submitted on", submittedOn], ["Product", packageInfo[chosenPackage(state)][0]]]}/></Card>
+    {signer && <Card title={`What ${signer.firstName} needs to do`} subtitle={`We emailed ${signer.firstName} a secure link that’s unique to ${object}.`}><ol className="number-list">{[
+      ['Consent', `Allow us to collect, use and verify ${possessive} information.`],
+      ['Confirm your details', `Check what Marie entered and add the details only ${pronounsOf(signer).subject} can give.`],
       ['Verify your identity', 'Use valid government-issued photo ID, like a driver’s licence or passport.'],
       ['Review and sign', 'Accept the account agreement electronically.'],
     ].map(([title, body], index) => <li key={title}><span className="number-circle">{index + 1}</span><div><strong>{title}</strong><p className="small muted">{body}</p></div></li>)}</ol></Card>}

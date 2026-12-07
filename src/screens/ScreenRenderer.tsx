@@ -19,7 +19,6 @@ export function ScreenRenderer({ screen }: { screen: ScreenDef }) {
     case '02-7-verify-phone-wrong-code': return <PhoneScreen wrong/>
     case '04-0-find-business': return <FindBusinessScreen/>
     case '04-1-business-details': return <BusinessDetailsScreen/>
-    case '04-1b-registrations-count': return <BusinessDetailsScreen registrationPattern="count"/>
     case '04-2-address': return <AddressScreen/>
     case '04-3-address-manual': return <AddressScreen manual/>
     case '04-4-industry': return <IndustryScreen/>

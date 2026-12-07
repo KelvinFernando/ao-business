@@ -21,7 +21,7 @@ const onPage = () => agent.snapshot().filter((entry) => !entry.offPage && entry.
 /* Known clashes, each with its reason. A step can still reach these by ref. */
 const allowed: Record<string, string[]> = {
   // The advisor panel's title repeats the header link that opens it; both are drawn copy.
-  '12-7-help-panel': ['Talk to a business advisor'],
+  '12-7-help-panel': ['Contact customer service'],
 }
 
 test.each(screens.map((screen) => [screen.id, screen.variant] as const))('every control on %s (%s) has a unique name', async (route, variant) => {

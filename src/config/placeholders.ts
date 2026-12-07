@@ -51,6 +51,10 @@ export const APPLICATION_TIME = 'about 20 minutes' // PLACEHOLDER
 export const MAX_OWNERS = 4
 export const MAX_SIGNERS = 4 // Every signer must be an owner, so this is implied by MAX_OWNERS.
 
-// Audit N5 (Dec 2026): pre-qualification opens with all 7 questions unanswered. Demo presets and variants keep seeded answers.
-// false restores the pre-answered gates.
-export const PREQUAL_START_BLANK = true
+// Audit N5 (Dec 2026): true opens pre-qualification with every question unanswered.
+// Dec 7, 2026: back to false, so the demo opens with the gates pre-answered (matches the deployed build).
+export const PREQUAL_START_BLANK = false
+
+// Dec 2026 merge (boards 01, P14): sentence-case package names everywhere.
+export const PACKAGE_NAMES = { digital: 'Digital package', hybrid: 'Hybrid package', premium: 'Premium package' } as const
+export const REMINDER_WAIT_HOURS = 24 // PLACEHOLDER (board S, 10-1): “You can send another in {N} hours.”
