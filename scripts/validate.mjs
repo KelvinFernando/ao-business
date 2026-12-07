@@ -164,7 +164,7 @@ if (await page.getByText('Review and submit · Part 1 of 2', { exact: true }).co
 if (await page.locator('main input[type="checkbox"], main #signature').count() !== 0) failures.push('review: agreement or signature still on 09-1')
 // Merge board P12: one card per topic; identity verification is locked, every other card has Edit.
 if (await page.locator('main .review-card').count() !== 6) failures.push(`review: expected 6 review cards, found ${await page.locator('main .review-card').count()}`)
-const cardsWithoutEdit = await page.locator('main .review-card').evaluateAll(cards => cards.filter(card => !card.querySelector(':scope > .review-card-head .review-card-edit')).map(card => card.querySelector('h2')?.textContent))
+const cardsWithoutEdit = await page.locator('main .review-card').evaluateAll(cards => cards.filter(card => !card.querySelector('.review-card-head .review-card-edit')).map(card => card.querySelector('h2')?.textContent))
 if (JSON.stringify(cardsWithoutEdit) !== '["Identity verification"]') failures.push(`review: cards without Edit ${JSON.stringify(cardsWithoutEdit)}; only Identity verification is locked`)
 if (/PROCESS TO BE CONFIRMED|\{[^}]*\}/.test(await page.locator('main').innerText())) failures.push('review: annotation or {token} visible on 09-1')
 if (await page.locator('.sidebar .substeps li.current').first().textContent() !== 'Review your answers') failures.push('review: rail does not mark Review your answers')

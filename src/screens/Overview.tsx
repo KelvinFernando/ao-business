@@ -53,10 +53,10 @@ const attentionReason = (model: AppModel, section: ApplicationSectionId, reason?
 }
 
 function SectionRow({ title, status, detail, action, edit, note, alert = false, waitingOn, ready = false, gate = false, remind }: { title: string; status: Status; detail?: string; action?: { label: string; onClick: () => void; primary: boolean }; edit?: () => void; note?: string; alert?: boolean; waitingOn?: string[]; ready?: boolean; gate?: boolean; remind?: () => void }) {
-  // A ready Review and submit row has nothing done yet, so it keeps the empty glyph and says “Ready”.
-  const icon: Status = status === 'locked' || (ready && status === 'complete') ? 'not_started' : status
+  // A ready Review and submit row draws the shared “Ready” glyph (StatusIcon ready), the same as the rail (CD-19).
+  const icon: Status = status === 'locked' ? 'not_started' : status
   return <li className={`overview-row status-${status} ${action?.primary ? 'is-next' : ''} ${note ? 'has-note' : ''}`}>
-    <StatusIcon status={icon}/>
+    <StatusIcon status={icon} ready={ready}/>
     <div className="overview-row-copy"><h3>{title}</h3><p className={`small ${alert ? 'overview-row-reason' : 'muted'}`}>{statusWord(status, { waitingOn, ready, gate })}{detail ? ` · ${detail}` : ''}</p></div>
     {action && <Button variant={action.primary ? 'primary' : 'secondary'} onClick={action.onClick}>{action.label}</Button>}
     {!action && remind && <LinkButton className="overview-row-edit" onClick={remind}>Send a reminder</LinkButton>}

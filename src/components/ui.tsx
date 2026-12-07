@@ -14,7 +14,7 @@ import { Textarea } from '@ui-sdk/react/textarea'
 import { useApp, type Status } from '../state/AppState'
 import { REVIEW_TIME, UPLOAD_LIMIT } from '../config/placeholders'
 import { formatLongDate, formatTime, submittedAt } from './dates'
-import { statusWord } from './status'
+import { showsReadyGlyph, statusWord } from './status'
 
 export function Button({ children, variant = 'primary', small = false, className = '', ...props }: React.ComponentProps<typeof UiButton> & { variant?: 'primary' | 'secondary'; small?: boolean }) {
   return <UiButton className={`btn ${variant} ${small ? 'small' : ''} ${className}`} {...props}>{children}</UiButton>
@@ -29,8 +29,9 @@ export function Badge({ children, tone = '', className = '' }: { children: React
 }
 
 
-export function StatusIcon({ status }: { status: Status }) {
-  const content = status === 'complete' ? <><circle cx="12" cy="12" r="12" fill="var(--color-success)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></> : status === 'in_progress' ? <><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-primary)" strokeWidth="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="var(--color-primary)"/></> : status === 'needs_attention' ? <><path d="M12 2.5L22.5 21h-21z" fill="var(--color-warning)"/><path d="M12 9v5M12 17v.5" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round"/></> : status === 'waiting' ? <><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-primary)" strokeWidth="2"/><path d="M12 11v6M12 7.5v.5" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round"/></> : status === 'locked' ? <><circle cx="12" cy="12" r="11.5" fill="var(--color-grey050)" stroke="var(--color-grey300)"/><rect x="8" y="11" width="8" height="6.5" rx="1" fill="var(--color-grey600)"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11" fill="none" stroke="var(--color-grey600)" strokeWidth="1.4"/></> : <circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-grey300)" strokeWidth="2"/>
+// `ready` draws the Review and submit “Ready” glyph (primary ring + current dot), the same in the rail and the overview (CD-19).
+export function StatusIcon({ status, ready = false }: { status: Status; ready?: boolean }) {
+  const content = showsReadyGlyph(status, ready) ? <><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-primary)" strokeWidth="2"/><circle cx="12" cy="12" r="5" fill="var(--color-primary)"/></> : status === 'complete' ? <><circle cx="12" cy="12" r="12" fill="var(--color-success)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></> : status === 'in_progress' ? <><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-primary)" strokeWidth="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="var(--color-primary)"/></> : status === 'needs_attention' ? <><path d="M12 2.5L22.5 21h-21z" fill="var(--color-warning)"/><path d="M12 9v5M12 17v.5" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round"/></> : status === 'waiting' ? <><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-primary)" strokeWidth="2"/><path d="M12 11v6M12 7.5v.5" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round"/></> : status === 'locked' ? <><circle cx="12" cy="12" r="11.5" fill="var(--color-grey050)" stroke="var(--color-grey300)"/><rect x="8" y="11" width="8" height="6.5" rx="1" fill="var(--color-grey600)"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11" fill="none" stroke="var(--color-grey600)" strokeWidth="1.4"/></> : <circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-grey300)" strokeWidth="2"/>
   return <svg className="status-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">{content}</svg>
 }
 
@@ -40,7 +41,7 @@ export function StatusLine({ status, reason, waitingOn, ready = false, gate = fa
 
 export function RailItem({ label, status, reason, waitingOn, current = false, connector = false, ready = false, gate = false, onClick, substeps = [] }: { label: string; status: Status; reason?: string; waitingOn?: string[]; current?: boolean; connector?: boolean; ready?: boolean; gate?: boolean; onClick?: () => void; substeps?: { label: string; current: boolean }[] }) {
   return <li className={`rail-item ${current ? 'current' : ''}`}>
-    <div className="step-indicator-col"><StatusIcon status={status}/>{connector && <span className={`step-connector ${status === 'complete' ? 'done' : ''}`}/>}</div>
+    <div className="step-indicator-col"><StatusIcon status={status} ready={ready}/>{connector && <span className={`step-connector ${status === 'complete' ? 'done' : ''}`}/>}</div>
     <div className="rail-item-content">
       {onClick ? <UiButton className="rail-label" aria-current={current ? 'step' : undefined} aria-label={`${label}, ${statusWord(status, { waitingOn, ready, gate }).toLowerCase()}`} onClick={onClick}>{label}</UiButton> : <span className="rail-label" aria-current={current ? 'step' : undefined}>{label}</span>}
       <StatusLine status={status} reason={reason} waitingOn={waitingOn} ready={ready} gate={gate}/>
@@ -77,7 +78,7 @@ export function ErrorSummary({ title = 'There’s 1 thing to fix', items }: { ti
   useEffect(() => { ref.current?.focus() }, [])
   return <div ref={ref} tabIndex={-1} className="error-summary" role="alert" aria-labelledby="error-summary-title">
     <CircleAlert size={24} color="var(--color-error)" aria-hidden="true" />
-    <div><p id="error-summary-title" style={{fontFamily:'var(--font-body)',fontSize:16,lineHeight:'24px',fontWeight:700}}>{title}</p>
+    <div><p id="error-summary-title" className="error-summary-title">{title}</p>
       <ul>{items.map((item) => <li key={item.id}><a href={`#${item.id}`} onClick={(event) => { event.preventDefault(); document.getElementById(item.id)?.focus(); document.getElementById(item.id)?.scrollIntoView({block:'center'}) }}>{item.label}</a></li>)}</ul>
     </div>
   </div>
@@ -238,7 +239,7 @@ export function UploadDrop({ title = 'Drag and drop a file here', label, onUploa
 
 export function FileRow({ name, state = 'done', progress = 64, onRemove, onRetry }: { name: string; state?: 'done' | 'uploading' | 'error'; progress?: number; onRemove?: () => void; onRetry?: () => void }) {
   const nameId = useId()
-  return <div className={`file-row ${state === 'error' ? 'error' : ''}`} aria-live="polite">{state === 'done' ? <FileText size={32} color="var(--color-primary)" aria-hidden="true"/> : state === 'error' ? <CircleAlert size={32} color="var(--color-error)"/> : <FileText size={32} color="var(--color-grey600)"/>}<div className="grow stack-sm" style={{gap:6}}><strong id={nameId} className="small">{name}</strong>{state === 'done' && <span className="xsmall muted">Uploaded · 1.8 MB</span>}{state === 'uploading' && <><div className="file-progress" role="progressbar" aria-labelledby={nameId} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': progress / 100} as React.CSSProperties}/></div><span className="xsmall muted">Uploading… {progress}%</span></>}{state === 'error' && <span className="xsmall text-error">This file type isn’t supported. Upload a PDF, JPG or PNG.</span>}</div>{state === 'done' && <div className="row"><LinkButton aria-label={`View ${name}`} onClick={() => window.open('about:blank','_blank','noopener')}>View</LinkButton><LinkButton aria-label={`Replace ${name}`} onClick={onRetry}>Replace</LinkButton><LinkButton aria-label={`Remove ${name}`} onClick={onRemove}>Remove</LinkButton></div>}{state === 'uploading' && <LinkButton aria-label={`Cancel upload of ${name}`} onClick={onRemove}>Cancel</LinkButton>}{state === 'error' && <LinkButton onClick={onRetry}>Choose another file</LinkButton>}</div>
+  return <div className={`file-row ${state === 'error' ? 'error' : ''}`} aria-live="polite">{state === 'done' ? <FileText size={24} color="var(--color-primary)" aria-hidden="true"/> : state === 'error' ? <CircleAlert size={24} color="var(--color-error)"/> : <FileText size={24} color="var(--color-grey600)"/>}<div className="grow stack-sm"><strong id={nameId} className="small">{name}</strong>{state === 'done' && <span className="xsmall muted">Uploaded · 1.8 MB</span>}{state === 'uploading' && <><div className="file-progress" role="progressbar" aria-labelledby={nameId} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': progress / 100} as React.CSSProperties}/></div><span className="xsmall muted">Uploading… {progress}%</span></>}{state === 'error' && <span className="xsmall text-error">This file type isn’t supported. Upload a PDF, JPG or PNG.</span>}</div>{state === 'done' && <div className="row"><LinkButton aria-label={`View ${name}`} onClick={() => window.open('about:blank','_blank','noopener')}>View</LinkButton><LinkButton aria-label={`Replace ${name}`} onClick={onRetry}>Replace</LinkButton><LinkButton aria-label={`Remove ${name}`} onClick={onRemove}>Remove</LinkButton></div>}{state === 'uploading' && <LinkButton aria-label={`Cancel upload of ${name}`} onClick={onRemove}>Cancel</LinkButton>}{state === 'error' && <LinkButton onClick={onRetry}>Choose another file</LinkButton>}</div>
 }
 
 export function QRCode() {

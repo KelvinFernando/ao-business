@@ -1,30 +1,30 @@
 /* Merge Dec 2026: styles owned by the entry screens. Loaded after base.css. */
 
 /* 02-0 Start: one start card, then two quieter secondary cards */
-.start-card { gap: 24px; }
-.start-block { display: flex; flex-direction: column; gap: 12px; }
-.start-block:has(> .ready-items) { gap: 20px; }
-.start-card h2 { font-size: 24px; line-height: 30px; }
-.start-card .selected-product-copy h3 { font-family: var(--font-heading); font-size: 21px; line-height: 25px; font-weight: 600; }
-.start-card h3 { font-family: var(--font-body); font-size: 18px; line-height: 26px; font-weight: 600; }
-.start-icon { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; background: var(--color-primary-tint); color: var(--color-primary); display: grid; place-items: center; }
-.start-product { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
-.start-product-copy { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; }
-.start-product-name { font-size: 18px; line-height: 26px; font-weight: 700; }
-.start-product-change { flex: 0 0 auto; gap: 4px; font-size: 14px; line-height: 20px; }
+.start-card { gap: var(--spacing-s-medium); }
+.start-block { display: flex; flex-direction: column; gap: var(--spacing-s-small); }
+.start-block:has(> .ready-items) { gap: var(--spacing-s-normal); }
+/* Primary start card leads at 24/32; the secondary “finish an application” card steps down to the card title (CD-27). */
+.start-card h2 { font-size: var(--type-heading-lg-size); line-height: var(--type-heading-lg-leading); }
+.start-card + .start-card h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
+.start-card .selected-product-copy h3 { font-family: var(--font-heading); font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); font-weight: 500; }
+.start-card h3 { font-family: var(--font-body); font-size: 16px; line-height: 24px; font-weight: 600; }
+.start-icon { flex: 0 0 var(--size-icon-tile); width: var(--size-icon-tile); height: var(--size-icon-tile); border-radius: 50%; background: var(--color-primary-tint); color: var(--color-primary); display: grid; place-items: center; }
+.start-product { display: flex; align-items: flex-start; gap: var(--spacing-s-normal); padding: var(--spacing-s-normal) 20px; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.start-product-copy { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; } /* 2px: optical, the name and price read as one line pair */
+.start-product-name { font-size: 16px; line-height: 24px; font-weight: var(--font-weight-semibold); }
+.start-product-change { flex: 0 0 auto; gap: var(--spacing-s-xxsmall); font-size: 14px; line-height: 20px; }
 .start-actions { justify-content: flex-start; }
-.start-signer { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.start-signer { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: var(--spacing-s-medium); }
 @media (max-width: 560px) {
-  .start-product { padding: 16px; flex-wrap: wrap; }
+  .start-product { padding: var(--spacing-s-normal); flex-wrap: wrap; }
   .start-actions .btn { width: 100%; }
 }
 
 /* 02-3 Assistance: what to bring */
-.assistance-prepare h2 { font-size: 20px; line-height: 28px; }
-.entry-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.assistance-prepare h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
+.entry-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); }
 
 /* 02-5 About you: success header, one consent card */
-.consent-card { gap: 0; }
-.consent-card > .stack-sm { gap: 4px; padding-bottom: 20px; }
-.consent-card .consent-item { display: flex; flex-direction: column; gap: 12px; padding: 20px 0; border-top: 1px solid var(--color-divider); }
-.consent-card .consent-item:last-child { padding-bottom: 0; }
+/* Card gap 24 (form card); each item opens with its own rule 24px above its content. */
+.consent-card .consent-item { display: flex; flex-direction: column; gap: var(--spacing-s-small); padding-top: var(--spacing-s-medium); border-top: 1px solid var(--color-divider); }

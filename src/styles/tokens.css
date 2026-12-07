@@ -66,7 +66,27 @@
   --text-h1: 40px;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
-  --font-weight-bold: 700;
+  --font-weight-bold: 700; /* retired from product UI (CD-09); kept for the token map only */
+  --font-weight-semibold: 600;
+  /* Type scale (CD target spec): one line-height per size. Controls and buttons may set 16px on a 20px line. */
+  --type-display-size: 40px; --type-display-leading: 48px; --type-display-tracking: -0.015em;
+  --type-page-title-size: 32px; --type-page-title-leading: 40px; --type-page-title-tracking: -0.01em;
+  --type-page-title-sm-size: 28px; --type-page-title-sm-leading: 36px;
+  --type-heading-lg-size: 24px; --type-heading-lg-leading: 32px;
+  --type-card-title-size: 20px; --type-card-title-leading: 28px;
+  --type-lead-size: 18px; --type-lead-leading: 28px;
+  --type-subsection-size: 16px; --type-subsection-leading: 24px;
+  --type-body-size: 16px; --type-body-leading: 24px;
+  --type-label-size: 16px; --type-label-leading: 24px;
+  --type-small-size: 14px; --type-small-leading: 20px;
+  --type-caption-size: 12px; --type-caption-leading: 16px;
+  --type-overline-tracking: 0.04em;
+  --type-control-leading: 20px;
+  /* Disabled: one recipe for tiles, selects, inputs and buttons. No opacity (CD-23). */
+  --color-disabled-bg: var(--color-grey050);
+  --color-disabled-border: var(--color-grey200);
+  --color-disabled-text: var(--color-grey500);
+  --size-icon-tile: 44px;
   --breakpoint-mobile: 390px;
   --breakpoint-desktop: 1440px;
   --container-content: 1000px;
@@ -108,4 +128,11 @@
   --ease-exit: cubic-bezier(0.215, 0.61, 0.355, 1);
   --ease-fade: linear;
   --ease-seam: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Prototype-only motion (presenter badge, spinner): named here so no stylesheet carries a raw duration or curve. */
+  --motion-spin: 800ms;
+  --motion-badge-exit: 2s;
+  --motion-badge-exit-delay: 28s;
+  --motion-badge-travel: 10s;
+  --ease-sway: cubic-bezier(0.42, 0, 0.58, 1);
+  --ease-fall: cubic-bezier(0.55, 0.02, 1, 0.45);
 }

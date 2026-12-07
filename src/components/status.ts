@@ -10,6 +10,9 @@ export interface StatusWordOptions {
   gate?: boolean
 }
 
+/** The one glyph rule for a ready Review and submit row: rail, spine and overview all draw it the same way (CD-19). */
+export const showsReadyGlyph = (status: Status, ready = false) => ready && status === 'complete'
+
 /** The one status vocabulary for the rail, its spine tooltips, the phone summary and the overview. */
 export const statusWord = (status: Status, { waitingOn, ready = false, gate = false }: StatusWordOptions = {}) => {
   switch (status) {

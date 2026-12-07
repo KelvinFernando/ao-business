@@ -1,10 +1,8 @@
 /* Merge Dec 2026: styles owned by the identity screens. Loaded after base.css. */
 
-/* 11-3: “What you’ll need” follows “What you’ll do”, so the last-of-type spacing in base.css stays with the steps card. */
-.screen-11-3-signer-overview > .card.signer-steps { gap: 28px; }
-.screen-11-3-signer-overview > .card.signer-needs { gap: 16px; }
-.signer-needs .form-row > div { display: flex; flex-direction: column; gap: 8px; }
-.signer-needs ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+/* 11-3: both cards use the form-card rhythm from base.css (D6). */
+.signer-needs .form-row > div { display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); }
+.signer-needs ul { padding-left: 20px; display: flex; flex-direction: column; gap: var(--spacing-s-xxsmall); }
 
 /* 06-4: the details card leads with its own heading now that the “matched” sentence is gone. */
-.screen-06-4-idv-verified .success-outline > .row { align-items: center; gap: 12px; }
+.screen-06-4-idv-verified .success-outline > .row { align-items: center; gap: var(--spacing-s-small); }

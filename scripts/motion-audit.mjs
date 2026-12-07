@@ -14,7 +14,7 @@
 // Exit code 1 if any check in the report fails.
 
 import { chromium } from 'playwright-core'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 
 const args = process.argv.slice(2)
 const flag = (name) => args.includes(name)
@@ -217,6 +217,13 @@ await wait(300)
 check('T10-mobile', (await page.locator('.mobile-progress-trigger').textContent()).includes('1 of 4 sections complete'), await page.locator('.mobile-progress-trigger').textContent())
 await page.setViewportSize({ width: 1440, height: 900 })
 
+// CD-21: durations and curves live in tokens.css only; every other stylesheet names a --motion-* / --ease-* token.
+const stylesDir = new URL('../src/styles/', import.meta.url)
+const rawMotion = []
+for (const file of (await readdir(stylesDir)).filter((name) => name.endsWith('.css') && name !== 'tokens.css')) {
+  (await readFile(new URL(file, stylesDir), 'utf8')).split('\n').forEach((line, index) => { if (/[0-9.]+m?s +ease\b|: *ease(-out|-in)?;|cubic-bezier\(/.test(line)) rawMotion.push(`${file}:${index + 1}`) })
+}
+check('N4-motion-tokens-only', rawMotion.length === 0, rawMotion.join(', '))
 check('N3-no-errors', errors.length === 0, errors.join(' | '))
 report.results = results
 report.errors = errors

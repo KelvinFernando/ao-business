@@ -133,12 +133,18 @@ function activitiesOf(data: Record<string, unknown>): Activity[] {
 }
 
 /* Each review card is a UI SDK Collapsible, open unless REVIEW_ROWS_COLLAPSED. The chevron and title are the trigger;
-   Edit sits beside it, outside the trigger, so the disclosure button never holds a second control. */
+   Edit sits beside it, outside the trigger, so the disclosure button never holds a second control.
+   The summary is a sibling of the heading, so the heading's name is the title alone; the trigger describes itself with it (F17).
+   A status glyph (the Identity lock) trails the title, so every title starts on the same edge (CD-04). */
 function ReviewCard({ id, title, summary, icon, onEdit, className = '', children }: { id: string; title: string; summary?: string; icon?: ReactNode; onEdit?: () => void; className?: string; children: ReactNode }) {
+  const summaryId = `review-${id}-summary`
   return <Card className={`review-card ${className}`} aria-labelledby={`review-${id}`}>
     <Collapsible className="review-card-collapsible" defaultOpen={!REVIEW_ROWS_COLLAPSED}>
       <div className="review-card-head">
-        <h2 id={`review-${id}`} className="card-title review-card-title"><CollapsibleTrigger className="review-summary"><ChevronDown size={20} className="review-chevron" aria-hidden="true"/><span className="review-row-text"><span className="review-row-label">{icon}{title}</span>{summary && <span className="review-row-summary">{summary}</span>}</span></CollapsibleTrigger></h2>
+        <div className="review-card-heading">
+          <h2 id={`review-${id}`} className="card-title review-card-title"><CollapsibleTrigger className="review-summary" aria-describedby={summary ? summaryId : undefined}><ChevronDown size={20} className="review-chevron" aria-hidden="true"/><span className="review-row-label">{title}{icon}</span></CollapsibleTrigger></h2>
+          {summary && <p id={summaryId} className="review-row-summary">{summary}</p>}
+        </div>
         {onEdit && <LinkButton className="review-card-edit" aria-label={`Edit ${title}`} onClick={onEdit}><Pencil size={16} aria-hidden="true"/>Edit</LinkButton>}
       </div>
       <CollapsiblePanel className="review-card-body">{children}</CollapsiblePanel>
@@ -213,8 +219,8 @@ export function ReviewCards() {
         ['Role in the company', `${text(state.data.marieTitle, marie?.title ?? 'President')}, owner and authorized signer`], ['Preferred language', language],
       ]}/>
     </ReviewCard>
-    <ReviewCard id="identity" title="Identity verification" summary="Completed · locked" icon={<Lock size={18} aria-hidden="true"/>} className="review-identity">
-      <Badge tone="success"><Check size={14} aria-hidden="true"/>Identity verification step completed</Badge>
+    <ReviewCard id="identity" title="Identity verification" summary="Completed · locked" icon={<Lock size={16} aria-hidden="true"/>} className="review-identity">
+      <Badge tone="success"><Lock size={14} aria-hidden="true"/>Identity verification step completed</Badge>
       <p>These details are now locked in and can’t be changed.</p>
       <div className="review-locked-panel"><DefinitionGrid items={[['Legal name', `${text(state.data.firstName)} ${text(state.data.lastName)}`], ['Date of birth', `** / ** / ${text(state.data.dobYear)}`]]}/></div>
       <p className="small muted">If your legal name or date of birth is wrong, call us at <span className="phone">{PHONE}</span>.</p>
@@ -275,12 +281,12 @@ export function SignAndSubmitForm({ failed = false }: { failed?: boolean }) {
     {!SHORT_SIGNING_STATEMENT && <Card title="What signing means" subtitle="When you sign, you confirm that:"><ul className="check-list">{[`The information you gave is accurate and complete, and you’re authorized to open this account for ${state.legalName}.`, 'National Bank will verify your identity and may share information with fraud-prevention services.', 'The account terms and fees in the documents below apply.', 'Your typed e-signature has the same legal effect as a handwritten one.'].map((item) => <li key={item}><Check size={16}/>{item}</li>)}</ul></Card>}
     <Card title="Documents to review" subtitle="Open each document to read it. You can download or print a copy if needed.">
       <ul className="sign-docs">{docs.map(([name, pages]) => <li key={name}>
-        <FileText size={20} className="sign-doc-icon" aria-hidden="true"/>
+        <FileText size={24} className="sign-doc-icon" aria-hidden="true"/>
         <strong className="sign-doc-name">{name}</strong>
         <span className="sign-doc-meta small muted">PDF · {pages} pages</span>
         <span className="sign-doc-actions">
           <a className="link" href="about:blank" target="_blank" rel="noopener" aria-label={`Open ${name} (PDF, opens in a new tab)`}>Open</a>
-          <LinkButton aria-label={`Download PDF of ${name}`} onClick={() => showToast('PDF download started')}><Download size={14} aria-hidden="true"/>Download PDF</LinkButton>
+          <LinkButton aria-label={`Download PDF of ${name}`} onClick={() => showToast('PDF download started')}>Download PDF</LinkButton>
           <LinkButton aria-label={`Print ${name}`} onClick={() => window.print()}>Print</LinkButton>
         </span>
       </li>)}</ul>

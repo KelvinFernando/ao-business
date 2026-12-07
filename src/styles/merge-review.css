@@ -1,40 +1,44 @@
 /* Merge Dec 2026: styles owned by the review screens. Loaded after base.css. */
 
 /* 09-1 Review your answers: one card per topic, title left, Edit right (board P12). */
-.review-card-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.review-card-head h2, .review-card-head h3 { display: flex; align-items: center; gap: 8px; }
-.review-card-head h3 { font-family: var(--font-body); font-size: 18px; line-height: 24px; font-weight: 600; }
-.review-card-edit { gap: 6px; min-height: 44px; flex: 0 0 auto; }
-/* Restored Dec 7, 2026: chevron disclosure on each review card (UI SDK Collapsible). Title + chevron are the trigger. */
+.review-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-s-normal); }
+.review-card-head h2, .review-card-head h3 { display: flex; align-items: center; gap: var(--spacing-s-xsmall); }
+.review-card-head h3 { font-family: var(--font-body); font-size: var(--type-subsection-size); line-height: var(--type-subsection-leading); font-weight: var(--font-weight-semibold); }
+.review-card-edit { gap: var(--spacing-s-xxsmall); min-height: 44px; flex: 0 0 auto; }
+/* Restored Dec 7, 2026: chevron disclosure on each review card (UI SDK Collapsible). Title + chevron are the trigger.
+   The summary sits beside the heading, not in it, so the heading's name is the title alone (F17); the trigger points at it
+   with aria-describedby. Desktop: chevron lane 20 + gap 12, so summary and body start on the title text edge. */
 .review-card-collapsible > .review-card-head { align-items: flex-start; }
-.review-card-title { flex: 1 1 auto; min-width: 0; }
-.review-card .review-summary { padding: 0; font: inherit; align-items: flex-start; }
-.review-card .review-row-label { display: flex; align-items: center; gap: 8px; font-weight: inherit; }
-.review-card .review-chevron { margin-top: 2px; }
-.review-card-collapsible > .review-card-head > .review-card-edit { margin-top: -10px; }
-.review-card .review-row-summary { font-family: var(--font-body); font-weight: 400; margin-top: 4px; }
+.review-card-heading { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-s-xxsmall); }
+.review-card-title { min-width: 0; }
+.review-card .review-summary { padding: 0; font: inherit; align-items: center; gap: var(--spacing-s-small); }
+.review-card .review-row-label { display: flex; align-items: center; gap: var(--spacing-s-xsmall); font-weight: inherit; }
+.review-card-collapsible > .review-card-head > .review-card-edit { margin-top: -8px; } /* centres the 44px target on the 28px title line */
+.review-card .review-row-summary { margin: 0; padding-left: 32px; font-family: var(--font-body); font-weight: 400; }
 .review-card-body { display: flex; flex-direction: column; gap: 20px; padding: 20px 0 0 32px; }
 .review-card-body[hidden] { display: none; }
-.review-subsection { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--color-divider); }
-.review-locked-label { display: inline-flex; align-items: center; gap: 6px; }
+.review-subsection { display: flex; flex-direction: column; gap: var(--spacing-s-normal); padding-top: 20px; border-top: 1px solid var(--color-divider); }
+.review-locked-label { display: inline-flex; align-items: center; gap: var(--spacing-s-xxsmall); }
 .review-locked-note { display: block; }
 /* Locked identity card: same white surface as the other review cards, so it stays visible on the blue050 page.
    The locked values sit in a read-only well that matches .input[readonly]. Its border is real, so forced colors keeps it.
    16px padding + 1px border keeps the second column on the same line as the other cards' grids. */
-.review-locked-panel { padding: 16px; border: 1px solid var(--color-grey100); border-radius: var(--radius-input); background: var(--color-grey050); }
-.review-locked-panel .definition-grid { margin: 0; }
-.review-identity .card-title svg { color: var(--color-text-muted); flex: 0 0 auto; }
+.review-locked-panel { padding: var(--spacing-s-normal); border: 1px solid var(--color-grey100); border-radius: var(--radius-input); background: var(--color-grey050); }
+/* Locked card (D2): still a disclosure. The trailing lock and a neutral chip say locked; the title keeps the shared edge. */
+.review-identity .card-title svg:not(.review-chevron) { color: var(--color-text-muted); flex: 0 0 auto; }
+.review-identity .badge.success { background: var(--color-grey050); color: var(--color-grey700); }
 .review-owners { list-style: none; display: flex; flex-direction: column; }
-.review-owners li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 24px; padding: 14px 0; border-top: 1px solid var(--color-divider); }
+.review-owners li { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-s-xsmall) var(--spacing-s-medium); padding: var(--spacing-s-small) 0; border-top: 1px solid var(--color-divider); }
 .review-owners li:first-child { padding-top: 0; border-top: 0; }
-.review-owner-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.review-total { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: var(--radius-input); background: var(--color-grey050); font-weight: 600; font-variant-numeric: tabular-nums; }
-.review-total svg { color: var(--color-success); }
+.review-owner-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; } /* 2px: optical, name and role read as one block */
 
 /* 09-6 Sign and submit your application (board P13). */
 .sign-final-note { max-width: 65ch; }
 
+/* Phones: the chevron moves to the trailing side, so title, summary and body share the card edge (CD-05). */
 @media (max-width: 640px) {
+  .review-card .review-summary { flex-direction: row-reverse; justify-content: space-between; }
+  .review-card .review-row-summary { padding-left: 0; }
   .review-card-body { padding-left: 0; }
   .review-owners li { flex-direction: column; }
 }
