@@ -45,8 +45,8 @@ export function PackageRecommendation({ suggested = 'digital' }: { suggested?: P
       </label>
       <div className="package-feature-price"><span className="package-feature-fee">{featured.fee}/month</span>{featured.offer && <span className="small muted">{featured.offer}</span>}</div>
       <div className={`package-feature-columns ${showReasons ? '' : 'single'}`}>
-        {showReasons && <div><h3 className="package-feature-label">Why it fits you</h3><ul className="package-plain-list small">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>}
-        <div><h3 className="package-feature-label">What you get</h3><ul className="package-plain-list small">{featured.features.map((item) => <li key={item}>{item}</li>)}</ul><LinkButton onClick={() => window.open('about:blank','_blank','noopener')}>Full details and fees</LinkButton></div>
+        {showReasons && <div><h2 className="package-feature-label">Why it fits you</h2><ul className="package-plain-list small">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>}
+        <div><h2 className="package-feature-label">What you get</h2><ul className="package-plain-list small">{featured.features.map((item) => <li key={item}>{item}</li>)}</ul><LinkButton onClick={() => window.open('about:blank','_blank','noopener')}>Full details and fees</LinkButton></div>
       </div>
     </Card>
     <Card className="package-others" aria-labelledby="package-others-title">

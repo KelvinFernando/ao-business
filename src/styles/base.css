@@ -55,6 +55,7 @@ legend { padding: 0; }
 .help-group { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .help-link { font-size: 14px; line-height: 18px; font-weight: 600; text-underline-offset: 3px; }
 .phone-link { font-size: 14px; line-height: 18px; }
+.help-link-icon { display: none; flex: 0 0 auto; }
 .vertical-divider { width: 1px; height: 24px; background: var(--color-grey100); }
 .language-button { border: 0; background: none; padding: 8px 0; color: var(--color-primary); font-weight: 500; }
 .save-header { font-size: 16px; font-weight: 500; text-decoration: none; }
@@ -64,7 +65,7 @@ legend { padding: 0; }
 .flow-body { display: flex; flex: 1; align-items: stretch; }
 .sidebar { width: 400px; flex: 0 0 400px; background: var(--color-white); padding: 48px 40px; }
 .sidebar-inner { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 24px; }
-.sidebar-title { font-size: 20px; line-height: 24px; }
+.sidebar-title { font-family: var(--font-heading); font-weight: 500; font-size: 20px; line-height: 24px; text-wrap: balance; }
 .sidebar-inner > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .language-button { margin-left: -8px; }
 .content-column.screen-04-1-business-details > .card,
@@ -275,21 +276,27 @@ button.rail-label:hover { color: var(--color-primary); }
 .save-link { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--color-primary); font-weight: 500; text-decoration: underline; }
 
 .field { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
-.field.w480 { width: 480px; }
-.field.w360 { width: 360px; }
-.field.w320 { width: 320px; }
-.field.w296 { width: 296px; }
-.field.w240 { width: 240px; }
-.field.w200 { width: 200px; }
-.field.w160 { width: 160px; }
-.field.w120 { width: 120px; }
 .field.full { width: 100%; }
+/* Widths live on the control, never on the field: the label, helper and error keep the column width (CD-12). */
+.field.w480 { --field-control-width: 480px; }
+.field.w360 { --field-control-width: 360px; }
+.field.w320 { --field-control-width: 320px; }
+.field.w296 { --field-control-width: 296px; }
+.field.w240 { --field-control-width: 240px; }
+.field.w200 { --field-control-width: 200px; }
+.field.w160 { --field-control-width: 160px; }
+.field.w120 { --field-control-width: 120px; }
+.field > :is(.input, .select, .input-prefix, .input-suffix, .input-trailing, .textarea) { width: var(--field-control-width, 100%); max-width: 100%; }
+/* Fields that share a row or have a set column width keep filling it, as before. */
+:is(.form-row, .address-lookup) > .field { --field-control-width: 100%; }
 .field-label, .field legend { font-size: 16px; line-height: 24px; font-weight: 500; }
 .helper { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
 .input, .select, .textarea { width: 100%; min-height: 48px; border: 1px solid var(--color-border-input); border-radius: var(--radius-input); background: var(--color-white); padding: 8px 16px; font-size: 16px; line-height: 20px; }
 .input::placeholder, .textarea::placeholder { color: var(--color-grey500); }
 .input:hover, .select:hover, .textarea:hover { border-color: var(--color-grey600); }
-.input[readonly], .input:disabled { background: var(--color-grey050); border-color: var(--color-grey100); color: var(--color-grey600); }
+.input:disabled { background: var(--color-grey050); border-color: var(--color-grey100); color: var(--color-grey600); }
+/* Read-only stays focusable, so its edge keeps the control contrast (3:1+); the tint still sets it apart (F15). */
+.input[readonly] { background: var(--color-grey050); border-color: var(--color-border-input); color: var(--color-grey600); }
 .input.error, .select.error, .textarea.error { border: 2px solid var(--color-error); padding: 7px 15px; }
 .select { appearance: none; padding-right: 34px; background-image: linear-gradient(45deg,transparent 50%,var(--color-grey900) 50%),linear-gradient(135deg,var(--color-grey900) 50%,transparent 50%); background-position: calc(100% - 16px) calc(50% - 2px),calc(100% - 11px) calc(50% - 2px); background-size: 5px 5px,5px 5px; background-repeat: no-repeat; }
 .textarea { min-height: 104px; resize: vertical; line-height: 24px; }
@@ -301,7 +308,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .input-prefix .input { flex: 1; min-width: 0; min-height: 0; height: 100%; padding: 8px 16px; border: 0; border-radius: 0 3px 3px 0; background: transparent; }
 .input-prefix .input:focus-visible { outline: none; }
 .input-prefix.error { border: 2px solid var(--color-error); }
-.input-prefix:has(.input[readonly]) { border-color: var(--color-grey100); background: var(--color-grey050); }
+.input-prefix:has(.input[readonly]) { border-color: var(--color-border-input); background: var(--color-grey050); }
 .input-prefix-trailing { display: flex; align-items: center; flex: 0 0 auto; padding-right: 12px; }
 .input-suffix { display: flex; }
 .input-suffix .input { border-radius: 4px 0 0 4px; }
@@ -313,8 +320,16 @@ button.rail-label:hover { color: var(--color-primary); }
 .registration-fields { align-items: stretch; }
 .registration-fields > .field > :last-child { margin-top: auto; }
 .counter { text-align: right; color: var(--color-text-muted); font-size: 12px; }
-.date-row { display: flex; gap: 8px; align-items: flex-end; }
-.date-part { display: flex; flex-direction: column; gap: 4px; }
+.date-field { container: date-field / inline-size; }
+.date-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 6rem; gap: 8px; align-items: end; max-width: 20.25rem; }
+.date-row:not(:has(> :nth-child(3))) { grid-template-columns: 4.5rem minmax(0, 1fr); max-width: 14.25rem; }
+.date-part { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.date-part > :is(.input, .select) { width: 100%; }
+/* Too narrow for three across (the month would truncate): day and month share a row, the year drops below. */
+@container date-field (width < 19.5rem) {
+  .date-row { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .date-part:nth-child(3) { grid-column: 1 / -1; width: 6rem; }
+}
 .date-part > span { font-size: 14px; line-height: 20px; color: var(--color-text-muted); }
 .address-lookup { display: flex; flex-direction: column; gap: 20px; }
 .address-lookup > .field { gap: 8px; width: 560px; }
@@ -702,6 +717,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .status-stage-state.muted { color: var(--color-text-muted); }
 .status-stage-details { display: flex; flex-direction: column; gap: 2px; }
 .status-current-primary { color: var(--color-text); font-weight: 600; }
+.status-stage-icon > .icon-circle { width: 28px; height: 28px; flex-basis: 28px; }
 .status-stage .icon-circle.pending { background: var(--color-white); border: 2px solid var(--color-grey300); }
 .status-stage .icon-circle.waiting-current { background: var(--color-primary-tint); border: 2px solid var(--color-primary); }
 .status-stage .icon-circle.action-current { background: var(--color-warning-bg); border: 2px solid var(--color-warning-accent); color: var(--color-warning); }
@@ -1106,7 +1122,11 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .mobile-progress { display: block; background: var(--color-white); border-bottom: 1px solid var(--color-divider); }
   .main-column { padding: 32px 16px 56px; }
   .site-header { padding: 0 16px; }
-  .help-link, .phone-link { display: none; }
+  .phone-link { display: none; }
+  /* Help stays reachable on small screens (F03): same button, same DOM order; the icon shows and the words stay as its name. */
+  .help-link { min-width: 44px; min-height: 44px; justify-content: center; text-decoration: none; }
+  .help-link .help-link-icon { display: block; }
+  .help-link .help-link-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* Application overview: one ordered list, completed work first. */
@@ -1147,16 +1167,16 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 /* Business registrations: jurisdiction + number = one record */
 .registrations-card { gap: 24px; }
 .registration-list { display: flex; flex-direction: column; gap: 16px; }
-.registration-block { position: relative; min-width: 0; margin: 0; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 16px; border: 1px solid var(--color-grey100); border-radius: 12px; background: var(--color-grey050); }
+.registration-block { position: relative; min-width: 0; margin: 0; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-grey050); }
 .registration-block > legend { float: left; width: 100%; padding: 0; font-weight: 700; }
 .registration-block > legend + * { clear: both; }
 .registration-remove { position: absolute; top: 16px; right: 20px; display: inline-flex; align-items: center; gap: 4px; }
-.registration-block .conditional-question { background: var(--color-white); }
+.registration-block .conditional-question { padding: 16px; border-radius: var(--radius-input); background: var(--color-white); }
 .registration-elsewhere { gap: 8px; }
 .add-registration { align-self: flex-start; }
 .consent-item .checkbox-row { min-height: 0; }
 .consent-item .stack-sm { gap: 4px !important; }
-@media (max-width: 960px) { .header-actions { gap: 12px; } .help-group svg { display: none; } }
+@media (max-width: 960px) { .header-actions { gap: 12px; } .help-group > svg { display: none; } }
 
 /* Responsive (Dec 2026)
    Max-width queries only, so the 1440 desktop layout stays as designed.
@@ -1223,7 +1243,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 
   /* Rows that stack */
   .action-bar { flex-direction: column-reverse; align-items: stretch; gap: 16px; }
-  .action-bar > .btn, .action-group > .btn { width: 100%; }
+  .action-bar > .btn, .action-group > .btn, .action-bar > div:first-child > .btn { width: 100%; }
   .action-group { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
   .action-group > .save-link { justify-content: center; }
   .card.next-step-card, .card.attention-row { flex-direction: column; align-items: stretch; }
@@ -1494,9 +1514,9 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .review-people li { grid-template-columns: minmax(0, 1fr) auto; }
   .review-person-role { grid-column: 1; grid-row: 2; }
   .review-person-share { grid-column: 2; grid-row: 1; }
-  .sign-docs li { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .sign-docs li { grid-template-columns: 20px minmax(0, 1fr); }
   .sign-doc-meta { grid-column: 2; grid-row: 2; }
-  .sign-doc-actions { grid-column: 3; grid-row: 1 / span 2; }
+  .sign-doc-actions { grid-column: 2; grid-row: 3; flex-wrap: wrap; gap: 0 16px; }
   .sign-fields { flex-direction: column; gap: 16px; }
   .sign-fields > .field { width: 100%; }
 }
@@ -1529,6 +1549,8 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 .select.error[data-open], .select[data-open] { border-color: var(--color-grey600); }
 .input-trailing { position: relative; display: block; }
 .input-trailing-slot { position: absolute; right: 12px; top: 10px; pointer-events: none; }
+/* The slot lets clicks fall through to the input, but its controls must take them (F01). */
+.input-trailing-slot > * { pointer-events: auto; }
 .checkbox-field { gap: 8px; }
 .checkbox-aside { padding-left: 36px; }
 .yesno-field { gap: 8px; }
@@ -1583,3 +1605,25 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 }
 
 /* Merge Dec 2026 (board P4): document prep note under the business row on the overview. Informational, not a gate. */
+
+/* ao-business-ui-ux-review · DE-1 (Dec 7, 2026): breakage and accessibility pass. */
+/* Stand-alone links (not inside a running sentence) get a 24px target, 44px on touch (F14). */
+:is(.alert-body > .link, .file-row .row > .link, .step-label.done > a, .content-column.in-flow > p > .link) { min-height: 24px; }
+.step-label.done > a { display: inline-flex; align-items: center; }
+@media (pointer: coarse) {
+  :is(.alert-body > .link, .file-row .row > .link, .step-label.done > a, .content-column.in-flow > p > .link) { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  /* Text and select controls fill the column on phones; short numeric fields (year, percent) keep their width (CD-12). */
+  .field:not(.w120, .w160) { --field-control-width: 100%; }
+  /* Inner panel padding drops to 12px so nested date rows fit (CD-02, CD-13). */
+  .registration-block .conditional-question { padding: 12px; }
+  /* Tracker stage time drops under the title instead of pushing the page wide at 320 (F02). */
+  .status-stage-content > .row-between { flex-wrap: wrap; row-gap: 0; }
+  .status-stage-state { min-width: 0; }
+}
+@media (max-width: 560px) {
+  /* Six code boxes share the row and shrink to fit 320 (F02). */
+  .otp-wrap { max-width: 100%; }
+  .otp-box { flex: 0 1 40px; min-width: 0; }
+}

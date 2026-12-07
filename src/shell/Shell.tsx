@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
-import { Check, ChevronDown, ChevronLeft, CircleCheck, Home, Phone } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, CircleCheck, CircleHelp, Home, Phone } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import logo from '../assets/nbc-logo.svg'
 import { type ScreenDef } from '../flow/registry'
@@ -22,7 +22,7 @@ function Header({ save, language, bordered = true }: { save: boolean; language: 
   const french = () => showToast('French version not included in this prototype')
   return <header className={`site-header ${bordered ? 'bordered' : ''}`}>
     <a className="brand" href="#/02-0-start?v=default" aria-label="National Bank prototype home" onClick={(event) => { event.preventDefault(); go('02-0-start') }}><img src={logo} alt="National Bank"/></a>
-    <div className="header-actions"><div className="help-group"><Phone size={18}/><LinkButton className="help-link" onClick={() => setOverlay('help')}>Need help with a step?</LinkButton><a className="phone-link" href="tel:+1888XXXXXXX">1 888 XXX-XXXX</a></div>{language && <><span className="vertical-divider"/><UiButton className="language-button" lang="fr" onClick={french}>Français</UiButton></>}{save && <><span className="vertical-divider"/><LinkButton className="save-header" onClick={saveExit}>Save and finish later</LinkButton></>}</div>
+    <div className="header-actions"><div className="help-group"><Phone size={18}/><LinkButton className="help-link" onClick={() => setOverlay('help')}><CircleHelp size={24} className="help-link-icon" aria-hidden="true"/><span className="help-link-text">Need help with a step?</span></LinkButton><a className="phone-link" href="tel:+1888XXXXXXX">1 888 XXX-XXXX</a></div>{language && <><span className="vertical-divider"/><UiButton className="language-button" lang="fr" onClick={french}>Français</UiButton></>}{save && <><span className="vertical-divider"/><LinkButton className="save-header" onClick={saveExit}>Save and finish later</LinkButton></>}</div>
   </header>
 }
 
@@ -231,7 +231,7 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
     const timer = window.setTimeout(() => document.querySelector<HTMLElement>('#main-content h1')?.focus(), 0)
     return () => window.clearTimeout(timer)
   },[location.pathname,screen.title,isSigner,signerStep])
-  if (screen.shell === 'email') return <>{children}{overlay === 'help' && <HelpPanel onClose={() => setOverlay(null)}/>}</>
+  if (screen.shell === 'email') return <><main id="main-content">{children}</main>{overlay === 'help' && <HelpPanel onClose={() => setOverlay(null)}/>}</>
   const showSidebar = isFlow || isSigner
   const navCollapsed = collapsed && !isSigner
   return <div className="app-shell"><a className="skip-link" href="#main-content" onClick={(event)=>{event.preventDefault();document.querySelector<HTMLElement>('#main-content h1')?.focus();document.getElementById('main-content')?.scrollIntoView()}}>Skip to main content</a>
@@ -240,7 +240,7 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
     {showSidebar && <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{'--progress': progress / 100} as React.CSSProperties}/></div>}
     <main id="main-content" className={isPre ? 'preflow-main' : isPrepare ? 'prepare-body' : 'flow-body'}>
       {showSidebar && <aside id="app-sidebar" className={`sidebar ${navCollapsed ? 'collapsed' : ''}`} aria-label="Application steps"><div className="sidebar-inner">
-        <div className="sidebar-heading rail-fold"><h2 className="sidebar-title">{isSigner ? 'Sign for a business account' : 'Open a business account'}</h2><p className="small muted">Boulangerie Laval inc.</p></div>
+        <div className="sidebar-heading rail-fold"><p className="sidebar-title">{isSigner ? 'Sign for a business account' : 'Open a business account'}</p><p className="small muted">Boulangerie Laval inc.</p></div>
         {/* Seam handle: sits on the sidebar edge, centred on the title row, and travels with the edge. */}
         {!isSigner && <RailTip enabled text={navCollapsed ? 'Show steps' : 'Hide steps'}><UiButton className="seam-handle" aria-expanded={!navCollapsed} aria-controls="app-sidebar" onClick={toggleNav}><span className="seam-handle-circle"><ChevronLeft size={16} aria-hidden="true"/></span></UiButton></RailTip>}
         {isSigner ? <SignerStepper current={signerStep}/> : <ApplicationRail screen={screen} entries={entries} count={count} spine={{ collapsed: navCollapsed }}/>}

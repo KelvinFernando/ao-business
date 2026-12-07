@@ -77,7 +77,7 @@ export function ErrorSummary({ title = 'There’s 1 thing to fix', items }: { ti
   useEffect(() => { ref.current?.focus() }, [])
   return <div ref={ref} tabIndex={-1} className="error-summary" role="alert" aria-labelledby="error-summary-title">
     <CircleAlert size={24} color="var(--color-error)" aria-hidden="true" />
-    <div><h2 id="error-summary-title" style={{fontFamily:'var(--font-body)',fontSize:16,lineHeight:'24px',fontWeight:700}}>{title}</h2>
+    <div><p id="error-summary-title" style={{fontFamily:'var(--font-body)',fontSize:16,lineHeight:'24px',fontWeight:700}}>{title}</p>
       <ul>{items.map((item) => <li key={item.id}><a href={`#${item.id}`} onClick={(event) => { event.preventDefault(); document.getElementById(item.id)?.focus(); document.getElementById(item.id)?.scrollIntoView({block:'center'}) }}>{item.label}</a></li>)}</ul>
     </div>
   </div>
@@ -207,10 +207,10 @@ export function NumberStepper({ value, onChange, min = 1, max = 99, label }: { v
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
 export function DateField({ label, day, month, year, onDay, onMonth, onYear, yearOptional = false }: { label: string; day: string; month: string; year?: string; onDay: (value: string) => void; onMonth: (value: string) => void; onYear?: (value: string) => void; yearOptional?: boolean }) {
-  return <FieldSet className="field full"><FieldLegend className="field-label">{label}</FieldLegend><div className="date-row">
-    <div className="date-part"><span aria-hidden="true">Day</span><Input className="input" aria-label={`${label} day`} style={{width:64}} inputMode="numeric" maxLength={2} value={day} onValueChange={onDay}/></div>
-    <div className="date-part"><span aria-hidden="true">Month</span><SelectList className="select" aria-label={`${label} month`} style={{width:148}} value={month} onChange={onMonth} options={MONTHS}/></div>
-    {!yearOptional && <div className="date-part"><span aria-hidden="true">Year</span><Input className="input" aria-label={`${label} year`} style={{width:96}} inputMode="numeric" maxLength={4} value={year ?? ''} onValueChange={(next) => onYear?.(next)}/></div>}
+  return <FieldSet className="field full date-field"><FieldLegend className="field-label">{label}</FieldLegend><div className="date-row">
+    <div className="date-part"><span aria-hidden="true">Day</span><Input className="input" aria-label={`${label} day`} inputMode="numeric" maxLength={2} value={day} onValueChange={onDay}/></div>
+    <div className="date-part"><span aria-hidden="true">Month</span><SelectList className="select" aria-label={`${label} month`} value={month} onChange={onMonth} options={MONTHS}/></div>
+    {!yearOptional && <div className="date-part"><span aria-hidden="true">Year</span><Input className="input" aria-label={`${label} year`} inputMode="numeric" maxLength={4} value={year ?? ''} onValueChange={(next) => onYear?.(next)}/></div>}
   </div></FieldSet>
 }
 
@@ -237,7 +237,8 @@ export function UploadDrop({ title = 'Drag and drop a file here', label, onUploa
 }
 
 export function FileRow({ name, state = 'done', progress = 64, onRemove, onRetry }: { name: string; state?: 'done' | 'uploading' | 'error'; progress?: number; onRemove?: () => void; onRetry?: () => void }) {
-  return <div className={`file-row ${state === 'error' ? 'error' : ''}`} aria-live="polite">{state === 'done' ? <FileText size={32} color="var(--color-primary)" aria-hidden="true"/> : state === 'error' ? <CircleAlert size={32} color="var(--color-error)"/> : <FileText size={32} color="var(--color-grey600)"/>}<div className="grow stack-sm" style={{gap:6}}><strong className="small">{name}</strong>{state === 'done' && <span className="xsmall muted">Uploaded · 1.8 MB</span>}{state === 'uploading' && <><div className="file-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': progress / 100} as React.CSSProperties}/></div><span className="xsmall muted">Uploading… {progress}%</span></>}{state === 'error' && <span className="xsmall text-error">This file type isn’t supported. Upload a PDF, JPG or PNG.</span>}</div>{state === 'done' && <div className="row"><LinkButton aria-label={`View ${name}`} onClick={() => window.open('about:blank','_blank','noopener')}>View</LinkButton><LinkButton aria-label={`Replace ${name}`} onClick={onRetry}>Replace</LinkButton><LinkButton aria-label={`Remove ${name}`} onClick={onRemove}>Remove</LinkButton></div>}{state === 'uploading' && <LinkButton aria-label={`Cancel upload of ${name}`} onClick={onRemove}>Cancel</LinkButton>}{state === 'error' && <LinkButton onClick={onRetry}>Choose another file</LinkButton>}</div>
+  const nameId = useId()
+  return <div className={`file-row ${state === 'error' ? 'error' : ''}`} aria-live="polite">{state === 'done' ? <FileText size={32} color="var(--color-primary)" aria-hidden="true"/> : state === 'error' ? <CircleAlert size={32} color="var(--color-error)"/> : <FileText size={32} color="var(--color-grey600)"/>}<div className="grow stack-sm" style={{gap:6}}><strong id={nameId} className="small">{name}</strong>{state === 'done' && <span className="xsmall muted">Uploaded · 1.8 MB</span>}{state === 'uploading' && <><div className="file-progress" role="progressbar" aria-labelledby={nameId} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': progress / 100} as React.CSSProperties}/></div><span className="xsmall muted">Uploading… {progress}%</span></>}{state === 'error' && <span className="xsmall text-error">This file type isn’t supported. Upload a PDF, JPG or PNG.</span>}</div>{state === 'done' && <div className="row"><LinkButton aria-label={`View ${name}`} onClick={() => window.open('about:blank','_blank','noopener')}>View</LinkButton><LinkButton aria-label={`Replace ${name}`} onClick={onRetry}>Replace</LinkButton><LinkButton aria-label={`Remove ${name}`} onClick={onRemove}>Remove</LinkButton></div>}{state === 'uploading' && <LinkButton aria-label={`Cancel upload of ${name}`} onClick={onRemove}>Cancel</LinkButton>}{state === 'error' && <LinkButton onClick={onRetry}>Choose another file</LinkButton>}</div>
 }
 
 export function QRCode() {
@@ -274,7 +275,7 @@ export function StatusTracker({ mode = 'waiting', title = 'Where things stand', 
     const future = !done && !current && !declined
     const spoken = done ? 'Completed' : current ? 'In progress' : declined ? 'Not approved' : 'Not started'
     return <li key={stage.title} className={`status-stage ${done ? 'done' : ''} ${current ? 'current' : ''} ${future ? 'muted-stage' : ''}`} aria-current={current ? 'step' : undefined}>
-      <div className="status-stage-icon"><span className={`icon-circle ${done ? 'success' : current ? (mode === 'action' ? 'action-current' : 'waiting-current') : declined ? 'declined' : 'pending'}`} style={{width:28,height:28,flexBasis:28}}>{done ? <Check size={17} aria-hidden="true"/> : current ? mode === 'action' ? <AlertCircle size={17} aria-hidden="true"/> : <Clock3 size={17} aria-hidden="true"/> : declined ? <X size={16} aria-hidden="true"/> : null}</span></div>
+      <div className="status-stage-icon"><span className={`icon-circle ${done ? 'success' : current ? (mode === 'action' ? 'action-current' : 'waiting-current') : declined ? 'declined' : 'pending'}`}>{done ? <Check size={17} aria-hidden="true"/> : current ? mode === 'action' ? <AlertCircle size={17} aria-hidden="true"/> : <Clock3 size={17} aria-hidden="true"/> : declined ? <X size={16} aria-hidden="true"/> : null}</span></div>
       <div className="status-stage-content">
         <div className="row-between"><span className="status-stage-title">{stage.title}<span className="sr-only"> · {spoken}</span></span>{stage.state && <span className={`status-stage-state ${done ? 'completed' : declined ? 'declined' : ''}`}>{stage.state}</span>}</div>
         {stage.detail && (!compact || current) && <p className="small muted">{stage.detail}</p>}
@@ -307,11 +308,15 @@ export function Modal({ title, children, footer, onClose, className = '', dismis
   const returnValue = useRef<unknown>(undefined)
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose })
+  /* Focus returns to whatever had it when the dialog mounted (its opener). A dialog opened by the route has no opener,
+     so focus goes to the page h1 instead of falling to body. */
+  const [opener] = useState(() => document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null)
+  const finalFocus = () => opener?.isConnected && !opener.closest('[inert]') ? opener : document.querySelector<HTMLElement>('#main-content h1[tabindex="-1"]')
   return <Dialog open={open} closeOnOutsidePress={side} dismissible={dismissible}
     onOpenChange={(next, details) => { returnValue.current = details.returnValue; setOpen(next) }}
     onOpenChangeComplete={(next) => { if (next) return; const action = typeof returnValue.current === 'string' ? actions.get(returnValue.current) : undefined; (action ?? onCloseRef.current)() }}>
     <DialogBackdrop className={`dialog-backdrop ${side ? 'side' : ''}`}/>
-    <DialogContent className={`${side ? 'side-panel' : 'modal'} ${className}`}>
+    <DialogContent className={`${side ? 'side-panel' : 'modal'} ${className}`} finalFocus={finalFocus}>
       <DialogActionsContext.Provider value={actions}>
         <div className="modal-header">{header ? <div><DialogTitle>{title}</DialogTitle>{header}</div> : <DialogTitle>{title}</DialogTitle>}<DialogClose className="icon-button" aria-label={closeLabel}><X size={20} aria-hidden="true"/></DialogClose></div>
         {side ? children : <div className="modal-body">{children}</div>}
