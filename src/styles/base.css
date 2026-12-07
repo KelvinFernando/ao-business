@@ -107,11 +107,13 @@ legend { padding: 0; }
 button.rail-label:hover { color: var(--color-primary); }
 .rail-group-label { padding: 4px 0 12px 36px; color: var(--color-text-muted); font-size: 12px; line-height: 16px; font-weight: var(--font-weight-semibold); }
 .status-icon { display: block; flex: 0 0 24px; }
-.status-line { font-size: 12px; line-height: 16px; font-weight: 600; }
+.status-line { font-size: 12px; line-height: 16px; font-weight: var(--font-weight-medium); }
 .status-line.status-not_started, .status-line.status-locked { color: var(--color-grey700); }
 .status-line.status-in_progress, .status-line.status-waiting { color: var(--color-primary); }
 .status-line.status-needs_attention { color: var(--color-warning); }
 .status-line.status-complete { color: var(--color-success); }
+/* Ready (R-2): the primary ring carries the accent; the caption stays muted, the same as the overview list. */
+.status-line.status-ready { color: var(--color-text-muted); }
 .overview-group { display: flex; flex-direction: column; gap: 12px; }
 .card.next-step-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; border-left: 4px solid var(--color-primary); }
 .next-step-copy { display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); max-width: 440px; }
@@ -320,9 +322,13 @@ button.rail-label:hover { color: var(--color-primary); }
 .date-part { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .date-part > :is(.input, .select) { width: 100%; }
 /* Too narrow for three across (the month would truncate): day and month share a row, the year drops below. */
-@container date-field (width < 19.5rem) {
+@container date-field (width < 20rem) {
   .date-row { grid-template-columns: 4.5rem minmax(0, 1fr); }
-  .date-part:nth-child(3) { grid-column: 1 / -1; width: 6rem; }
+  /* Year drops into the day column at the day's width, so both rows share the left and right edges (R-4). */
+  .date-row > .date-part:nth-child(3) { grid-column: 1; }
+  .date-row > .date-part:nth-child(3) .input { width: 100%; }
+  /* At the 72px day width a four-digit year needs 12px side padding to show whole; day matches so the digits line up. */
+  .date-row > .date-part:is(:nth-child(1), :nth-child(3)) .input { padding-inline: 12px; }
 }
 .date-part > span { font-size: 14px; line-height: 20px; color: var(--color-text-muted); }
 .address-lookup { display: flex; flex-direction: column; gap: 20px; }
@@ -334,7 +340,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .address-results { display: flex; flex-direction: column; gap: 0; padding: 4px 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: 4px; box-shadow: 0 4px 12px #2B2D3129; }
 .address-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 12px; border: 0; background: var(--color-white); text-align: left; }
 .address-option > span { display: flex; flex-direction: column; gap: 2px; }
-.address-option strong { line-height: 24px; font-weight: 500; }
+.address-option strong { line-height: 24px; }
 .address-option[data-value='manual'], .address-option:last-child { flex-direction: row; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--color-divider); color: var(--color-primary); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: underline; }
 .address-option[data-highlighted] { background: var(--color-primary-tint); }
 .address-option:focus-visible { outline-offset: -2px; } /* inside a clipped list */
@@ -350,7 +356,6 @@ button.rail-label:hover { color: var(--color-primary); }
 .activity-breakdown { display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--color-divider); }
 .activity-row { display: flex; align-items: center; gap: 16px; }
 .activity-name { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.activity-name > strong { font-weight: 400; }
 .activity-percent { width: 104px; height: 48px; flex: 0 0 104px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border: 1px solid var(--color-border-input); border-radius: 4px; font-variant-numeric: tabular-nums; }
 .activity-percent:has(input:focus-visible) { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
 .activity-percent input:focus-visible { outline: none; }
@@ -414,7 +419,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .number-stepper :is(button, input):focus-visible { outline-offset: -2px; } /* the stepper clips overflow */
 
 .badge { min-height: 24px; display: inline-flex; align-items: center; gap: 4px; width: fit-content; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--color-grey050); color: var(--color-text); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
-.badge.outline { background: transparent; border: 1px solid var(--color-grey600); font-weight: 400; }
+.badge.outline { background: transparent; border: 1px solid var(--color-grey600); }
 .badge.tint { background: var(--color-primary-tint); color: var(--color-blue800); }
 .badge.primary { background: var(--color-primary); color: var(--color-white); }
 .badge.success { background: var(--color-success-bg); color: var(--color-success-on-tint); }
@@ -736,7 +741,6 @@ button.rail-label:hover { color: var(--color-primary); }
 .email-security svg { flex: 0 0 20px; }
 .email-footer { padding: 24px 40px; background: var(--color-grey050); color: var(--color-text-muted); font-size: 12px; line-height: 16px; display: flex; flex-direction: column; gap: 8px; }
 .signer-privacy { border: 1px solid var(--color-divider); box-shadow: none; font-size: 14px; line-height: 20px; }
-.signer-privacy .card-title { font-family: var(--font-body); font-size: 16px; line-height: 24px; font-weight: 600; }
 .signer-privacy a { font-size: 14px; line-height: 20px; }
 
 /* Final Paper desktop parity measurements. */
@@ -1416,7 +1420,6 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 .select-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 16px; cursor: pointer; }
 .select-option[data-highlighted] { background: var(--color-primary-tint); color: var(--color-primary-on-tint); }
 .select-option-check { flex: 0 0 18px; color: var(--color-primary); visibility: hidden; }
-.select-option[data-selected] { font-weight: 500; }
 .select-option[data-selected] .select-option-check { visibility: visible; }
 .select.error[data-open], .select[data-open] { border-color: var(--color-grey600); }
 .input-trailing { position: relative; display: block; }
@@ -1479,11 +1482,11 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 /* Merge Dec 2026 (board P4): document prep note under the business row on the overview. Informational, not a gate. */
 
 /* ao-business-ui-ux-review · DE-1 (Dec 7, 2026): breakage and accessibility pass. */
-/* Stand-alone links (not inside a running sentence) get a 24px target, 44px on touch (F14). */
-:is(.alert-body > .link, .file-row .row > .link, .step-label.done > a, .content-column.in-flow > p > .link) { min-height: 24px; }
+/* Stand-alone links (not inside a running sentence) get a 24px target, 44px on touch (F14). Document-row actions are 44px everywhere (FIX-1 F-1, end of file). */
+:is(.alert-body > .link, .step-label.done > a, .content-column.in-flow > p > .link) { min-height: 24px; }
 .step-label.done > a { display: inline-flex; align-items: center; }
 @media (pointer: coarse) {
-  :is(.alert-body > .link, .file-row .row > .link, .step-label.done > a, .content-column.in-flow > p > .link) { min-height: 44px; }
+  :is(.alert-body > .link, .step-label.done > a, .content-column.in-flow > p > .link) { min-height: 44px; }
 }
 @media (max-width: 640px) {
   /* Text and select controls fill the column on phones; short numeric fields (year, percent) keep their width (CD-12). */
@@ -1523,7 +1526,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 /* Main activity: the chosen industry in a 48px read-only well (as .input[readonly]); its caption sits on the label row. */
 .activity-name:not(:has(.field)) { display: grid; grid-template-rows: auto 48px; row-gap: var(--spacing-s-xsmall); }
 .activity-name:not(:has(.field)) > .xsmall { grid-row: 1; color: var(--color-text); font-size: 16px; line-height: 24px; font-weight: var(--font-weight-medium); }
-.activity-name:not(:has(.field)) > strong { grid-row: 2; display: flex; align-items: center; min-width: 0; padding: 0 var(--spacing-s-normal); border: 1px solid var(--color-border-input); border-radius: var(--radius-input); background: var(--color-grey050); color: var(--color-grey600); font-weight: 400; }
+.activity-name:not(:has(.field)) > strong { grid-row: 2; display: flex; align-items: center; min-width: 0; padding: 0 var(--spacing-s-normal); border: 1px solid var(--color-border-input); border-radius: var(--radius-input); background: var(--color-grey050); color: var(--color-grey600); }
 /* Industry selects end where the activity select ends: 104 + 64 + 2 × 16 gaps. */
 .industry-selects .field { --field-control-width: calc(100% - 200px); }
 
@@ -1535,7 +1538,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 :is(.file-row, .sign-doc-actions) .link { font-size: 16px; line-height: 24px; font-weight: var(--font-weight-medium); }
 
 /* Numerals (CD-25). */
-:is(.date-row .input, .input[inputmode='numeric'], input[type='number'], .number-stepper input) { font-variant-numeric: tabular-nums; }
+:is(.date-row .input, .input[inputmode='numeric'], input[type='number'], .number-stepper input, #signature-date) { font-variant-numeric: tabular-nums; }
 
 /* Help panel phone number: a 24/32 step, set by class instead of an inline font size (F16). */
 .help-phone { font-size: var(--type-heading-lg-size); line-height: var(--type-heading-lg-leading); font-variant-numeric: tabular-nums; }
@@ -1553,3 +1556,10 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .file-row > .grow { flex-basis: calc(100% - 40px); }
   .file-row > .grow + * { margin-left: 40px; }
 }
+
+/* ao-business-ui-ux-review · FIX-1 (Dec 7, 2026) */
+/* F-1 (CD-17): one action-link recipe for document rows. 44px tall at every width, text starts on the
+   filename edge (no centred min-width). The negative margin keeps the 04-5 row as compact as before. */
+:is(.file-row > .row, .sign-doc-actions) { gap: 0 16px; }
+:is(.file-row > .row, .sign-doc-actions) > .link { display: inline-flex; align-items: center; justify-content: flex-start; min-height: 44px; min-width: 0; }
+.file-row > .row { margin-block: -10px; }

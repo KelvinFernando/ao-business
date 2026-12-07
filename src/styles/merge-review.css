@@ -12,6 +12,10 @@
 .review-card-heading { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-s-xxsmall); }
 .review-card-title { min-width: 0; }
 .review-card .review-summary { padding: 0; font: inherit; align-items: center; gap: var(--spacing-s-small); }
+/* FIX-1 F-3 (R-1): a 44px hit area on the 28px trigger. The extender is invisible, so the focus ring and the
+   title rhythm stay on the title line and never cross the summary below. */
+.review-card .review-summary { position: relative; }
+.review-card .review-summary::after { content: ''; position: absolute; inset: -8px 0; }
 .review-card .review-row-label { display: flex; align-items: center; gap: var(--spacing-s-xsmall); font-weight: inherit; }
 .review-card-collapsible > .review-card-head > .review-card-edit { margin-top: -8px; } /* centres the 44px target on the 28px title line */
 .review-card .review-row-summary { margin: 0; padding-left: 32px; font-family: var(--font-body); font-weight: 400; }

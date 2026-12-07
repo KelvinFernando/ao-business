@@ -34,7 +34,7 @@
 /* Summary table scrolls sideways inside its card on narrow screens; the signer column stays put. */
 .signing-summary-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--radius-input); isolation: isolate; }
 .signing-summary-scroll:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
-/* One rule colour for every row (CD-26); the required row reads by weight and tint. Fixed layout keeps headers on one line. */
+/* One rule colour for every row (CD-26); the required row reads by weight and tint. */
 .signing-summary { min-width: 600px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .signing-summary :is(td, th) { font-variant-numeric: tabular-nums; }
 .signing-summary tbody th { padding: var(--spacing-s-small) var(--spacing-s-normal); border-bottom: 1px solid var(--color-divider); text-align: left; font-weight: 400; vertical-align: top; }
@@ -42,7 +42,12 @@
 .signing-summary tbody th { background: var(--color-white); }
 .signing-summary td { white-space: nowrap; }
 .signing-summary .signing-required :is(th, td) { font-weight: var(--font-weight-semibold); background: var(--color-grey050); border-bottom: 0; border-top: 1px solid var(--color-divider); }
-@media (min-width: 641px) { .signing-summary thead th { white-space: nowrap; } }
+/* F-2 (CD-26): the signer column gets a fixed share, activity columns split the rest. Headers wrap on one bottom
+   edge, so long activity names never run into each other. `pretty`, not `balance`: balance splits a hyphenated
+   compound ("Day-to-" / "day transactions"); pretty keeps it whole ("Day-to-day" / "transactions"). */
+.signing-summary thead th:first-child { width: 28%; }
+.signing-summary thead th { white-space: normal; text-wrap: pretty; vertical-align: bottom; }
+.signing-summary :is(tbody th, td) { vertical-align: top; }
 @media (max-width: 640px) {
   .signing-summary :is(thead th, tbody th):first-child { box-shadow: 1px 0 0 var(--color-divider); }
 }

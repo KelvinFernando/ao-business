@@ -36,7 +36,7 @@ export function StatusIcon({ status, ready = false }: { status: Status; ready?: 
 }
 
 export function StatusLine({ status, reason, waitingOn, ready = false, gate = false }: { status: Status; reason?: string; waitingOn?: string[]; ready?: boolean; gate?: boolean }) {
-  return <span className={`status-line status-${status}`}>{statusWord(status, { waitingOn, ready, gate })}{reason ? ` · ${reason}` : ''}</span>
+  return <span className={`status-line status-${status}${showsReadyGlyph(status, ready) ? ' status-ready' : ''}`}>{statusWord(status, { waitingOn, ready, gate })}{reason ? ` · ${reason}` : ''}</span>
 }
 
 export function RailItem({ label, status, reason, waitingOn, current = false, connector = false, ready = false, gate = false, onClick, substeps = [] }: { label: string; status: Status; reason?: string; waitingOn?: string[]; current?: boolean; connector?: boolean; ready?: boolean; gate?: boolean; onClick?: () => void; substeps?: { label: string; current: boolean }[] }) {
