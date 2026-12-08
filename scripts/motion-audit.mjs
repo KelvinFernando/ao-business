@@ -332,7 +332,8 @@ const fold = async (name) => {
     const read = () => {
       const column = document.querySelector('.flow-body .content-column')
       const sidebar = document.querySelector('.flow-body > .sidebar')
-      samples.push({ t: performance.now() - start, x: column?.getBoundingClientRect().left ?? null, sidebar: sidebar?.getBoundingClientRect().width ?? null, folding: document.querySelectorAll('[data-folding]').length > 0 })
+      const count = document.querySelector('.sidebar .overview-count')
+      samples.push({ t: performance.now() - start, x: column?.getBoundingClientRect().left ?? null, countX: count?.getBoundingClientRect().left ?? null, sidebar: sidebar?.getBoundingClientRect().width ?? null, folding: document.querySelectorAll('[data-folding]').length > 0 })
     }
     read()
     ;[...document.querySelectorAll('.seam-handle')].find((button) => button.getClientRects().length)?.click()
@@ -347,20 +348,24 @@ const fold = async (name) => {
 const hide = await fold('Hide steps')
 const show = await fold('Show steps')
 const folds = [hide, show]
-const drift = (frames) => { const xs = frames.map((frame) => frame.x).filter((x) => x !== null); return xs.length ? Math.max(...xs.map((x) => Math.abs(x - xs[0]))) : Infinity }
+const drift = (frames, key = 'x') => { const xs = frames.map((frame) => frame[key]).filter((x) => x !== null); return xs.length ? Math.max(...xs.map((x) => Math.abs(x - xs[0]))) : Infinity }
 const ran = (result, test) => result.css.some((entry) => entry.kind === 'transition' && test(entry))
-const sidebarWidth = (entry) => entry.sidebar && (entry.property === 'width' || entry.property === 'flex-basis')
-const mainPadding = (entry) => entry.main && entry.property === 'padding-left'
+const sidebarBackdrop = (entry) => entry.sidebar && entry.pseudo === '::before' && entry.property === 'transform'
+const seamHandle = (entry) => entry.target.includes('seam-handle') && !entry.chevron && entry.property === 'transform'
+const layoutFold = (entry) => (entry.sidebar && (entry.property === 'width' || entry.property === 'flex-basis')) || (entry.main && entry.property === 'padding-left')
 const toggled = hide.atRest.collapsed === true && show.atRest.collapsed === false
 const driftText = folds.map((result) => `${result.name} ${drift(result.frames).toFixed(2)}px`).join(', ')
+const countDriftText = folds.map((result) => `${result.name} ${drift(result.frames, 'countX').toFixed(2)}px`).join(', ')
+check('F5-count-still-during-fold', folds.every((result) => drift(result.frames, 'countX') <= 0.5), `overview-count drift ${countDriftText} (limit 0.5px)`)
 if (!reduced) {
-  const tweened = folds.every((result) => ran(result, sidebarWidth) && ran(result, mainPadding))
-  check('F1-fold-still-1440', toggled && folds.every((result) => drift(result.frames) <= 1) && tweened, `edge drift ${driftText} (target ≤0.5, limit 1); width+padding-left ran: ${tweened}; toggled: ${toggled}`)
+  const tweened = folds.every((result) => ran(result, sidebarBackdrop) && ran(result, seamHandle))
+  const layoutTweens = folds.flatMap((result) => result.css.filter((entry) => entry.kind === 'transition' && layoutFold(entry)))
+  check('F1-fold-still-1440', toggled && folds.every((result) => drift(result.frames) <= 0.5) && tweened && layoutTweens.length === 0, `edge drift ${driftText} (limit 0.5px); compositor fold ran: ${tweened}; layout tweens: ${layoutTweens.length}; toggled: ${toggled}`)
   const clock = folds.map((result, index) => {
     const want = index === 0 ? tokens.fade : tokens.state
     const parts = {
-      'sidebar flex-basis': result.css.filter((entry) => entry.sidebar && entry.property === 'flex-basis'),
-      'main padding-left': result.css.filter(mainPadding),
+      'sidebar backdrop transform': result.css.filter(sidebarBackdrop),
+      'seam-handle transform': result.css.filter(seamHandle),
       'divider transform': result.css.filter((entry) => entry.divider && entry.property === 'transform'),
       'chevron rotate': result.css.filter((entry) => entry.chevron && entry.property === 'rotate'),
     }
@@ -369,10 +374,10 @@ if (!reduced) {
   })
   check('F2-paired-clock', clock.every((result) => result.pass), clock.map((result) => result.detail).join(' | '))
 } else {
-  check('F1-fold-still-1440', toggled && folds.every((result) => drift(result.frames) <= 1), `edge drift ${driftText} (target ≤0.5, limit 1); toggled: ${toggled}`)
-  const moved = folds.flatMap((result) => result.css.filter((entry) => entry.kind === 'transition' && (['width', 'flex-basis', 'padding-left', 'rotate'].includes(entry.property)) && entry.duration > 0))
+  check('F1-fold-still-1440', toggled && folds.every((result) => drift(result.frames) <= 0.5), `edge drift ${driftText} (limit 0.5px); toggled: ${toggled}`)
+  const moved = folds.flatMap((result) => result.css.filter((entry) => entry.kind === 'transition' && (['width', 'flex-basis', 'padding-left', 'rotate', 'transform', 'clip-path'].includes(entry.property)) && entry.duration > 0))
   const labels = folds.flatMap((result) => result.css.filter((entry) => entry.railFold && entry.property === 'opacity'))
-  check('F4-rm-snap', moved.length === 0 && labels.length > 0 && labels.every((entry) => entry.duration <= tokens.exit), `width/flex-basis/padding-left/rotate transitions ${moved.length}${moved.length ? ` [${describeCss(moved)}]` : ''}; label fades ${labels.map((entry) => Math.round(entry.duration)).join('/') || 'none'}ms (≤${tokens.exit})`)
+  check('F4-rm-snap', moved.length === 0 && labels.length > 0 && labels.every((entry) => entry.duration <= tokens.exit), `movement transitions ${moved.length}${moved.length ? ` [${describeCss(moved)}]` : ''}; label fades ${labels.map((entry) => Math.round(entry.duration)).join('/') || 'none'}ms (≤${tokens.exit})`)
 }
 check('F3-no-fold-flag-at-rest', folds.every((result) => result.atRest.folding === 0), folds.map((result) => `${result.name}: [data-folding] ×${result.atRest.folding} at 450ms`).join(', '))
 await page.evaluate(() => localStorage.removeItem('dao-nav-collapsed'))

@@ -18,7 +18,7 @@
  * ───────────────────────────────────────────────────────── */
 
 type MotionToken = 'blip' | 'press' | 'feedback' | 'fade' | 'state' | 'dot' | 'travel' | 'page' | 'exit' | 'rm'
-type EaseToken = 'enter' | 'move' | 'exit' | 'fade'
+type EaseToken = 'enter' | 'move' | 'exit' | 'fade' | 'seam'
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 const DIGIT_TRAVEL = 6 // px the count digit rolls
@@ -109,6 +109,23 @@ export function postCompletion(sections: number[], previousCount: number) {
     sections.forEach((index) => tick(list.children[index + 1]?.querySelector('.status-icon')))
     rollDigit(firstRendered('.overview-count .count-roll'), previousCount)
   }
+}
+
+/* ── Narrow-viewport fold glide (FLIP) ─────────────────── */
+
+/**
+ * On wide viewports the content column holds still (dx ≈ 0) and nothing runs.
+ * On narrower viewports where the freed gutter shifts the column, glide it on the GPU
+ * (transform only, zero per-frame layout) on the same fold clock as the sidebar seam.
+ */
+export function glideColumn(element: Element | null | undefined, dx: number, collapsing: boolean): Animation | null {
+  if (!element || Math.abs(dx) <= 0.5 || reducedMotion()) return null
+  return play(element, {
+    keyframes: [{ transform: `translateX(${dx}px)` }, { transform: 'none' }],
+    duration: collapsing ? 'fade' : 'state',
+    easing: 'seam',
+    fill: 'none',
+  })
 }
 
 /* ── Milestone glyph ───────────────────────────────────── */

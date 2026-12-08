@@ -929,17 +929,20 @@ button.rail-label:hover { color: var(--color-primary); }
 .main-column { padding: 56px clamp(24px, 7vw, 120px) 80px; }
 
 /* Collapsible left navigation: seam handle + fold to the spine (Dec 1, 2026).
-   One DOM for both states. The sidebar width tweens 400 ↔ 104; .sidebar-inner tracks it while every row keeps its
-   320px layout, so the status glyphs never move (lane x 40–64). Labels fold away; a clip-path cuts at the seam and
-   leaves a strip open on the title row for the handle and its tooltip. Timing comes from tokens.css. */
+   One DOM for both states. Layout switches once at t=0; the white backdrop (::before), seam handle, divider,
+   home pill and text clip-paths all move on the compositor on one paired clock, so .main-column never runs
+   per-frame layout or text reflow. Every row keeps its 320px layout, so the status glyphs stay on lane x 40–64. */
 .sidebar { position: relative; }
 .sidebar.collapsed { width: 104px; flex-basis: 104px; }
+.sidebar:has(.seam-handle) { z-index: var(--z-sticky); background: transparent; }
+.sidebar:has(.seam-handle)::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 400px; background: var(--color-white); transform: translateX(0); pointer-events: none; will-change: transform; }
+.sidebar:has(.seam-handle).collapsed::before { transform: translateX(-296px); }
 .sidebar-inner { z-index: var(--z-sticky); }
-.sidebar:has(.seam-handle) .sidebar-inner { clip-path: polygon(-40px -24px, calc(100% + 280px) -24px, calc(100% + 280px) 40px, calc(100% + 40px) 40px, calc(100% + 40px) calc(100% + 24px), -40px calc(100% + 24px)); }
-.sidebar:has(.seam-handle) .section-rail { width: 320px; flex: 0 0 auto; }
-/* The title box shrinks with the sidebar and clips 40px past itself (the seam), so the fading title never paints
-   over the page through the tooltip strip mid-fold. Each line keeps its 320px layout, so nothing rewraps. */
-.sidebar:has(.seam-handle) .sidebar-heading { width: auto; max-width: 320px; flex: 0 0 auto; clip-path: inset(-8px -40px -8px -40px); }
+.sidebar:has(.seam-handle) .section-rail { width: 320px; flex: 0 0 auto; clip-path: inset(-8px -40px -8px -40px); }
+.sidebar:has(.seam-handle).collapsed .section-rail { clip-path: inset(-8px 256px -8px -40px); }
+/* Each heading line keeps its 320px layout so nothing rewraps; clip-path tracks the seam on the compositor. */
+.sidebar:has(.seam-handle) .sidebar-heading { width: 320px; flex: 0 0 auto; clip-path: inset(-8px -40px -8px -40px); }
+.sidebar:has(.seam-handle).collapsed .sidebar-heading { clip-path: inset(-8px 256px -8px -40px); }
 .sidebar:has(.seam-handle) .sidebar-heading > * { width: 320px; flex-shrink: 0; }
 
 /* Labels: fade out 120ms at the start of a fold; fade in 180ms from the start of an expand (no delay, so the
@@ -953,10 +956,16 @@ button.rail-label:hover { color: var(--color-primary); }
 .sidebar.collapsed .spine-glyph { pointer-events: auto; }
 
 /* Home tile: full row expanded; on the spine it is the 24px lane plus 12px each side (48px), centred on the glyphs.
-   Its width follows .sidebar-inner on the fold clock, so the tile itself animates no layout property (CD-20).
    padding-left 14px keeps the icon where it sat when the tile had a 4px left border. */
 .sidebar .overview-home { overflow: visible; white-space: nowrap; padding-left: 14px; } /* current moves with the page: instant */
 .sidebar .overview-home > svg { flex: 0 0 20px; }
+.sidebar:has(.seam-handle) .overview-home.current { background: transparent; }
+.sidebar:has(.seam-handle) .overview-home.current::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 344px; border-radius: var(--radius-card); background: var(--color-primary-tint); z-index: -1; pointer-events: none; clip-path: inset(0 0 0 0 round var(--radius-card)); }
+.sidebar:has(.seam-handle).collapsed .overview-home.current::after { clip-path: inset(0 296px 0 0 round var(--radius-card)); }
+/* Keep label + running total at their expanded 286px layout (344 - 14 - 20 - 12 - 12) so margin-left: auto never slides the count during fold. */
+.overview-home-text { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.sidebar:has(.seam-handle) .overview-home-text { flex: 0 0 286px; clip-path: inset(-8px -40px -8px 0); }
+.sidebar:has(.seam-handle).collapsed .overview-home-text { clip-path: inset(-8px 256px -8px 0); }
 
 /* Divider under the home tile: 320px expanded, 48px under the tile on the spine. It scales on the compositor, on the fold clock. */
 .sidebar .section-rail { border-top: 0; padding-top: 0; }
@@ -970,8 +979,9 @@ button.spine-glyph { cursor: pointer; }
 button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; box-shadow: none; }
 
 /* Seam handle: 28px circle on the seam (x 400 / x 104), centred on the title row; 44×44 invisible hit area.
-   left = sidebar-inner width + 40px padding − 22px, so it rides the seam on the same curve as the width. */
-.seam-handle { position: absolute; top: -10px; left: calc(100% + 18px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; touch-action: manipulation; }
+   Anchored at expanded x (338px from .sidebar-inner's x 40) and translated -296px on the compositor when collapsed. */
+.seam-handle { position: absolute; top: -10px; left: 338px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; touch-action: manipulation; transform: translateX(0); will-change: transform; }
+.sidebar.collapsed .seam-handle { transform: translateX(-296px); }
 .seam-handle:focus-visible { outline: none; box-shadow: none; }
 .seam-handle-circle { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--color-grey200); border-radius: 50%; background: var(--color-white); color: var(--color-grey600); box-shadow: 0 1px 2px rgba(43, 45, 49, .08); transition: background-color var(--motion-press) var(--ease-exit), color var(--motion-press) var(--ease-exit), box-shadow var(--motion-press) var(--ease-exit), scale var(--motion-press) var(--ease-exit); }
 .sidebar.collapsed .seam-handle-circle > svg { rotate: 180deg; }
@@ -1498,7 +1508,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
    while there's room; on narrower windows the padding clamps and the freed space goes to the form.
    ao-animation-audit (Dec 8, 2026): one clock per direction (Hide 200ms, Show 240ms, --ease-seam) shared by every paired
    part, and every fold transition exists only while the user's own press runs ([data-folding], set by Shell). */
-.flow-body { --pad-x: clamp(24px, 7vw, 120px); --fold-d: var(--motion-state); --fold-e: var(--ease-seam); }
+.flow-body { --pad-x: clamp(24px, 7vw, 120px); --fold-d: var(--motion-state); --fold-e: var(--ease-seam); overflow-x: clip; }
 .flow-body:has(> .sidebar.collapsed) { --fold-d: var(--motion-fade); }
 @media (max-width: 1024px) { .flow-body { --pad-x: 40px; } }
 @media (max-width: 960px) { .flow-body { --pad-x: 16px; } }
@@ -1515,18 +1525,20 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   padding-left: clamp(var(--pad-x), 100% - 104px - var(--content-max) - var(--pad-x), var(--pad-x) + 296px);
 }
 
-/* Transitions exist only while a fold is running. Arrival, route changes, resize and breakpoint crossings snap. */
+/* Transitions exist only while a fold is running. All fold motion runs on the compositor (zero layout tweens).
+   Arrival, route changes, resize and breakpoint crossings snap. */
 @media (prefers-reduced-motion: no-preference) {
-  .flow-body[data-folding] > .sidebar { transition: flex-basis var(--fold-d) var(--fold-e), width var(--fold-d) var(--fold-e); }
-  .flow-body[data-folding] > .main-column { transition: padding-left var(--fold-d) var(--fold-e); }
+  .flow-body[data-folding] > .sidebar:has(.seam-handle)::before { transition: transform var(--fold-d) var(--fold-e); }
+  .flow-body[data-folding] .seam-handle { transition: transform var(--fold-d) var(--fold-e); }
   .flow-body[data-folding] .section-rail::before { transition: transform var(--fold-d) var(--fold-e); }
   .flow-body[data-folding] .seam-handle-circle > svg { transition: rotate var(--fold-d) var(--fold-e); }
+  .flow-body[data-folding] :is(.sidebar-heading, .section-rail, .overview-home-text, .overview-home.current::after) { transition: clip-path var(--fold-d) var(--fold-e); }
 }
 
 /* Mobile (≤960): the step list stays collapsed by default and opens as an overlay above the content. */
 @media (max-width: 960px) {
   .flow-body > .main-column, .flow-body[data-folding] > .main-column, .flow-body:has(> .sidebar.collapsed) > .main-column { padding-left: 16px; transition: none; }
-  .flow-body[data-folding] > .sidebar { transition: none; }
+  .flow-body[data-folding] > .sidebar:has(.seam-handle)::before { transition: none; }
   .mobile-progress { position: sticky; top: 0; z-index: var(--z-sticky); }
   .mobile-progress-body { position: absolute; inset: 100% 0 auto; max-height: calc(100dvh - 120px); overflow-y: auto; padding: 16px; background: var(--color-white); border-bottom: 1px solid var(--color-divider); box-shadow: 0 12px 24px rgba(43, 45, 49, .12); }
 }

@@ -65,15 +65,15 @@ describe('shell switches remount, so no layout transition can fire on arrival', 
     expect(sidebar.classList.contains('collapsed')).toBe(true)
     expect(main().querySelector('aside.sidebar')).toBe(sidebar) // the fold itself keeps the node, so it can tween
 
-    /* The sidebar's own flex-basis transitionend ends the fold. */
-    act(() => { sidebar.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'flex-basis' })) })
+    /* The sidebar backdrop's transform transitionend ends the fold. */
+    act(() => { sidebar.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'transform' })) })
     expect(main().hasAttribute('data-folding')).toBe(false)
 
     /* A child's transitionend does not. The fallback timer does. */
     act(() => { fireEvent.click(main().querySelector('.seam-handle') as HTMLElement) })
     expect(main().hasAttribute('data-folding')).toBe(true)
     const child = sidebar.querySelector('.sidebar-inner') as HTMLElement
-    act(() => { child.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'flex-basis' })) })
+    act(() => { child.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'transform' })) })
     expect(main().hasAttribute('data-folding')).toBe(true)
     await settle()
     await settle()

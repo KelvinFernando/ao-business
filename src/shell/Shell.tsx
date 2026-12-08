@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip'
 import { Button, DialogButton, LinkButton, Modal, RailItem, StatusIcon, StatusLine } from '../components/ui'
 import { statusWord } from '../components/status'
 import { ADVISOR_HOURS, APPLICATION_KEPT_DAYS } from '../config/placeholders'
-import { celebrate, motionMs, postCompletion, reducedMotion } from './motion'
+import { celebrate, glideColumn, motionMs, postCompletion, reducedMotion } from './motion'
 
 const signerLabels = ['Consent','Confirm your details','Verify your identity','Review and sign']
 const signerRoutes = ['11-4-signer-consent','11-5-signer-personal-info','11-6-signer-identity','11-7-signer-agreement']
@@ -96,7 +96,7 @@ const overviewName = (count: number) => `Application overview, ${count} of ${SEC
 
 /** Visible "{n} of 5 complete". Only the digit rolls. The link's aria-label carries the full name. */
 function OverviewCount({ count }: { count: number }) {
-  return <span className="overview-count rail-fold" aria-hidden="true"><span className="count-roll"><span className="count-digit">{count}</span></span> of {SECTION_TOTAL} complete</span>
+  return <span className="overview-count" aria-hidden="true"><span className="count-roll"><span className="count-digit">{count}</span></span> of {SECTION_TOTAL} complete</span>
 }
 
 /* GLOBAL SHELL — Left navigation. Answers “Where am I right now?” Shown from pre-qualification onward.
@@ -105,7 +105,7 @@ function ApplicationRail({ screen, entries, count, spine }: { screen: ScreenDef;
   const { go } = useApp()
   const onOverview = screen.id === '01-0-overview'
   return <>
-    <RailTip enabled={!!spine?.collapsed} text={`Application overview · ${count} of ${SECTION_TOTAL} complete`}><UiButton className={`overview-home ${onOverview ? 'current' : ''}`} aria-current={onOverview ? 'page' : undefined} aria-label={spine?.collapsed ? undefined : overviewName(count)} onClick={() => go('01-0-overview')}><Home size={20} className="overview-home-icon" aria-hidden="true"/><span className="rail-fold">Application overview</span><OverviewCount count={count}/></UiButton></RailTip>
+    <RailTip enabled={!!spine?.collapsed} text={`Application overview · ${count} of ${SECTION_TOTAL} complete`}><UiButton className={`overview-home ${onOverview ? 'current' : ''}`} aria-current={onOverview ? 'page' : undefined} aria-label={spine?.collapsed ? undefined : overviewName(count)} onClick={() => go('01-0-overview')}><Home size={20} className="overview-home-icon" aria-hidden="true"/><span className="overview-home-text rail-fold"><span>Application overview</span><OverviewCount count={count}/></span></UiButton></RailTip>
     <nav className="section-rail" aria-label={spine ? 'Steps' : 'Application sections'}><ol className="section-rail-list">
       {entries.map((entry, index) => spine
         ? <StepRow key={entry.key} entry={entry} connector={index < entries.length - 1} collapsed={spine.collapsed}/>
@@ -202,24 +202,40 @@ function useMilestoneArrival(screenId: string) {
 }
 
 /**
- * Fold flag: the sidebar width, the main column's hold-still padding, the divider and the seam chevron only transition
+ * Fold flag: the sidebar backdrop, seam handle, divider, clip-path and chevron only transition
  * while the user's own Hide/Show press is running. Route changes, resizes and breakpoint crossings snap.
+ * Layout switches once at t=0; all motion runs on the compositor (zero width/flex-basis/padding-left tweens).
  * Under reduced motion the flag never goes up; only the rail-label crossfade plays.
  */
-function useFolding() {
+function useFolding(collapsed: boolean) {
   const [folding, setFolding] = useState(false)
   const timer = useRef(0)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const prevColumnLeft = useRef<number | null>(null)
+  const columnAnim = useRef<Animation | null>(null)
+  useEffect(() => () => { window.clearTimeout(timer.current); columnAnim.current?.cancel() }, [])
   const stop = () => { window.clearTimeout(timer.current); setFolding(false) }
   const start = () => {
     if (reducedMotion()) return
+    const column = document.querySelector('.flow-body .content-column')
+    prevColumnLeft.current = column ? column.getBoundingClientRect().left : null
+    columnAnim.current?.cancel()
+    columnAnim.current = null
     setFolding(true)
     /* A re-press mid-fold keeps the flag and restarts the fallback; the CSS transitions retarget from where they are. */
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(stop, motionMs('state') + 50)
   }
+  useLayoutEffect(() => {
+    const from = prevColumnLeft.current
+    if (from === null) return
+    prevColumnLeft.current = null
+    const column = document.querySelector('.flow-body .content-column')
+    if (!column) return
+    const dx = from - column.getBoundingClientRect().left
+    columnAnim.current = glideColumn(column, dx, collapsed)
+  }, [collapsed])
   const onTransitionEnd = (event: TransitionEvent<HTMLElement>) => {
-    if (event.propertyName === 'flex-basis' && event.target === event.currentTarget) stop()
+    if (event.propertyName === 'transform' && event.target === event.currentTarget) stop()
   }
   return { folding, start, onTransitionEnd }
 }
@@ -245,9 +261,9 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   const { overlay, setOverlay, state } = useApp()
   const location = useLocation()
   const [storedNav, setStoredNav] = useState(readStoredNav)
-  const fold = useFolding()
-  useMilestoneArrival(screen.id)
   const collapsed = storedNav === '1'
+  const fold = useFolding(collapsed)
+  useMilestoneArrival(screen.id)
   const forcedLeave = screen.id === '12-1-leave-dialog'
   const forcedHelp = screen.id === '12-7-help-panel'
   const isFlow = screen.shell === 'flow' || screen.id === '09-7-change-impact' || forcedLeave || forcedHelp
