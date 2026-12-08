@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronLeft, CircleCheck, CircleHelp, Home, Phone } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import logo from '../assets/nbc-logo.svg'
@@ -181,13 +181,10 @@ function useRunningTotal(screenId: string, complete: boolean[]) {
   return liveRef
 }
 
-/* Width rule: with no stored choice, 1280px and up shows the full steps, narrower folds to the spine, and the default
-   follows resizes. A stored choice ('1' folded, '0' open) wins at any width above 960px; 960px and under uses MobileProgress. */
+/* Sidebar is expanded by default at any width above 960px and only folds when the user toggles it.
+   960px and under uses MobileProgress. */
 const NAV_KEY = 'dao-nav-collapsed'
 const readStoredNav = () => { try { return localStorage.getItem(NAV_KEY) } catch { return null } }
-const WIDE_QUERY = '(min-width: 1280px)'
-const subscribeWide = (onChange: () => void) => { const query = window.matchMedia(WIDE_QUERY); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange) }
-const readWide = () => window.matchMedia(WIDE_QUERY).matches
 
 const helpQuestions = [
   { value: 'names', question: 'What’s the difference between the legal name and the trade name?', answer: 'The legal name is the one on your registration documents, for example “Boulangerie Laval inc.”. The trade name is the name customers see on your sign or website. Leave it blank if it’s the same.' },
@@ -210,8 +207,7 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   const { overlay, setOverlay, state } = useApp()
   const location = useLocation()
   const [storedNav, setStoredNav] = useState(readStoredNav)
-  const wide = useSyncExternalStore(subscribeWide, readWide)
-  const collapsed = storedNav === '1' || (storedNav !== '0' && !wide)
+  const collapsed = storedNav === '1'
   const forcedLeave = screen.id === '12-1-leave-dialog'
   const forcedHelp = screen.id === '12-7-help-panel'
   const isFlow = screen.shell === 'flow' || screen.id === '09-7-change-impact' || forcedLeave || forcedHelp
