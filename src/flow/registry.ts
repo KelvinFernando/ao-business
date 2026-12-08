@@ -90,6 +90,25 @@ export const screens: ScreenDef[] = [
   s('12-9-resume-welcome-back','12.9','Welcome back','12 System states','p-7-0','PAN-0','status',{width:640}),
 ]
 
+export const screenRedirects: Record<string, string> = {
+  // Removed in the Dec 2026 iteration: success and consent now live on About you.
+  '02-0b-package': '02-0-start',
+  '02-2-eligible': '02-5-about-you',
+  '03-1-prepare': '01-0-overview',
+  '03-2-consent': '01-0-overview',
+  '08-1b-use-case-opener': '08-1-needs',
+  '08-2b-suggest-hybrid': '08-2-recommendation?v=suggest-hybrid',
+  '08-3-compare': '08-2-recommendation?v=compare',
+  '07-2-declarations': '07-1-tax-residency',
+  '07-3-declarations-error': '07-1-tax-residency?v=error',
+  '09-2-edit-business': '04-1-business-details',
+  '09-3-review-dependency': '04-4-industry?v=impact',
+  '12-9-resume-welcome-back': '01-0-overview?v=returning',
+  // Merge Dec 2026 (P3): the count-first registration variant is gone; extra registrations are a Yes/No repeater.
+  '04-1b-registrations-count': '04-1-business-details',
+}
+
+export const navigableScreens = screens.filter((screen) => !screenRedirects[screen.id])
 export const screenById = Object.fromEntries(screens.map((screen) => [screen.id, screen])) as Record<string, ScreenDef>
 export const screenGroups = [...new Set(screens.map((screen) => screen.group))]
 export const variantsFor = (screen: ScreenDef) => {
@@ -99,5 +118,10 @@ export const variantsFor = (screen: ScreenDef) => {
 export const personaFor = (screen: ScreenDef): Persona => screen.group.startsWith('11') ? 'signer' : 'applicant'
 export const nextRoute = (current: ScreenDef, direction: 1 | -1) => {
   const index = screens.findIndex((screen) => screen.id === current.id)
-  return screens[(index + direction + screens.length) % screens.length]
+  const start = index >= 0 ? index : 0
+  for (let step = 1; step <= screens.length; step++) {
+    const candidate = screens[(start + direction * step + screens.length * step) % screens.length]
+    if (!screenRedirects[candidate.id]) return candidate
+  }
+  return navigableScreens[0] ?? current
 }
