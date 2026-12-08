@@ -2,7 +2,7 @@
    The library sets data-starting-style on the first frame and data-ending-style while closing, and keeps the dialog
    mounted until the exit transition ends, so enter and exit are plain transitions from those states.
    Durations and easings are tokens only. Scale and translate sit behind prefers-reduced-motion: no-preference;
-   the global reduced-motion rule in base.css shortens what is left. Dialogs live in the top layer: no z-index. */
+   under reduce every overlay keeps an opacity fade of 200ms or less. Dialogs live in the top layer: no z-index. */
 
 /* ---------- Shared: reset the UA popover box, stop scroll chaining ---------- */
 .modal[data-slot='dialog-content'],
@@ -29,6 +29,11 @@
   &.side { transition-duration: var(--motion-state); }
   &:is([data-starting-style], [data-ending-style]) { opacity: 0; }
   &[data-ending-style] { transition-duration: var(--motion-exit); transition-timing-function: var(--ease-exit); }
+
+  /* Reduced motion: the side panel only fades, so its backdrop fades on the same clock. */
+  @media (prefers-reduced-motion: reduce) {
+    &.side, &.side[data-ending-style] { transition-duration: var(--motion-rm); transition-timing-function: var(--ease-fade); }
+  }
 }
 
 /* ---------- Centred modal: opacity 0→1, scale .96→1, 200ms enter; →0 / .98, 150ms exit ---------- */
@@ -74,9 +79,19 @@
   @media (prefers-reduced-motion: no-preference) {
     &:is([data-starting-style], [data-ending-style]) { translate: 100% 0; }
   }
+
+  /* Reduced motion: no slide; a short fade so it never pops. */
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+    transition-duration: var(--motion-rm);
+    transition-timing-function: var(--ease-fade);
+    &:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+    &[data-ending-style] { transition-duration: var(--motion-rm); transition-timing-function: var(--ease-fade); }
+  }
 }
 
 /* ---------- Phone: centred modals become a bottom sheet (look kept from base.css ≤640px) ---------- */
+/* The sheet and its backdrop move as a unit: 240ms enter, 150ms exit, same curves. */
 @media (max-width: 640px) {
   .modal[data-slot='dialog-content'] {
     margin: auto 0 0;
@@ -86,5 +101,16 @@
       scale: none;
       @media (prefers-reduced-motion: no-preference) { opacity: 1; translate: 0 100%; }
     }
+    &[data-ending-style] { transition-duration: var(--motion-exit); transition-timing-function: var(--ease-exit); }
+  }
+
+  .dialog-backdrop:not(.side) {
+    transition-duration: var(--motion-state);
+    &[data-ending-style] { transition-duration: var(--motion-exit); transition-timing-function: var(--ease-exit); }
+  }
+
+  /* Reduced motion: the sheet only fades, so both keep the fade at 200ms or less. */
+  @media (prefers-reduced-motion: reduce) {
+    .modal[data-slot='dialog-content']:not([data-ending-style]), .dialog-backdrop:not(.side):not([data-ending-style]) { transition-duration: var(--motion-fade); }
   }
 }

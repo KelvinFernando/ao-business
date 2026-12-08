@@ -400,7 +400,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const go = useCallback((route: string, variant = 'default', options: { prototypeJump?: boolean } = {}) => {
     markSaved()
     setOverlay(null)
-    navigate(`/${route}?v=${variant}`, { state: options.prototypeJump ? { prototypeJump: true } : null })
+    navigate(`/${route}?v=${variant}`, { state: options.prototypeJump ? { prototypeJump: true } : { inApp: true } })
     window.scrollTo(0, 0)
   }, [markSaved, navigate])
 

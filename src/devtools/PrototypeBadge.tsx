@@ -1,11 +1,13 @@
 import { Fit, Layout, useRive } from '@rive-app/react-webgl2'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { easeToken, motionMs, reducedMotion } from '../shell/motion'
 
 type Point = { x: number; y: number }
 type Pose = { x: number; y: number; rotation: number; scale: number; opacity: number }
 type Rect = { left: number; top: number; width: number; height: number }
 type Sample = Point & { time: number }
+type Phase = 'idle' | 'dragging' | 'returning' | 'falling'
 type DragSession = {
   pointerId: number
   start: Point
@@ -19,12 +21,20 @@ type DragSession = {
 
 const restPose: Pose = { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1 }
 const dragThreshold = 6
+const DRAG_SCALE = 1.04
+/* Rive scheduling intervals, not animation durations: how long the jump plays and the idle gap between jumps. */
+const JUMP_HOLD_MS = 1200
+const IDLE_MIN_MS = 3200
+const IDLE_SPREAD_MS = 4800
+/* Physics windows for the throw: velocity sampling and the safety stop for a fall that never leaves the screen. */
+const VELOCITY_WINDOW_MS = 120
+const FALL_TIMEOUT_MS = 5000
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const readRect = (element: HTMLElement): Rect => {
   const { left, top, width, height } = element.getBoundingClientRect()
   return { left, top, width, height }
 }
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const poseTransform = (pose: Pose) => `translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.rotation}deg) scale(${pose.scale})`
 
 export function PrototypeBadge() {
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -34,10 +44,14 @@ export function PrototypeBadge() {
   const drag = useRef<DragSession | null>(null)
   const badgeRef = useRef<HTMLDivElement>(null)
   const motionRef = useRef<HTMLDivElement>(null)
-  const [phase, setPhase] = useState<'idle' | 'dragging' | 'returning' | 'falling'>('idle')
+  /* The live on-screen pose. It is written straight to the element's style, never through React state. */
+  const poseRef = useRef<Pose>(restPose)
+  /* The untransformed button rect of the last drag, reused when a return is grabbed mid-flight. */
+  const lastRect = useRef<Rect | null>(null)
+  const [phase, setPhase] = useState<Phase>('idle')
   const [interacted, setInteracted] = useState(false)
   const [dismissed, setDismissed] = useState(false)
-  const [pose, setPose] = useState<Pose>(restPose)
+  const [onScreen, setOnScreen] = useState(true)
   const { RiveComponent, rive } = useRive({
     src: '/prototype.riv',
     artboard: 'Prototype Badge',
@@ -53,6 +67,15 @@ export function PrototypeBadge() {
     exitAnimation.current?.cancel()
   }, [])
 
+  const applyPose = (pose: Pose) => {
+    poseRef.current = pose
+    const element = motionRef.current
+    if (!element) return
+    const atRest = pose.x === 0 && pose.y === 0 && pose.rotation === 0 && pose.scale === 1 && pose.opacity === 1
+    element.style.transform = atRest ? '' : poseTransform(pose)
+    element.style.opacity = pose.opacity === 1 ? '' : String(pose.opacity)
+  }
+
   const clearResumeTimer = () => {
     if (resumeTimer.current) clearTimeout(resumeTimer.current)
     resumeTimer.current = null
@@ -65,8 +88,32 @@ export function PrototypeBadge() {
     exitAnimation.current = null
   }
 
+  /* Pause the idle loop and the jump timer while the badge is off-screen. */
   useEffect(() => {
-    if (!rive || phase !== 'idle' || dismissed || prefersReducedMotion()) return
+    const badge = badgeRef.current
+    if (!badge || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1]
+      if (entry) setOnScreen(entry.isIntersecting)
+    })
+    observer.observe(badge)
+    return () => observer.disconnect()
+  }, [dismissed])
+
+  const pausedOffScreen = useRef(false)
+  useEffect(() => {
+    if (!rive || dismissed) return
+    if (!onScreen) {
+      rive.pause()
+      pausedOffScreen.current = true
+    } else if (pausedOffScreen.current) {
+      pausedOffScreen.current = false
+      rive.play('Prototype idle')
+    }
+  }, [rive, onScreen, dismissed])
+
+  useEffect(() => {
+    if (!rive || phase !== 'idle' || dismissed || !onScreen || reducedMotion()) return
     let cancelled = false
     const scheduleJump = () => {
       jumpTimer.current = setTimeout(() => {
@@ -85,8 +132,8 @@ export function PrototypeBadge() {
           rive.stop('Happy jump')
           rive.play('Prototype idle')
           scheduleJump()
-        }, 1200)
-      }, 3200 + Math.random() * 4800)
+        }, JUMP_HOLD_MS)
+      }, IDLE_MIN_MS + Math.random() * IDLE_SPREAD_MS)
     }
     scheduleJump()
     return () => {
@@ -96,24 +143,30 @@ export function PrototypeBadge() {
       jumpTimer.current = null
       resumeTimer.current = null
     }
-  }, [rive, phase, dismissed])
+  }, [rive, phase, dismissed, onScreen])
+
+  const settle = () => {
+    frame.current = null
+    applyPose(restPose)
+    setInteracted(false)
+    setPhase('idle')
+  }
 
   const returnToNav = (session: DragSession) => {
     cancelMotion()
     const start = session.pose
-    setPhase('returning')
-    if (prefersReducedMotion()) {
-      setPose(restPose)
-      setInteracted(false)
-      setPhase('idle')
+    const duration = reducedMotion() ? 0 : motionMs('state')
+    if (duration <= 0) {
+      settle()
       return
     }
+    setPhase('returning')
     const startedAt = performance.now()
     const tick = (now: number) => {
-      const progress = clamp((now - startedAt) / 240, 0, 1)
+      const progress = clamp((now - startedAt) / duration, 0, 1)
       const eased = 1 - Math.pow(1 - progress, 3)
       const remaining = 1 - eased
-      setPose({
+      applyPose({
         x: start.x * remaining,
         y: start.y * remaining,
         rotation: start.rotation * remaining,
@@ -124,17 +177,14 @@ export function PrototypeBadge() {
         frame.current = requestAnimationFrame(tick)
         return
       }
-      frame.current = null
-      setPose(restPose)
-      setInteracted(false)
-      setPhase('idle')
+      settle()
     }
     frame.current = requestAnimationFrame(tick)
   }
 
   const releaseVelocity = (samples: Sample[]) => {
     const last = samples[samples.length - 1]
-    const recent = samples.filter(sample => last.time - sample.time <= 120)
+    const recent = samples.filter(sample => last.time - sample.time <= VELOCITY_WINDOW_MS)
     const first = recent[0] ?? last
     const elapsed = Math.max(16, last.time - first.time)
     return {
@@ -147,16 +197,17 @@ export function PrototypeBadge() {
     cancelMotion()
     setInteracted(true)
     setPhase('falling')
-    if (prefersReducedMotion()) {
-      setPose({ ...start, rotation: 0, scale: 1, opacity: 1 })
+    if (reducedMotion()) {
+      applyPose({ ...start, rotation: 0, scale: 1, opacity: 1 })
       const element = motionRef.current
-      if (!element) {
+      const duration = motionMs('exit')
+      if (!element || typeof element.animate !== 'function' || duration <= 0) {
         setDismissed(true)
         return
       }
       exitAnimation.current = element.animate(
         [{ opacity: 1 }, { opacity: 0 }],
-        { duration: 160, easing: 'cubic-bezier(.3,0,1,1)', fill: 'forwards' },
+        { duration, easing: easeToken('exit'), fill: 'forwards' },
       )
       exitAnimation.current.onfinish = () => setDismissed(true)
       return
@@ -178,8 +229,8 @@ export function PrototypeBadge() {
       current.scale += (1 - current.scale) * Math.min(1, delta * 12)
       const top = rect.top + current.y
       current.opacity = clamp((window.innerHeight + rect.height - top) / (rect.height * 1.5), 0, 1)
-      setPose({ ...current })
-      if (top > window.innerHeight + rect.height || now - startedAt > 5000) {
+      applyPose({ ...current })
+      if (top > window.innerHeight + rect.height || now - startedAt > FALL_TIMEOUT_MS) {
         frame.current = null
         setDismissed(true)
         return
@@ -206,20 +257,45 @@ export function PrototypeBadge() {
     session.dragging = true
     session.origin = { x: event.clientX, y: event.clientY }
     session.rect = readRect(event.currentTarget)
+    lastRect.current = session.rect
     session.samples = [{ x: event.clientX, y: event.clientY, time: event.timeStamp }]
-    session.pose = { ...restPose, scale: prefersReducedMotion() ? 1 : 1.04 }
+    session.pose = { ...restPose, scale: reducedMotion() ? 1 : DRAG_SCALE }
     clearResumeTimer()
     rive?.stop('Happy jump')
     rive?.play('Prototype idle')
+    applyPose(session.pose)
     setInteracted(true)
     setPhase('dragging')
-    setPose(session.pose)
+  }
+
+  /* A grab mid-return takes over from the pose on screen now, so the mascot does not jump. */
+  const resumeDrag = (event: PointerEvent<HTMLButtonElement>, nav: HTMLElement) => {
+    cancelMotion()
+    const pose = { ...poseRef.current }
+    const point = { x: event.clientX, y: event.clientY }
+    drag.current = {
+      pointerId: event.pointerId,
+      start: point,
+      origin: { x: point.x - pose.x, y: point.y - pose.y },
+      nav,
+      rect: lastRect.current ?? readRect(event.currentTarget),
+      samples: [{ ...point, time: event.timeStamp }],
+      pose,
+      dragging: true,
+    }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+    setPhase('dragging')
   }
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
-    if (phase !== 'idle' || event.button !== 0) return
+    if ((phase !== 'idle' && phase !== 'returning') || event.button !== 0) return
     const nav = badgeRef.current?.closest<HTMLElement>('.prototype-bar')
     if (!nav) return
+    if (phase === 'returning') {
+      resumeDrag(event, nav)
+      event.preventDefault()
+      return
+    }
     drag.current = {
       pointerId: event.pointerId,
       start: { x: event.clientX, y: event.clientY },
@@ -230,7 +306,7 @@ export function PrototypeBadge() {
       pose: restPose,
       dragging: false,
     }
-    event.currentTarget.setPointerCapture(event.pointerId)
+    event.currentTarget.setPointerCapture?.(event.pointerId)
   }
 
   const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
@@ -244,20 +320,21 @@ export function PrototypeBadge() {
       return
     }
     const sample = { x: event.clientX, y: event.clientY, time: event.timeStamp }
-    session.samples = [...session.samples.filter(item => sample.time - item.time <= 120), sample]
+    session.samples = [...session.samples.filter(item => sample.time - item.time <= VELOCITY_WINDOW_MS), sample]
     const recent = session.samples[0]
     const elapsed = Math.max(16, sample.time - recent.time)
     const velocityX = (sample.x - recent.x) / elapsed * 1000
     const x = event.clientX - session.origin.x
     const y = event.clientY - session.origin.y
+    const reduced = reducedMotion()
     session.pose = {
       x,
       y,
-      rotation: prefersReducedMotion() ? 0 : clamp(x * 0.035 + velocityX * 0.012, -20, 20),
-      scale: prefersReducedMotion() ? 1 : 1.04,
+      rotation: reduced ? 0 : clamp(x * 0.035 + velocityX * 0.012, -20, 20),
+      scale: reduced ? 1 : DRAG_SCALE,
       opacity: 1,
     }
-    setPose(session.pose)
+    applyPose(session.pose)
     event.preventDefault()
   }
 
@@ -266,7 +343,7 @@ export function PrototypeBadge() {
     if (!session || session.pointerId !== event.pointerId) return
     session.samples = [...session.samples, { x: event.clientX, y: event.clientY, time: event.timeStamp }]
     drag.current = null
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     if (!session.dragging || !session.rect) return
 
     if (isSafeLanding(session, { x: event.clientX, y: event.clientY })) {
@@ -297,18 +374,14 @@ export function PrototypeBadge() {
 
   return (
     <div ref={badgeRef} className={`prototype-badge ${interacted ? 'is-interacted' : ''} ${phase !== 'idle' ? `is-${phase}` : ''}`}>
-      <div
-        ref={motionRef}
-        className="prototype-badge-drag"
-        style={{
-          transform: `translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.rotation}deg) scale(${pose.scale})`,
-          opacity: pose.opacity,
-        }}
-      >
+      {/* transform and opacity are written by applyPose(), not by React, so drags do not re-render. */}
+      <div ref={motionRef} className="prototype-badge-drag">
         <div className="prototype-badge-travel">
           <UiButton
             className="prototype-badge-button"
             aria-label="Prototype mascot. Drag away from prototype controls or press Delete to dismiss."
+            /* base.css turns pointer events off while returning; keep them on so a grab can take over mid-return. */
+            style={phase === 'returning' ? { pointerEvents: 'auto' } : undefined}
             onKeyDown={onKeyDown}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}

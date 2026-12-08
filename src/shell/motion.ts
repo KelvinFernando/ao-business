@@ -7,6 +7,10 @@
  *     0              new tick: scale .9 → 1, opacity 0 → 1     feedback · enter
  *     0              old digit rolls out, new digit rolls in   press    · exit / enter
  *
+ * Milestone glyph (in-app arrival on a rare success screen)
+ *     0              circle: scale .9 → 1, opacity 0 → 1         state    · enter
+ *     blip           check stroke draws                          dot      · enter
+ *
  * Reduced motion: no translate or scale. Where a fade
  * helps, opacity only over --motion-rm, linear. Every animation in this
  * file goes through play(), which holds the one prefers-reduced-motion gate.
@@ -105,4 +109,21 @@ export function postCompletion(sections: number[], previousCount: number) {
     sections.forEach((index) => tick(list.children[index + 1]?.querySelector('.status-icon')))
     rollDigit(firstRendered('.overview-count .count-roll'), previousCount)
   }
+}
+
+/* ── Milestone glyph ───────────────────────────────────── */
+
+/**
+ * Confirms a rare success moment: the circle settles in, then its check draws itself.
+ * Total blip + dot (60 + 280ms). Under reduced motion the circle fades and the check is shown drawn.
+ * Keyframes fill backwards only, so the glyph's resting state is plain CSS if this never runs.
+ */
+export function celebrate(glyph: Element | null | undefined) {
+  if (!glyph) return
+  play(glyph, { keyframes: [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], duration: 'state', easing: 'enter' }, 'fade-in')
+  if (reducedMotion()) return
+  glyph.querySelectorAll<SVGGeometryElement>('svg path, svg polyline').forEach((path) => {
+    path.setAttribute('pathLength', '1')
+    play(path, { keyframes: [{ strokeDasharray: '1 1', strokeDashoffset: '1' }, { strokeDasharray: '1 1', strokeDashoffset: '0' }], duration: 'dot', easing: 'enter', delay: motionMs('blip') })
+  })
 }

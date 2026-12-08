@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type TransitionEvent } from 'react'
 import { Check, ChevronDown, ChevronLeft, CircleCheck, CircleHelp, Home, Phone } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigationType } from 'react-router-dom'
 import logo from '../assets/nbc-logo.svg'
 import { type ScreenDef } from '../flow/registry'
 import { applicationSectionOrder, BEFORE_LABEL, beforeYouApplyParts, partForScreen, REVIEW_LABEL, REVIEW_LOCKED_REASON, routeForSection, sectionConfigs, sectionForScreen, type ApplicationSectionId } from '../flow/sections'
@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip'
 import { Button, DialogButton, LinkButton, Modal, RailItem, StatusIcon, StatusLine } from '../components/ui'
 import { statusWord } from '../components/status'
 import { ADVISOR_HOURS, APPLICATION_KEPT_DAYS } from '../config/placeholders'
-import { motionMs, postCompletion } from './motion'
+import { celebrate, motionMs, postCompletion, reducedMotion } from './motion'
 
 const signerLabels = ['Consent','Confirm your details','Verify your identity','Review and sign']
 const signerRoutes = ['11-4-signer-consent','11-5-signer-personal-info','11-6-signer-identity','11-7-signer-agreement']
@@ -45,7 +45,8 @@ function SignerStepper({ current }: { current: number }) {
    so the trigger carries no aria-label of its own. */
 function RailTip({ text, enabled, children }: { text: string; enabled: boolean; children: ReactElement }) {
   if (!enabled) return children
-  return <Tooltip delay={400} type="label"><TooltipTrigger render={children}/><TooltipContent side="right" sideOffset={8} className="tip">{text}</TooltipContent></Tooltip>
+  /* 500ms before the first tip; once one is open, the library opens siblings at once ([data-instant], no fade). */
+  return <Tooltip delay={500} type="label"><TooltipTrigger render={children}/><TooltipContent side="right" sideOffset={8} className="tip">{text}</TooltipContent></Tooltip>
 }
 
 /* Same words the rail's status line shows, so a spine tooltip reads like the folded label. */
@@ -186,6 +187,43 @@ function useRunningTotal(screenId: string, complete: boolean[]) {
 const NAV_KEY = 'dao-nav-collapsed'
 const readStoredNav = () => { try { return localStorage.getItem(NAV_KEY) } catch { return null } }
 
+/* Milestones: rare, first-time moments. Their success glyph plays a short confirmation, but only when the applicant
+   got here through an in-app action (a PUSH from go() marked inApp). Reload, deep links, prototype jumps and
+   browser back/forward render it at rest. */
+const MILESTONES = new Set(['09-4-submitted', '06-4-idv-verified', '10-4-account-open', '11-8-signer-done'])
+function useMilestoneArrival(screenId: string) {
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const inApp = navigationType === 'PUSH' && (location.state as { inApp?: boolean } | null)?.inApp === true
+  useLayoutEffect(() => {
+    if (!inApp || !MILESTONES.has(screenId)) return
+    celebrate(document.querySelector('#main-content .icon-circle.success.large'))
+  }, [location.key, screenId, inApp])
+}
+
+/**
+ * Fold flag: the sidebar width, the main column's hold-still padding, the divider and the seam chevron only transition
+ * while the user's own Hide/Show press is running. Route changes, resizes and breakpoint crossings snap.
+ * Under reduced motion the flag never goes up; only the rail-label crossfade plays.
+ */
+function useFolding() {
+  const [folding, setFolding] = useState(false)
+  const timer = useRef(0)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const stop = () => { window.clearTimeout(timer.current); setFolding(false) }
+  const start = () => {
+    if (reducedMotion()) return
+    setFolding(true)
+    /* A re-press mid-fold keeps the flag and restarts the fallback; the CSS transitions retarget from where they are. */
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(stop, motionMs('state') + 50)
+  }
+  const onTransitionEnd = (event: TransitionEvent<HTMLElement>) => {
+    if (event.propertyName === 'flex-basis' && event.target === event.currentTarget) stop()
+  }
+  return { folding, start, onTransitionEnd }
+}
+
 const helpQuestions = [
   { value: 'names', question: 'What’s the difference between the legal name and the trade name?', answer: 'The legal name is the one on your registration documents, for example “Boulangerie Laval inc.”. The trade name is the name customers see on your sign or website. Leave it blank if it’s the same.' },
   { value: 'structure', question: 'Which business structure should I choose?', answer: 'Choose the structure shown on your registration documents.' },
@@ -207,6 +245,8 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   const { overlay, setOverlay, state } = useApp()
   const location = useLocation()
   const [storedNav, setStoredNav] = useState(readStoredNav)
+  const fold = useFolding()
+  useMilestoneArrival(screen.id)
   const collapsed = storedNav === '1'
   const forcedLeave = screen.id === '12-1-leave-dialog'
   const forcedHelp = screen.id === '12-7-help-panel'
@@ -221,7 +261,7 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   const liveRef = useRunningTotal(screen.id, complete)
   const signerStep = screen.signerStep ?? 1
   const progress = isSigner ? ((signerStep - 1) + .5) / 4 * 100 : entries.filter((entry) => entry.status === 'complete').length / entries.length * 100
-  const toggleNav = () => { const next = collapsed ? '0' : '1'; setStoredNav(next); try { localStorage.setItem(NAV_KEY, next) } catch { /* storage unavailable */ } }
+  const toggleNav = () => { const next = collapsed ? '0' : '1'; fold.start(); setStoredNav(next); try { localStorage.setItem(NAV_KEY, next) } catch { /* storage unavailable */ } }
   useEffect(() => {
     document.title = `${screen.title}${isSigner ? `: Step ${signerStep} of 4` : ''} — National Bank`
     const timer = window.setTimeout(() => document.querySelector<HTMLElement>('#main-content h1')?.focus(), 0)
@@ -234,14 +274,16 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
     {/* Saving only means something once the applicant is verified, so “Save and finish later” starts after About you. */}
     <Header save={showSidebar && !inBefore && !forcedLeave && !forcedHelp} language={screen.shell === 'pre' && screen.id.startsWith('02')} bordered={!showSidebar}/>
     {showSidebar && <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{'--progress': progress / 100} as React.CSSProperties}/></div>}
-    <main id="main-content" className={isPre ? 'preflow-main' : isPrepare ? 'prepare-body' : 'flow-body'}>
-      {showSidebar && <aside id="app-sidebar" className={`sidebar ${navCollapsed ? 'collapsed' : ''}`} aria-label="Application steps"><div className="sidebar-inner">
+    <main id="main-content" className={isPre ? 'preflow-main' : isPrepare ? 'prepare-body' : 'flow-body'} data-folding={(fold.folding && showSidebar) || undefined}>
+      {/* Keyed per shell: flow and signer never share an <aside>, so the signer's forced-open rail never plays the fold. */}
+      {showSidebar && <aside key={isSigner ? 'sidebar-signer' : 'sidebar-flow'} id="app-sidebar" className={`sidebar ${navCollapsed ? 'collapsed' : ''}`} aria-label="Application steps" onTransitionEnd={fold.onTransitionEnd}><div className="sidebar-inner">
         <div className="sidebar-heading rail-fold"><p className="sidebar-title">{isSigner ? 'Sign for a business account' : 'Open a business account'}</p><p className="small muted">Boulangerie Laval inc.</p></div>
         {/* Seam handle: sits on the sidebar edge, centred on the title row, and travels with the edge. */}
         {!isSigner && <RailTip enabled text={navCollapsed ? 'Show steps' : 'Hide steps'}><UiButton className="seam-handle" aria-expanded={!navCollapsed} aria-controls="app-sidebar" onClick={toggleNav}><span className="seam-handle-circle"><ChevronLeft size={16} aria-hidden="true"/></span></UiButton></RailTip>}
         {isSigner ? <SignerStepper current={signerStep}/> : <ApplicationRail screen={screen} entries={entries} count={count} spine={{ collapsed: navCollapsed }}/>}
       </div></aside>}
       {showSidebar && !isSigner && <MobileProgress screen={screen} entries={entries} count={count}/>}
-      {isPre ? <div className={`preflow-column w${screen.width ?? 640} ${screen.shell === 'status' ? 'status-column' : ''} screen-${screen.id}`}>{children}</div> : isPrepare ? children : <div className="main-column"><div className={`content-column in-flow w${screen.width ?? 736} screen-${screen.id}`}>{children}</div></div>}
+      {/* Keyed per shell kind: a pre → flow switch mounts a fresh column, so no padding tween can fire on arrival. */}
+      {isPre ? <div key="column-pre" className={`preflow-column w${screen.width ?? 640} ${screen.shell === 'status' ? 'status-column' : ''} screen-${screen.id}`}>{children}</div> : isPrepare ? children : <div key="column-flow" className="main-column"><div className={`content-column in-flow w${screen.width ?? 736} screen-${screen.id}`}>{children}</div></div>}
     </main><Footer/><p ref={liveRef} className="sr-only" aria-live="polite" data-rail-live=""/>{(overlay === 'help' || forcedHelp) && <HelpPanel onClose={() => forcedHelp ? history.back() : setOverlay(null)}/>}{(overlay === 'leave' || forcedLeave) && <LeaveDialog section={entries.find((entry) => entry.current)?.label ?? BEFORE_LABEL} onClose={() => forcedLeave ? history.back() : setOverlay(null)}/>}</div>
 }

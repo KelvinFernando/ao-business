@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button as UiButton } from '@ui-sdk/react/button'
-import { CalendarDays, ChevronRight, Copy, CreditCard, FileText, IdCard, Info, LockKeyhole, MapPin, Mail, Pencil, Phone, UserRound, UsersRound } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, Copy, CreditCard, FileText, IdCard, Info, LockKeyhole, MapPin, Mail, Pencil, Phone, UserRound, UsersRound } from 'lucide-react'
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton, OtpInput, YesNo } from '../components/ui'
 import { chosenPackage, personMaskedPhone, text, useApp } from '../state/AppState'
 import { PageHeader } from './shared'
@@ -88,10 +88,16 @@ export function AssistanceScreen() {
 
 export function NotSupportedScreen() {
   const { showToast } = useApp(); const [copied, setCopied] = useState(false)
+  /* The check stands in for the copy icon for 2s, then the button returns to rest. */
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
   return <>
     <PageHeader title="An authorized signer needs to apply" lead="To protect the business, only an owner who can sign for it can open an account online."/>
     <Badge><Info size={14}/>Based on your answer: you’re not an owner with signing authority</Badge>
-    <Card title="Send this page to someone who can sign" subtitle="They can start the application and add you later if needed." className="send-page-card"><div className="application-link-row"><Field label="Application link" value="nbc.ca/business/open-account" readOnly onChange={() => {}} width="full"/><Button variant="secondary" className="fixed" onClick={() => { navigator.clipboard?.writeText('https://nbc.ca/business/open-account'); setCopied(true); showToast('Link copied') }}><Copy size={20}/>{copied ? 'Copied' : 'Copy link'}</Button></div></Card>
+    <Card title="Send this page to someone who can sign" subtitle="They can start the application and add you later if needed." className="send-page-card"><div className="application-link-row"><Field label="Application link" value="nbc.ca/business/open-account" readOnly onChange={() => {}} width="full"/><Button variant="secondary" className="fixed" onClick={() => { navigator.clipboard?.writeText('https://nbc.ca/business/open-account'); setCopied(true); showToast('Link copied') }}><span className="copy-icon-swap" data-copied={copied || undefined} aria-hidden="true"><Copy size={20}/><Check size={20}/></span>{copied ? 'Copied' : 'Copy link'}</Button></div></Card>
     <UiButton className="card compact advisor-option" onClick={() => showToast('Opens advisor booking')}><span className="icon-circle grey"><Phone/></span><div className="grow"><strong>Not sure who has signing authority?</strong><p className="small muted">An advisor can help you figure it out. Call 1 888 XXX-XXXX or book a meeting.</p></div><ChevronRight/></UiButton>
     <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
   </>

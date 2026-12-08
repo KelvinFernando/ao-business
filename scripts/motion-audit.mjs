@@ -5,7 +5,11 @@
 //   → Start business information (plain route change, no motion)
 //   → the five section completions (Running total ×5) → Review and sign.
 // At each trigger it logs every animation started (WAAPI calls and document.getAnimations()),
-// view-transition calls, live-region changes, layout shifts and the rail's final state.
+// CSS transitions (transitionrun) and CSS animations (animationstart), view-transition calls,
+// live-region changes, layout shifts and the rail's final state.
+// Then (ao-animation-audit, Dec 2026) it checks that shell switches hold still (S2–S5), that the
+// sidebar fold runs on one paired clock and leaves the form edge in place (F1–F4), that reduced
+// motion removes all movement but keeps the fades (R3), and two static guards (N4, N6).
 //
 // Needs a running build of this branch (no server is started here):
 //   npm run build && npx vite preview --host 127.0.0.1 --port 4184 --strictPort
@@ -39,7 +43,7 @@ const context = await browser.newContext({
 })
 await context.addInitScript(({ noViewTransitions }) => {
   if (noViewTransitions) delete Document.prototype.startViewTransition
-  const audit = window.__audit = { vt: 0, waapi: [], live: [], shifts: 0, focus: [] }
+  const audit = window.__audit = { vt: 0, waapi: [], css: [], anim: [], live: [], shifts: 0, focus: [] }
   if (Document.prototype.startViewTransition) {
     const original = Document.prototype.startViewTransition
     Document.prototype.startViewTransition = function (...rest) { audit.vt += 1; return original.apply(this, rest) }
@@ -55,6 +59,47 @@ await context.addInitScript(({ noViewTransitions }) => {
     })
     return animate.call(this, keyframes, options)
   }
+  // CSS transitions and animations. Duration and easing come from the live CSSTransition / CSSAnimation
+  // (exact ms, already resolved from the tokens); computed style is the fallback. Pseudo-element animations
+  // (the divider's ::before) are only reachable through getAnimations({ subtree: true }).
+  const label = (element) => `${element.tagName.toLowerCase()}.${String(describe(element)).trim().split(/\s+/).filter(Boolean).join('.')}`
+  const timingOf = (animation) => {
+    const timing = animation?.effect?.getTiming?.() ?? {}
+    const frames = animation?.effect?.getKeyframes?.() ?? []
+    const easing = timing.easing && timing.easing !== 'linear' ? timing.easing : (frames[0]?.easing ?? timing.easing ?? null)
+    return { duration: Number(timing.duration) || 0, delay: Number(timing.delay) || 0, easing }
+  }
+  const listIndex = (list, property) => { const names = list.split(',').map((item) => item.trim()); const at = names.indexOf(property); return at >= 0 ? at : names.indexOf('all') }
+  const tagsOf = (element, pseudo) => ({
+    sidebar: element.classList?.contains('sidebar') ?? false,
+    main: element.classList?.contains('main-column') ?? false,
+    content: element.classList?.contains('content-column') ?? false,
+    railFold: element.classList?.contains('rail-fold') ?? false,
+    divider: (element.classList?.contains('section-rail') ?? false) && pseudo === '::before',
+    chevron: !!element.closest?.('.seam-handle-circle') && element.tagName.toLowerCase() === 'svg',
+    inSidebar: !!element.closest?.('.sidebar'),
+  })
+  document.addEventListener('transitionrun', (event) => {
+    const element = event.target
+    const pseudo = event.pseudoElement || null
+    const live = element.getAnimations?.({ subtree: !!pseudo }).find((animation) => animation instanceof CSSTransition && animation.transitionProperty === event.propertyName && (animation.effect?.pseudoElement ?? null) === pseudo)
+    let { duration, delay, easing } = timingOf(live)
+    if (!live) {
+      const style = getComputedStyle(element, pseudo)
+      const at = Math.max(0, listIndex(style.transitionProperty, event.propertyName))
+      const pick = (list) => { const items = list.split(/,(?![^(]*\))/).map((item) => item.trim()); return items[at % items.length] }
+      const seconds = (value) => value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000
+      duration = seconds(pick(style.transitionDuration)); delay = seconds(pick(style.transitionDelay)); easing = pick(style.transitionTimingFunction)
+    }
+    audit.css.push({ kind: 'transition', target: label(element), pseudo, property: event.propertyName, duration, delay, easing, elapsed: event.elapsedTime, time: performance.now(), ...tagsOf(element, pseudo) })
+  }, true)
+  document.addEventListener('animationstart', (event) => {
+    const element = event.target
+    const pseudo = event.pseudoElement || null
+    const live = element.getAnimations?.({ subtree: !!pseudo }).find((animation) => animation instanceof CSSAnimation && animation.animationName === event.animationName && (animation.effect?.pseudoElement ?? null) === pseudo)
+    const properties = [...new Set((live?.effect?.getKeyframes() ?? []).flatMap((frame) => Object.keys(frame).filter((key) => !['offset', 'easing', 'composite', 'computedOffset'].includes(key))))]
+    audit.anim.push({ kind: 'animation', target: label(element), pseudo, name: event.animationName, properties, ...timingOf(live), time: performance.now(), ...tagsOf(element, pseudo) })
+  }, true)
   new PerformanceObserver((list) => { for (const entry of list.getEntries()) audit.shifts += entry.value }).observe({ type: 'layout-shift', buffered: false })
   document.addEventListener('focusin', (event) => audit.focus.push(event.target.tagName + (event.target.className ? `.${event.target.className}` : '')))
   const watch = () => {
@@ -77,7 +122,7 @@ if (slow !== 1) {
 
 const results = []
 const check = (id, pass, detail = '') => { results.push({ id, pass: !!pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'} ${id}${detail ? ` — ${detail}` : ''}`) }
-const reset = () => page.evaluate(() => { const audit = window.__audit; audit.waapi = []; audit.live = []; audit.shifts = 0; audit.focus = [] })
+const reset = () => page.evaluate(() => { const audit = window.__audit; audit.waapi = []; audit.css = []; audit.anim = []; audit.live = []; audit.shifts = 0; audit.focus = [] })
 const audit = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__audit)))
 const sampleAnimations = () => page.evaluate(() => document.getAnimations().map((animation) => ({
   pseudo: animation.effect?.pseudoElement ?? null,
@@ -217,13 +262,206 @@ await wait(300)
 check('T10-mobile', (await page.locator('.mobile-progress-trigger').textContent()).includes('1 of 4 sections complete'), await page.locator('.mobile-progress-trigger').textContent())
 await page.setViewportSize({ width: 1440, height: 900 })
 
+// 7. Shell switches hold still (ao-animation-audit W4; CD brief §2A). A route change between shells remounts the
+// column, so its left edge never moves and no layout or fold transition runs. The destination column is matched by
+// its `screen-<id>` class so frames that still show the old screen are never sampled.
+const isLayout = (property) => /^(padding|margin)-|^(width|height|flex-basis)$/.test(property)
+const foldOrLayout = (entry) => isLayout(entry.property) || (entry.property === 'opacity' && entry.railFold) || (entry.property === 'transform' && entry.divider) || (entry.property === 'rotate' && entry.chevron)
+const describeCss = (entries) => entries.map((entry) => `${entry.target}${entry.pseudo ?? ''}:${entry.property ?? entry.name}/${Math.round(entry.duration)}`).join(' ')
+// Runs `trigger` in the page, then samples the destination column's left edge on every frame for `ms`.
+const sampleEdge = (destination, trigger, ms = 400) => page.evaluate(({ destination, trigger, ms }) => new Promise((resolve) => {
+  const xs = []
+  const start = performance.now()
+  if (trigger.hash) location.hash = trigger.hash
+  else if (trigger.button) [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === trigger.button && button.getClientRects().length)?.click()
+  const frame = () => {
+    const column = document.querySelector(`.screen-${destination}`)
+    if (column) xs.push(column.getBoundingClientRect().left)
+    if (performance.now() - start < ms) requestAnimationFrame(frame)
+    else resolve(xs)
+  }
+  requestAnimationFrame(frame)
+}), { destination, trigger, ms })
+const edgeDrift = (xs) => xs.length ? Math.max(...xs.map((x) => Math.abs(x - xs[xs.length - 1]))) : Infinity
+const settleRoute = async (route) => { await go(route); await wait(500) }
+const switchStill = async (id, from, to, trigger) => {
+  await settleRoute(`${from}?v=default`)
+  await reset()
+  const xs = await sampleEdge(to, trigger ?? { hash: `#/${to}?v=default` })
+  await wait(50)
+  const css = (await audit()).css.filter(foldOrLayout)
+  const drift = edgeDrift(xs)
+  report.steps.push({ step: `${id} ${from} → ${to}`, edge: xs, css })
+  return { pass: xs.length > 0 && drift <= 0.5 && css.length === 0 && page.url().includes(to), detail: `${from} → ${to}: ${xs.length} frames, drift ${drift === Infinity ? 'no column' : drift.toFixed(2)}px, fold/layout transitions ${css.length}${css.length ? ` [${describeCss(css)}]` : ''}` }
+}
+
+let switched = await switchStill('S2', '02-0-start', '02-1-prequal', { button: 'Start application' })
+check('S2-shell-pre-flow-still', switched.pass, switched.detail)
+
+// S3: with a stored fold, flow ↔ signer. The signer shell never folds, so the switch is where a fold could leak.
+await page.evaluate(() => localStorage.setItem('dao-nav-collapsed', '1'))
+await page.goto(`${BASE}/#/04-1-business-details?v=default`)
+await page.reload()
+await wait(500)
+const s3 = [await switchStill('S3', '04-1-business-details', '11-4-signer-consent'), await switchStill('S3', '11-4-signer-consent', '04-1-business-details')]
+check('S3-flow-signer-still', s3.every((result) => result.pass), s3.map((result) => result.detail).join(' | '))
+await page.evaluate(() => localStorage.removeItem('dao-nav-collapsed'))
+await page.reload()
+await wait(500)
+
+const s4 = [await switchStill('S4', '02-1-prequal', '02-0-start'), await switchStill('S4', '04-1-business-details', '12-2-application-saved')]
+check('S4-flow-pre-still', s4.every((result) => result.pass), s4.map((result) => result.detail).join(' | '))
+switched = await switchStill('S5', '09-6-agreement', '09-4-submitted')
+check('S5-flow-status-still', switched.pass, switched.detail)
+
+// 8. Sidebar fold (CD brief §2B). On a w736 flow screen at 1440 the form edge holds still; in normal motion every
+// paired part runs on one clock per direction (Hide --motion-fade, Show --motion-state, both --ease-seam).
+const easeSeam = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ease-seam').trim())
+const normEase = (value) => String(value ?? '').replace(/\s+/g, '').replace(/(^|[(,])0\./g, '$1.')
+const sameEase = (a, b) => normEase(a) === normEase(b)
+await page.evaluate(() => localStorage.setItem('dao-nav-collapsed', '0'))
+await page.goto(`${BASE}/#/04-1-business-details?v=default`)
+await page.reload()
+await wait(500)
+// Clicks the seam handle and samples the form edge, the sidebar width and the fold flag on every frame.
+const fold = async (name) => {
+  await reset()
+  const frames = await page.evaluate(({ name, ms }) => new Promise((resolve) => {
+    const samples = []
+    const start = performance.now()
+    const read = () => {
+      const column = document.querySelector('.flow-body .content-column')
+      const sidebar = document.querySelector('.flow-body > .sidebar')
+      samples.push({ t: performance.now() - start, x: column?.getBoundingClientRect().left ?? null, sidebar: sidebar?.getBoundingClientRect().width ?? null, folding: document.querySelectorAll('[data-folding]').length > 0 })
+    }
+    read()
+    ;[...document.querySelectorAll('.seam-handle')].find((button) => button.getClientRects().length)?.click()
+    const frame = () => { read(); if (performance.now() - start < ms) requestAnimationFrame(frame); else resolve(samples) }
+    requestAnimationFrame(frame)
+  }), { name, ms: 450 })
+  const css = (await audit()).css
+  const atRest = await page.evaluate(() => ({ folding: document.querySelectorAll('[data-folding]').length, collapsed: !!document.querySelector('.sidebar.collapsed') }))
+  report.steps.push({ step: `fold ${name}`, frames, css, atRest })
+  return { name, frames, css, atRest }
+}
+const hide = await fold('Hide steps')
+const show = await fold('Show steps')
+const folds = [hide, show]
+const drift = (frames) => { const xs = frames.map((frame) => frame.x).filter((x) => x !== null); return xs.length ? Math.max(...xs.map((x) => Math.abs(x - xs[0]))) : Infinity }
+const ran = (result, test) => result.css.some((entry) => entry.kind === 'transition' && test(entry))
+const sidebarWidth = (entry) => entry.sidebar && (entry.property === 'width' || entry.property === 'flex-basis')
+const mainPadding = (entry) => entry.main && entry.property === 'padding-left'
+const toggled = hide.atRest.collapsed === true && show.atRest.collapsed === false
+const driftText = folds.map((result) => `${result.name} ${drift(result.frames).toFixed(2)}px`).join(', ')
+if (!reduced) {
+  const tweened = folds.every((result) => ran(result, sidebarWidth) && ran(result, mainPadding))
+  check('F1-fold-still-1440', toggled && folds.every((result) => drift(result.frames) <= 1) && tweened, `edge drift ${driftText} (target ≤0.5, limit 1); width+padding-left ran: ${tweened}; toggled: ${toggled}`)
+  const clock = folds.map((result, index) => {
+    const want = index === 0 ? tokens.fade : tokens.state
+    const parts = {
+      'sidebar flex-basis': result.css.filter((entry) => entry.sidebar && entry.property === 'flex-basis'),
+      'main padding-left': result.css.filter(mainPadding),
+      'divider transform': result.css.filter((entry) => entry.divider && entry.property === 'transform'),
+      'chevron rotate': result.css.filter((entry) => entry.chevron && entry.property === 'rotate'),
+    }
+    const bad = Object.entries(parts).filter(([, entries]) => entries.length === 0 || entries.some((entry) => Math.round(entry.duration) !== want || !sameEase(entry.easing, easeSeam)))
+    return { pass: bad.length === 0, detail: `${result.name} want ${want}ms ${easeSeam}: ${Object.entries(parts).map(([part, entries]) => `${part}=${entries.length ? entries.map((entry) => `${Math.round(entry.duration)}ms ${entry.easing}`).join('/') : 'none'}`).join('; ')}` }
+  })
+  check('F2-paired-clock', clock.every((result) => result.pass), clock.map((result) => result.detail).join(' | '))
+} else {
+  check('F1-fold-still-1440', toggled && folds.every((result) => drift(result.frames) <= 1), `edge drift ${driftText} (target ≤0.5, limit 1); toggled: ${toggled}`)
+  const moved = folds.flatMap((result) => result.css.filter((entry) => entry.kind === 'transition' && (['width', 'flex-basis', 'padding-left', 'rotate'].includes(entry.property)) && entry.duration > 0))
+  const labels = folds.flatMap((result) => result.css.filter((entry) => entry.railFold && entry.property === 'opacity'))
+  check('F4-rm-snap', moved.length === 0 && labels.length > 0 && labels.every((entry) => entry.duration <= tokens.exit), `width/flex-basis/padding-left/rotate transitions ${moved.length}${moved.length ? ` [${describeCss(moved)}]` : ''}; label fades ${labels.map((entry) => Math.round(entry.duration)).join('/') || 'none'}ms (≤${tokens.exit})`)
+}
+check('F3-no-fold-flag-at-rest', folds.every((result) => result.atRest.folding === 0), folds.map((result) => `${result.name}: [data-folding] ×${result.atRest.folding} at 450ms`).join(', '))
+await page.evaluate(() => localStorage.removeItem('dao-nav-collapsed'))
+
+// 9. Reduced motion keeps state changes visible but moves nothing (CD brief §2C; emil rule 9).
+if (reduced) {
+  const movement = (property) => /^(transform|translate|scale|rotate|width|height)$|^padding-/.test(property)
+  const walk = []
+  const step = async (name, action, overlay = false) => {
+    await reset()
+    let error = null
+    try { await action() } catch (caught) { error = caught.message.split('\n')[0] }
+    await wait(450)
+    const state = await audit()
+    const entries = [
+      ...state.css.map((entry) => ({ ...entry, properties: [entry.property] })),
+      ...state.anim,
+      ...state.waapi.map((entry) => ({ ...entry, kind: 'waapi', duration: Number(entry.duration) || 0 })),
+    ]
+    walk.push({ name, overlay, error, entries })
+  }
+  await go('04-4-industry?v=default')
+  await wait(500)
+  const help = () => page.getByRole('button', { name: 'Need help with a step?', exact: true }).first().click()
+  await step('help open', help, true)
+  await step('FAQ disclosure toggle', () => page.locator('.disclosure-trigger:visible').first().click())
+  await step('toast', () => page.getByRole('button', { name: 'Request a callback', exact: true }).click(), true)
+  await step('help close', () => page.getByRole('button', { name: 'Close help panel', exact: true }).click(), true)
+  await wait(4000) // let the toast leave before the next overlay
+  const select = page.locator('.employees-card [role="combobox"]:visible, .employees-card button:visible').first()
+  await step('select open', () => select.click(), true)
+  await step('select close', () => page.keyboard.press('Escape'), true)
+  await step('fold hide', () => click('Hide steps'))
+  await step('fold show', () => click('Show steps'))
+  report.steps.push({ step: 'R3 reduced walk', walk })
+  const moved = walk.flatMap((item) => item.entries.filter((entry) => entry.duration > 0 && entry.properties.some(movement)).map((entry) => ({ ...entry, step: item.name })))
+  const fades = walk.filter((item) => item.overlay).map((item) => ({ name: item.name, error: item.error, fades: item.entries.filter((entry) => entry.properties.includes('opacity') && entry.duration >= 1).map((entry) => Math.round(entry.duration)) }))
+  const errorsInWalk = walk.filter((item) => item.error).map((item) => `${item.name}: ${item.error}`)
+  check('R3-reduced-no-movement',
+    moved.length === 0 && fades.every((item) => item.fades.length > 0) && errorsInWalk.length === 0,
+    `movement ${moved.length}${moved.length ? ` [${moved.map((entry) => `${entry.step}: ${entry.target}${entry.pseudo ?? ''}:${entry.properties.join('+')}/${Math.round(entry.duration)}`).join(' ')}]` : ''}; overlay fades ${fades.map((item) => `${item.name}=${item.fades.join('/') || 'none'}`).join(', ')}${errorsInWalk.length ? `; walk errors ${errorsInWalk.join(' | ')}` : ''}`)
+  await page.keyboard.press('Escape')
+}
+
 // CD-21: durations and curves live in tokens.css only; every other stylesheet names a --motion-* / --ease-* token.
+// A zero duration (the `visibility 0s linear` step) is not a raw duration.
 const stylesDir = new URL('../src/styles/', import.meta.url)
 const rawMotion = []
+const rawCurve = /(?<![\w.-])([0-9]*\.?[0-9]+)(m?s) +(linear|ease(-in-out|-in|-out)?)\b/g
 for (const file of (await readdir(stylesDir)).filter((name) => name.endsWith('.css') && name !== 'tokens.css')) {
-  (await readFile(new URL(file, stylesDir), 'utf8')).split('\n').forEach((line, index) => { if (/[0-9.]+m?s +ease\b|: *ease(-out|-in)?;|cubic-bezier\(/.test(line)) rawMotion.push(`${file}:${index + 1}`) })
+  (await readFile(new URL(file, stylesDir), 'utf8')).split('\n').forEach((line, index) => {
+    const timed = [...line.matchAll(rawCurve)].some((match) => parseFloat(match[1]) > 0)
+    if (timed || /: *ease(-out|-in|-in-out)?;|cubic-bezier\(/.test(line)) rawMotion.push(`${file}:${index + 1}`)
+  })
+}
+// TS/TSX: no `cubic-bezier(` literal, and no `duration: <number>` inside an `.animate(` call. Tests are exempt.
+const srcDir = new URL('../src/', import.meta.url)
+const sourceFiles = (await readdir(srcDir, { recursive: true })).filter((name) => /\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name) && !name.split(/[\\/]/).includes('test'))
+for (const file of sourceFiles) {
+  const text = await readFile(new URL(file, srcDir), 'utf8')
+  const lineAt = (offset) => text.slice(0, offset).split('\n').length
+  for (const match of text.matchAll(/cubic-bezier\(/g)) rawMotion.push(`${file}:${lineAt(match.index)} cubic-bezier`)
+  for (const match of text.matchAll(/\.animate\(/g)) {
+    let depth = 0
+    let end = match.index + match[0].length - 1
+    for (; end < text.length; end += 1) { if (text[end] === '(') depth += 1; else if (text[end] === ')' && --depth === 0) break }
+    const call = text.slice(match.index, end + 1)
+    const literal = /\bduration\s*:\s*[0-9]/.exec(call)
+    if (literal) rawMotion.push(`${file}:${lineAt(match.index + literal.index)} animate duration`)
+  }
 }
 check('N4-motion-tokens-only', rawMotion.length === 0, rawMotion.join(', '))
+
+// N6: a selector with `:has(` nested inside `:has(` is invalid, so the browser drops the whole rule (the Dec 2026 fold bug).
+const nestedHas = []
+for (const file of (await readdir(stylesDir)).filter((name) => name.endsWith('.css'))) {
+  const text = (await readFile(new URL(file, stylesDir), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
+  const stack = []
+  for (let index = 0; index < text.length; index += 1) {
+    if (text.startsWith(':has(', index)) {
+      if (stack.includes('has')) nestedHas.push(`${file}:${text.slice(0, index).split('\n').length}`)
+      stack.push('has')
+      index += 4
+    } else if (text[index] === '(') stack.push('(')
+    else if (text[index] === ')') stack.pop()
+    else if (text[index] === '{' || text[index] === '}') stack.length = 0
+  }
+}
+check('N6-no-nested-has', nestedHas.length === 0, nestedHas.join(', '))
 check('N3-no-errors', errors.length === 0, errors.join(' | '))
 report.results = results
 report.errors = errors
