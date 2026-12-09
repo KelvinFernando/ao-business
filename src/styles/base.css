@@ -1627,9 +1627,9 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 /* 04-4 activity rows (CD-14): one grid for every row; the remove link centres on the 48px controls. */
 .activity-row { display: grid; grid-template-columns: minmax(0, 1fr) 104px 64px; align-items: end; column-gap: var(--spacing-s-normal); }
 /* Main activity: the chosen industry in a 48px read-only well (as .input[readonly]); its caption sits on the label row. */
-.activity-name:not(:has(.field)) { display: grid; grid-template-rows: auto 48px; row-gap: var(--spacing-s-xsmall); }
+.activity-name:not(:has(.field)) { display: grid; grid-template-rows: auto minmax(48px, auto); row-gap: var(--spacing-s-xsmall); }
 .activity-name:not(:has(.field)) > .xsmall { grid-row: 1; color: var(--color-text); font-size: 16px; line-height: 24px; font-weight: var(--font-weight-medium); }
-.activity-name:not(:has(.field)) > strong { grid-row: 2; display: flex; align-items: center; min-width: 0; padding: 0 var(--spacing-s-normal); border: 1px solid var(--color-border-input); border-radius: var(--radius-input); background: var(--color-grey050); color: var(--color-grey600); }
+.activity-name:not(:has(.field)) > strong { grid-row: 2; display: flex; align-items: center; min-width: 0; padding: 11px var(--spacing-s-normal); border: 1px solid var(--color-border-input); border-radius: var(--radius-input); background: var(--color-grey050); color: var(--color-grey600); } /* 11 + 1px border keeps one line at 48px; a long name wraps and the well grows */
 /* Industry selects end where the activity select ends: 104 + 64 + 2 × 16 gaps. */
 .industry-selects .field { --field-control-width: calc(100% - 200px); }
 
@@ -1653,7 +1653,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .card:is(.compact, .review-card, .status-card, .status-tracker, .structure-card, .application-summary, .signer-entered-card, .next-step-card, .attention-row, .overview-list-card, .signer-privacy, .conditional-personal, .idv-phone, .preferred-language, .assistance-prepare, .starting-package-card, .business-info-card, .package-others, .package-confirm),
   .status-column > .card { padding: 20px 16px; }
   :is(.content-column, .preflow-column) > :is(.alert, .panel), :is(.content-column, .preflow-column) > .signer-invitation > .alert { padding: var(--spacing-s-normal); }
-  .activity-row { grid-template-columns: 104px 64px; row-gap: var(--spacing-s-xsmall); }
+  .activity-row { grid-template-columns: 104px minmax(0, 1fr); row-gap: var(--spacing-s-xsmall); } /* the name spans the card; percent and Remove sit under it */
   .activity-name { grid-column: 1 / -1; }
   .industry-selects .field { --field-control-width: 100%; }
   .file-row > .grow { flex-basis: calc(100% - 40px); }

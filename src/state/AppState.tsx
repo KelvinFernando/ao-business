@@ -83,7 +83,7 @@ const initialData: Record<string, unknown> = {
   operatingName: 'Boulangerie Laval', businessPhone: '(450) 555-0137', website: 'boulangerielaval.ca', province: 'Quebec', neq: '1170 123 456', bn: '',
   operatingSixMonths: 'Yes', incorporationDate: '14 March 2019', operatingSince: 'May 1, 2019', fiscalYearEnd: 'December 31', businessAddress: '1250 boul Saint-Mar', unit: '', mailingSame: 'Yes', ownLease: 'Rent',
   street: '1250 boul. Saint-Martin O', city: 'Laval', postal: 'H7S 1M', description: 'Artisan bakery in Laval. We bake bread and pastries on site and sell them in our shop, with a small café counter.',
-  industry: 'Bakery that sells to the public', activities: [{ name: '', percent: '80' }, { name: 'Limited-service eating places', percent: '20' }], employees: 6, revenue: '$250,000 to $499,999',
+  industry: 'Bakery that sells to the public', otherActivities: 'Yes', activities: [{ name: '', percent: '80' }, { name: 'Limited-service eating places', percent: '20' }], employees: 6, revenue: '$250,000 to $499,999',
   lucFirstName: 'Luc', lucLastName: 'Gagnon', lucEmail: 'luc@boulangerielaval.ca', lucMobile: '(514) 555-0177', lucTitle: 'Vice-president', lucOwner: true, lucSigner: true, lucPercent: 40, lucAdded: false,
   openingSigners: 'One signer', daySigners: 'Two signers', loanSigners: 'One signer',
   dobDay: '14', dobMonth: 'March', dobYear: '1984', homeAddress: '4820 rue Fabre, Montréal, QC H2J 3V8', homeMailingSame: 'Yes', occupation: 'Business owner', employment: 'Self-employed', sin: '123 456 482', preferredLanguage: 'English',
