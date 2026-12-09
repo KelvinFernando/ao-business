@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { AlertCircle, Check, ChevronDown, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Plus, TriangleAlert, X } from 'lucide-react'
+import { AlertCircle, Check, ChevronDown, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Pencil, Plus, TriangleAlert, X } from 'lucide-react'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { Checkbox as UiCheckbox, CheckboxGroup, CheckboxIndicator } from '@ui-sdk/react/checkbox'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/react/dialog'
@@ -22,6 +22,10 @@ export function Button({ children, variant = 'primary', small = false, className
 
 export function LinkButton({ children, className = '', ...props }: React.ComponentProps<typeof UiButton>) {
   return <UiButton className={`link ${className}`} {...props}>{children}</UiButton>
+}
+
+export function EditLink({ label = 'Edit', className = '', ...props }: React.ComponentProps<typeof UiButton> & { label?: string }) {
+  return <LinkButton className={`edit-action ${className}`} {...props}><Pencil size={16} aria-hidden="true" className="edit-action-icon"/><span className="edit-action-label">{label}</span></LinkButton>
 }
 
 export function Badge({ children, tone = '', className = '' }: { children: ReactNode; tone?: string; className?: string }) {
@@ -212,6 +216,13 @@ export function DateField({ label, day, month, year, onDay, onMonth, onYear, yea
     <div className="date-part"><span aria-hidden="true">Day</span><Input className="input" aria-label={`${label} day`} inputMode="numeric" maxLength={2} value={day} onValueChange={onDay}/></div>
     <div className="date-part"><span aria-hidden="true">Month</span><SelectList className="select" aria-label={`${label} month`} value={month} onChange={onMonth} options={MONTHS}/></div>
     {!yearOptional && <div className="date-part"><span aria-hidden="true">Year</span><Input className="input" aria-label={`${label} year`} inputMode="numeric" maxLength={4} value={year ?? ''} onValueChange={(next) => onYear?.(next)}/></div>}
+  </div></FieldSet>
+}
+
+export function MonthYearField({ label, month, year, onMonth, onYear }: { label: string; month: string; year: string; onMonth: (value: string) => void; onYear: (value: string) => void }) {
+  return <FieldSet className="field full month-year-field"><FieldLegend className="field-label">{label}</FieldLegend><div className="month-year-row">
+    <SelectList className="select" aria-label={`${label} month`} value={month} onChange={onMonth} options={MONTHS} placeholder="Month"/>
+    <Input className="input" aria-label={`${label} year`} inputMode="numeric" maxLength={4} placeholder="YYYY" value={year} onValueChange={onYear}/>
   </div></FieldSet>
 }
 

@@ -2,8 +2,11 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createAgent } from '@ui-sdk/react/agent'
 import { useState } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, test, vi } from 'vitest'
 import { Checkbox, ChoiceTiles, DialogButton, Field, Modal, NumberStepper, SelectField, YesNo } from '../components/ui'
+import { ReviewCards } from '../screens/shared'
+import { AppStateProvider } from '../state/AppState'
 
 let approve = false
 const agent = createAgent({ allow: (step) => !step.confirm || approve })
@@ -160,5 +163,33 @@ describe('Modal', () => {
     expect(result.ok, result.error?.message).toBe(true)
     await waitFor(() => expect(onRemove).toHaveBeenCalledTimes(1))
     approve = false
+  })
+})
+
+describe('ReviewCards', () => {
+  test('Expand all and Collapse all toggle every accordion and stay in sync with individual cards', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><AppStateProvider><ReviewCards/></AppStateProvider></MemoryRouter>)
+
+    const titles = ['Business details', 'Owners and signers', 'Signing requirements', 'Your personal details', 'Identity verification', 'Taxes and declarations']
+    const triggerFor = (title: string) => screen.getByRole('button', { name: title })
+
+    for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(screen.getByRole('button', { name: 'Expand all sections' }))
+    for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Collapse all sections' })).toHaveTextContent('Collapse all')
+
+    await user.click(triggerFor('Business details'))
+    expect(triggerFor('Business details')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Expand all sections' })).toHaveTextContent('Expand all')
+
+    await user.click(triggerFor('Business details'))
+    expect(triggerFor('Business details')).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Collapse all sections' })).toHaveTextContent('Collapse all')
+
+    await user.click(screen.getByRole('button', { name: 'Collapse all sections' }))
+    for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Expand all sections' })).toHaveTextContent('Expand all')
   })
 })

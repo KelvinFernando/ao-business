@@ -1,5 +1,5 @@
 import { Home } from 'lucide-react'
-import { Alert, Button, Card, LinkButton, StatusIcon } from '../components/ui'
+import { Alert, Button, Card, EditLink, LinkButton, StatusIcon } from '../components/ui'
 import { statusWord } from '../components/status'
 import { applicationSectionOrder, BEFORE_LABEL, REVIEW_LABEL, routeForSection, sectionConfigs, type ApplicationSectionId } from '../flow/sections'
 import { documentsFor } from '../flow/documents'
@@ -60,7 +60,7 @@ function SectionRow({ title, status, detail, action, edit, note, alert = false, 
     <div className="overview-row-copy"><h3>{title}</h3><p className={`small ${alert ? 'overview-row-reason' : 'muted'}`}>{statusWord(status, { waitingOn, ready, gate })}{detail ? ` · ${detail}` : ''}</p></div>
     {action && <Button variant={action.primary ? 'primary' : 'secondary'} onClick={action.onClick}>{action.label}</Button>}
     {!action && remind && <LinkButton className="overview-row-edit" onClick={remind}>Send a reminder</LinkButton>}
-    {!action && !remind && edit && <LinkButton className="overview-row-edit" aria-label={`Edit ${title}`} onClick={edit}>Edit</LinkButton>}
+    {!action && !remind && edit && <EditLink className="overview-row-edit" aria-label={`Edit ${title}`} onClick={edit}/>}
     {note && <p className="small muted overview-row-note">{note}</p>}
   </li>
 }

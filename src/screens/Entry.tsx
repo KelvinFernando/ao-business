@@ -112,9 +112,9 @@ export function AboutYouScreen() {
   if (!text(state.data.lastName).trim()) errors.lastName = 'Enter your last name.'
   if (!/^\S+@\S+\.\S+$/.test(text(state.data.email))) errors.email = 'Enter a valid email address.'
   if (text(state.data.mobile).replace(/\D/g, '').length !== 10) errors.mobile = 'Enter a valid 10-digit mobile phone number.'
-  if (state.data.privacyConsent !== true) errors.privacyConsent = 'Check the box to continue.'
+  if (state.data.privacyConsent !== true) errors.privacyPolicyAgreed = 'Check the box to continue.'
   if (state.data.verificationConsent !== true) errors.verificationConsent = 'Check the box to continue.'
-  const summaryLabels: Record<string, string> = { privacyConsent: 'Agree to National Bank’s Privacy Policy', verificationConsent: 'Agree to third-party information verification' }
+  const summaryLabels: Record<string, string> = { privacyPolicyAgreed: 'Agree to National Bank’s Privacy Policy', verificationConsent: 'Agree to third-party information verification' }
   return <>
     {attempted && Object.keys(errors).length > 0 && <ErrorSummary title="There’s information to fix" items={Object.entries(errors).map(([id, label]) => ({ id, label: summaryLabels[id] ?? label }))}/>}
     <div className="qualified-banner" role="status"><Alert tone="success" title="Good news, you can apply online">Let’s start your application.</Alert></div>
@@ -129,7 +129,8 @@ export function AboutYouScreen() {
         <h3>National Bank’s Privacy Policy</h3>
         <p className="small">Protecting your information is important to us. Learn how National Bank collects, uses and protects your personal information, and about your privacy rights, by <a href="about:blank" target="_blank" rel="noopener">reading our Privacy Policy<span className="sr-only"> (opens in a new tab)</span></a>.</p>
         <div className="panel legal-placeholder"><strong className="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong><p className="small">{'{Full privacy consent text: purposes, sharing with service providers, retention, how to withdraw consent.}'}</p></div>
-        <Checkbox id="privacyConsent" checked={state.data.privacyConsent === true} onChange={(v) => set('privacyConsent', v)} label="I agree to National Bank’s Privacy Policy." error={attempted ? errors.privacyConsent : undefined}/>
+        {/* Avoid id="privacyConsent": EasyList Cookie / Fanboy's Annoyance List hides #privacyConsent with display:none!important. */}
+        <Checkbox id="privacyPolicyAgreed" checked={state.data.privacyConsent === true} onChange={(v) => set('privacyConsent', v)} label="I agree to National Bank’s Privacy Policy." error={attempted ? errors.privacyPolicyAgreed : undefined}/>
       </div>
       <div className="consent-item">
         <h3>Third-party information verification</h3>

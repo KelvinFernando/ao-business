@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import { Button as UiButton } from '@ui-sdk/react/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
 import { Radio, RadioGroup } from '@ui-sdk/react/radio'
-import { Check, ChevronDown, Download, ExternalLink, FileText, Lock, Pencil } from 'lucide-react'
-import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton, YesNo } from '../components/ui'
+import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, FileText, Lock } from 'lucide-react'
+import { ActionBar, Alert, Badge, Button, Card, Checkbox, EditLink, ErrorSummary, Field, LinkButton, YesNo } from '../components/ui'
 import { array, boolArray, chosenPackage, maskedPhone, ownershipTotal, pronounsOf, text, useApp, type PackageId } from '../state/AppState'
 import { registrationsOf } from '../flow/registrations'
 import { formatLongDate } from '../components/dates'
@@ -132,20 +133,23 @@ function activitiesOf(data: Record<string, unknown>): Activity[] {
   return rows.map((row, index) => ({ name: index === 0 ? text(data.industry) : text(row.name), percent: Number(row.percent) || 0 }))
 }
 
+const REVIEW_SECTION_IDS = ['business', 'people', 'signing', 'you', 'identity', 'tax'] as const
+type ReviewSectionId = (typeof REVIEW_SECTION_IDS)[number]
+
 /* Each review card is a UI SDK Collapsible, open unless REVIEW_ROWS_COLLAPSED. The chevron and title are the trigger;
    Edit sits beside it, outside the trigger, so the disclosure button never holds a second control.
    The summary is a sibling of the heading, so the heading's name is the title alone; the trigger describes itself with it (F17).
    A status glyph (the Identity lock) trails the title, so every title starts on the same edge (CD-04). */
-function ReviewCard({ id, title, summary, icon, onEdit, className = '', children }: { id: string; title: string; summary?: string; icon?: ReactNode; onEdit?: () => void; className?: string; children: ReactNode }) {
+function ReviewCard({ id, title, summary, icon, onEdit, open, onOpenChange, className = '', children }: { id: ReviewSectionId; title: string; summary?: string; icon?: ReactNode; onEdit?: () => void; open: boolean; onOpenChange: (open: boolean) => void; className?: string; children: ReactNode }) {
   const summaryId = `review-${id}-summary`
   return <Card className={`review-card ${className}`} aria-labelledby={`review-${id}`}>
-    <Collapsible className="review-card-collapsible" defaultOpen={!REVIEW_ROWS_COLLAPSED}>
+    <Collapsible className="review-card-collapsible" open={open} onOpenChange={onOpenChange}>
       <div className="review-card-head">
         <div className="review-card-heading">
           <h2 id={`review-${id}`} className="card-title review-card-title"><CollapsibleTrigger className="review-summary" aria-describedby={summary ? summaryId : undefined}><ChevronDown size={20} className="review-chevron" aria-hidden="true"/><span className="review-row-label">{title}{icon}</span></CollapsibleTrigger></h2>
           {summary && <p id={summaryId} className="review-row-summary">{summary}</p>}
         </div>
-        {onEdit && <LinkButton className="review-card-edit" aria-label={`Edit ${title}`} onClick={onEdit}><Pencil size={16} aria-hidden="true"/>Edit</LinkButton>}
+        {onEdit && <EditLink className="review-card-edit" aria-label={`Edit ${title}`} onClick={onEdit}/>}
       </div>
       <CollapsiblePanel className="review-card-body">{children}</CollapsiblePanel>
     </Collapsible>
@@ -154,6 +158,17 @@ function ReviewCard({ id, title, summary, icon, onEdit, className = '', children
 
 export function ReviewCards() {
   const { go, state } = useApp()
+  const [openIds, setOpenIds] = useState<Set<ReviewSectionId>>(() => new Set(REVIEW_ROWS_COLLAPSED ? [] : REVIEW_SECTION_IDS))
+  const allOpen = REVIEW_SECTION_IDS.every((id) => openIds.has(id))
+  const setCardOpen = (id: ReviewSectionId) => (open: boolean) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev)
+      if (open) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
+  const toggleAll = () => setOpenIds(allOpen ? new Set() : new Set(REVIEW_SECTION_IDS))
   const edit = (route: string) => () => go(route, 'edit-review')
   const marie = state.people.find((person) => person.primary)
   const language = state.language === 'fr' ? 'Français' : 'English'
@@ -168,7 +183,16 @@ export function ReviewCards() {
   const pep = text(state.data.pep)
   const daySigners = text(state.data.daySigners)
   return <>
-    <ReviewCard id="business" title="Business details" summary={`${state.legalName} · ${text(state.data.structure)} · ${text(state.data.street)}, ${text(state.data.city)} · ${main.name}, ${state.employees ?? 0} people`} onEdit={edit('04-1-business-details')}>
+    {/* Option A (Dec 8, 2026): a toolbar row attached to the list. Count on the left, toggle on the right,
+        its right edge on the Edit lane. The toggle is a quiet button, not an underlined link, so it never reads as Edit. */}
+    <div className="review-controls">
+      <p className="review-count">{REVIEW_SECTION_IDS.length} sections</p>
+      <UiButton className="review-toggle-all" aria-label={allOpen ? 'Collapse all sections' : 'Expand all sections'} onClick={toggleAll}>
+        {allOpen ? <ChevronsDownUp size={16} aria-hidden="true"/> : <ChevronsUpDown size={16} aria-hidden="true"/>}
+        {allOpen ? 'Collapse all' : 'Expand all'}
+      </UiButton>
+    </div>
+    <ReviewCard id="business" title="Business details" summary={`${state.legalName} · ${text(state.data.structure)} · ${text(state.data.street)}, ${text(state.data.city)} · ${main.name}, ${state.employees ?? 0} people`} onEdit={edit('04-1-business-details')} open={openIds.has('business')} onOpenChange={setCardOpen('business')}>
       <DefinitionGrid items={[
         ['Legal business name', state.legalName], ['Trade name', text(state.data.operatingName)],
         [<span key="structure" className="review-locked-label"><Lock size={14} aria-hidden="true"/>Business structure</span>, <>{text(state.data.structure)}<span className="review-locked-note small muted">Can’t be changed</span></>],
@@ -183,7 +207,7 @@ export function ReviewCards() {
         ['Fiscal year end', text(state.data.fiscalYearEnd)],
       ]}/>
       <div className="review-subsection">
-        <div className="review-card-head"><h3 id="review-activities">Business activities</h3><LinkButton className="review-card-edit" aria-label="Edit Business activities" onClick={edit('04-4-industry')}><Pencil size={16} aria-hidden="true"/>Edit</LinkButton></div>
+        <div className="review-card-head"><h3 id="review-activities">Business activities</h3><EditLink className="review-card-edit" aria-label="Edit Business activities" onClick={edit('04-4-industry')}/></div>
         <DefinitionGrid items={[
           ['What the business does', text(state.data.description), true],
           ['Main activity', `${main.name} (${main.percent}%)`], ['Other activities', others.length ? others.map((activity) => `${activity.name} (${activity.percent}%)`).join(', ') : 'No'],
@@ -191,7 +215,7 @@ export function ReviewCards() {
         ]}/>
       </div>
     </ReviewCard>
-    <ReviewCard id="people" title="Owners and signers" summary={`${state.people.length} people · ownership adds up to ${ownershipTotal(state)}%`} onEdit={edit(ownershipTotal(state) === 100 ? '05-1-people-exact' : '05-1-people-under')}>
+    <ReviewCard id="people" title="Owners and signers" summary={`${state.people.length} people · ownership adds up to ${ownershipTotal(state)}%`} onEdit={edit(ownershipTotal(state) === 100 ? '05-1-people-exact' : '05-1-people-under')} open={openIds.has('people')} onOpenChange={setCardOpen('people')}>
       <ul className="review-owners">{state.people.map((person) => {
         const invited = person.signer && !person.primary
         return <li key={person.id}>
@@ -205,13 +229,13 @@ export function ReviewCards() {
       })}</ul>
       <p className="review-total small"><Check size={16} aria-hidden="true"/>Total ownership declared: {ownershipTotal(state)}%</p>
     </ReviewCard>
-    <ReviewCard id="signing" title="Signing requirements" summary={`Day-to-day: ${daySigners.toLowerCase() || 'not answered'}`} onEdit={edit('05-3-signing')}>
+    <ReviewCard id="signing" title="Signing requirements" summary={`Day-to-day: ${daySigners.toLowerCase() || 'not answered'}`} onEdit={edit('05-3-signing')} open={openIds.has('signing')} onOpenChange={setCardOpen('signing')}>
       <DefinitionGrid items={[
         ['Opening accounts', text(state.data.openingSigners)], ['Day-to-day transactions', daySigners],
         ['Loans and credit', text(state.data.loanSigners)], ['Signing Authority Resolution', daySigners === 'One signer' ? 'Not required' : 'You’ll upload it after you submit'],
       ]}/>
     </ReviewCard>
-    <ReviewCard id="you" title="Your personal details" summary={[text(state.data.email), text(state.data.occupation)].filter(Boolean).join(' · ')} onEdit={edit('06-0-personal-info')}>
+    <ReviewCard id="you" title="Your personal details" summary={[text(state.data.email), text(state.data.occupation)].filter(Boolean).join(' · ')} onEdit={edit('06-0-personal-info')} open={openIds.has('you')} onOpenChange={setCardOpen('you')}>
       <DefinitionGrid items={[
         ['Email', text(state.data.email)], ['Mobile phone', maskedPhone(marie?.mobile ?? '')],
         ['Home address', text(state.data.homeAddress)], ['Mailing address', text(state.data.homeMailingSame) === 'Yes' ? 'Same as home address' : text(state.data.homeMailing)],
@@ -219,13 +243,13 @@ export function ReviewCards() {
         ['Role in the company', `${text(state.data.marieTitle, marie?.title ?? 'President')}, owner and authorized signer`], ['Preferred language', language],
       ]}/>
     </ReviewCard>
-    <ReviewCard id="identity" title="Identity verification" summary="Completed · locked" icon={<Lock size={16} aria-hidden="true"/>} className="review-identity">
+    <ReviewCard id="identity" title="Identity verification" summary="Completed · locked" icon={<Lock size={16} aria-hidden="true"/>} className="review-identity" open={openIds.has('identity')} onOpenChange={setCardOpen('identity')}>
       <Badge tone="success"><Lock size={14} aria-hidden="true"/>Identity verification step completed</Badge>
       <p>These details are now locked in and can’t be changed.</p>
       <div className="review-locked-panel"><DefinitionGrid items={[['Legal name', `${text(state.data.firstName)} ${text(state.data.lastName)}`], ['Date of birth', `** / ** / ${text(state.data.dobYear)}`]]}/></div>
       <p className="small muted">If your legal name or date of birth is wrong, call us at <span className="phone">{PHONE}</span>.</p>
     </ReviewCard>
-    <ReviewCard id="tax" title="Taxes and declarations" summary={`Tax resident of ${joinNames(taxCountries)} · ${state.usPerson ? 'a U.S. person' : 'not a U.S. person'} · ${pep === 'No' ? 'no politically exposed persons' : 'politically exposed person declared'}`} onEdit={edit('07-1-tax-residency')}>
+    <ReviewCard id="tax" title="Taxes and declarations" summary={`Tax resident of ${joinNames(taxCountries)} · ${state.usPerson ? 'a U.S. person' : 'not a U.S. person'} · ${pep === 'No' ? 'no politically exposed persons' : 'politically exposed person declared'}`} onEdit={edit('07-1-tax-residency')} open={openIds.has('tax')} onOpenChange={setCardOpen('tax')}>
       <p className="small muted">Why we ask: Canadian and international tax rules require us to confirm where the business pays tax and who owns or controls it.</p>
       <DefinitionGrid items={[
         ['Business is a tax resident of', joinNames(taxCountries)],

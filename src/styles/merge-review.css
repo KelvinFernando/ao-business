@@ -1,10 +1,20 @@
 /* Merge Dec 2026: styles owned by the review screens. Loaded after base.css. */
 
 /* 09-1 Review your answers: one card per topic, title left, Edit right (board P12). */
+/* Option A (Dec 8, 2026): toolbar row attached to the list. Count left, toggle right. The negative margin pulls the row
+   to 12px above the first card (the page stack gap is larger), so it reads as part of the list, not a stray link.
+   The toggle's text ends on the Edit text lane: card padding minus the toggle's own inline padding. */
+.review-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-s-small); padding-left: var(--spacing-s-xxsmall); padding-right: calc(var(--review-edit-inset, var(--spacing-s-large)) - var(--review-toggle-pad)); margin-bottom: var(--review-controls-pull, -12px); --review-toggle-pad: 10px; }
+.review-count { margin: 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--color-text-muted); }
+.review-toggle-all { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--review-toggle-pad); border: 0; border-radius: var(--radius-input, 8px); background: none; color: var(--color-primary); font: inherit; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease-out; }
+@media (hover: hover) and (pointer: fine) { .review-toggle-all:hover { background: color-mix(in srgb, var(--color-primary) 8%, transparent); } }
+.review-toggle-all:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.review-toggle-all svg { flex: 0 0 auto; }
 .review-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-s-normal); }
 .review-card-head h2, .review-card-head h3 { display: flex; align-items: center; gap: var(--spacing-s-xsmall); }
 .review-card-head h3 { font-family: var(--font-body); font-size: var(--type-subsection-size); line-height: var(--type-subsection-leading); font-weight: var(--font-weight-semibold); }
 .review-card-edit { gap: var(--spacing-s-xxsmall); min-height: 44px; flex: 0 0 auto; }
+.review-card-edit .edit-action-icon { display: block; }
 /* Restored Dec 7, 2026: chevron disclosure on each review card (UI SDK Collapsible). Title + chevron are the trigger.
    The summary sits beside the heading, not in it, so the heading's name is the title alone (F17); the trigger points at it
    with aria-describedby. Desktop: chevron lane 20 + gap 12, so summary and body start on the title text edge. */
@@ -39,10 +49,11 @@
 /* 09-6 Sign and submit your application (board P13). */
 .sign-final-note { max-width: 65ch; }
 
-/* Phones: the chevron moves to the trailing side, so title, summary and body share the card edge (CD-05). */
+/* Phones: chevron stays on the left so it never competes with the trailing Edit icon; body uses full card width. */
 @media (max-width: 640px) {
-  .review-card .review-summary { flex-direction: row-reverse; justify-content: space-between; }
-  .review-card .review-row-summary { padding-left: 0; }
+  .review-card-head { gap: var(--spacing-s-xxsmall); }
+  .review-card-edit { margin-right: -10px; }
+  .review-controls { --review-edit-inset: 20px; } /* measured: the Edit icon ends 20px in from the card edge on phones */
   .review-card-body { padding-left: 0; }
   .review-owners li { flex-direction: column; }
 }

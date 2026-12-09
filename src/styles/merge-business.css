@@ -24,7 +24,24 @@
 .document-slot { display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); }
 .document-slot:focus { outline: none; }
 
-/* 05-2: personal details entered by the applicant. */
+/* 05-2: role options and nested details. */
+.role-options { display: flex; flex-direction: column; gap: var(--spacing-s-normal); }
+.role-option { padding: 20px; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-grey050); transition: border-color var(--motion-feedback) var(--ease-enter); }
+.role-option.checked { border-color: var(--color-grey200); }
+.role-option > .checkbox-field { gap: var(--spacing-s-xxsmall); }
+.role-option .checkbox-row { min-height: 0; }
+.role-option > .checkbox-field > .checkbox-row > span { font-weight: var(--font-weight-medium); }
+.role-option-details { margin-top: var(--spacing-s-normal); margin-left: 36px; padding-top: var(--spacing-s-normal); border-top: 1px solid var(--color-grey100); display: flex; flex-direction: column; gap: var(--spacing-s-small); }
+.role-ownership .field { gap: 6px; }
+.role-ownership .input { font-variant-numeric: tabular-nums; }
+.role-ownership-total { font-variant-numeric: tabular-nums; }
+.role-approvals-label { font-size: var(--type-small-size); line-height: var(--type-small-leading); font-weight: var(--font-weight-semibold); color: var(--color-text); }
+.role-approvals-list { display: flex; flex-direction: column; gap: var(--spacing-s-small); }
+@media (max-width: 640px) {
+  .role-option { padding: var(--spacing-s-normal); }
+  .role-option .checkbox-row { padding-block: 6px; }
+  .role-option-details { margin-left: 0; }
+}
 
 /* 05-3 signing (P7): signer checklist per activity, then the live summary table. */
 .signing-people { display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); }
