@@ -14,6 +14,7 @@ export interface ScreenDef {
   baseId?: string
   variant: string
   concept?: boolean
+  jumpOnly?: boolean
 }
 
 const P = 'https://app.paper.design/file/01M5K2CTDSQRYB21MG46D07SWK'
@@ -88,11 +89,11 @@ export const screens: ScreenDef[] = [
   s('12-2-application-saved','12.2','Your application is saved','12 System states','p-7-0','1WO-0','status',{width:640}),
   s('12-7-help-panel','12.7','Help panel','12 System states','p-7-0','OUK-0','overlay'),
   s('12-9-resume-welcome-back','12.9','Welcome back','12 System states','p-7-0','PAN-0','status',{width:640}),
+  s('02-0b-package','02.0b','Choose your package','Concepts','p-8-0','R4D-0','pre',{width:640,concept:true,jumpOnly:true}),
 ]
 
 export const screenRedirects: Record<string, string> = {
   // Removed in the Dec 2026 iteration: success and consent now live on About you.
-  '02-0b-package': '02-0-start',
   '02-2-eligible': '02-5-about-you',
   '03-1-prepare': '01-0-overview',
   '03-2-consent': '01-0-overview',
@@ -108,7 +109,7 @@ export const screenRedirects: Record<string, string> = {
   '04-1b-registrations-count': '04-1-business-details',
 }
 
-export const navigableScreens = screens.filter((screen) => !screenRedirects[screen.id])
+export const navigableScreens = screens.filter((screen) => !screenRedirects[screen.id] && !screen.jumpOnly)
 export const screenById = Object.fromEntries(screens.map((screen) => [screen.id, screen])) as Record<string, ScreenDef>
 export const screenGroups = [...new Set(screens.map((screen) => screen.group))]
 export const variantsFor = (screen: ScreenDef) => {
@@ -121,7 +122,7 @@ export const nextRoute = (current: ScreenDef, direction: 1 | -1) => {
   const start = index >= 0 ? index : 0
   for (let step = 1; step <= screens.length; step++) {
     const candidate = screens[(start + direction * step + screens.length * step) % screens.length]
-    if (!screenRedirects[candidate.id]) return candidate
+    if (!screenRedirects[candidate.id] && !candidate.jumpOnly) return candidate
   }
   return navigableScreens[0] ?? current
 }

@@ -18,6 +18,38 @@ export function DefinitionGrid({ items }: { items: [ReactNode, ReactNode, boolea
   return <dl className="definition-grid">{items.map(([label,value,full],index) => <div className={`definition ${full ? 'full' : ''}`} key={typeof label === 'string' ? label : index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 }
 
+export function PackageSelector() {
+  const { state, setStartingPackage } = useApp()
+  const packages = [
+    { id: 'digital' as const, name: PACKAGE_NAMES.digital, fee: PACKAGE_PRICES.digital, sub: '$0/month with the eligible business credit card¹ · Ideal for your online transactions' },
+    { id: 'hybrid' as const, name: PACKAGE_NAMES.hybrid, fee: PACKAGE_PRICES.hybrid, sub: '10 digital² or assisted⁶ transactions per month · unlimited cheque deposits · 2 Interac e-Transfer® transactions⁵' },
+    { id: 'premium' as const, name: PACKAGE_NAMES.premium, fee: PACKAGE_PRICES.premium, sub: '$0 with a balance of $80,000 or more* · unlimited digital, 100 assisted transactions · unlimited Interac e-Transfer®' },
+  ]
+  return <Card className="package-list" aria-label="Transaction package">
+    <RadioGroup className="package-choice-group" aria-label="Transaction package" value={state.startingPackage} onValueChange={(next) => next && setStartingPackage(next as PackageId)}>
+      {packages.map((pkg) => {
+        const selected = state.startingPackage === pkg.id
+        return <label key={pkg.id} className={`package-row ${selected ? 'selected' : ''}`}>
+          <Radio id={`package-${pkg.id}`} value={pkg.id} className="radio-dot"/>
+          <div className="package-details">
+            <div className="row-between">
+              <div className="row wrap"><span className="package-title">{pkg.name}</span></div>
+              <span className="package-price">{pkg.fee}/month</span>
+            </div>
+            <p className="small muted">{pkg.sub}</p>
+            {selected && pkg.id === 'digital' && <ul className="check-list small package-features">
+              <li><Check size={16} aria-hidden="true"/>Unlimited digital transactions²</li>
+              <li><Check size={16} aria-hidden="true"/>Unlimited cheque deposits by ABM, mobile³ and scanner⁴</li>
+              <li><Check size={16} aria-hidden="true"/>12 outgoing Interac e-Transfer® transactions⁵</li>
+              <li><Check size={16} aria-hidden="true"/>Unlimited batch deposits with Clover, processed next business day⁸</li>
+            </ul>}
+          </div>
+        </label>
+      })}
+    </RadioGroup>
+  </Card>
+}
+
 /* 08-2 Your package. The suggested package is the featured card; the other two are compact radio rows.
    All three share one radio group, so choosing never reorders the page. No footnote markers: no footnote text exists. */
 const recommendedPackages = {

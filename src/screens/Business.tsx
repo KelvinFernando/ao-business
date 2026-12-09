@@ -8,7 +8,7 @@ import { Radio, RadioGroup } from '@ui-sdk/react/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { useLocation } from 'react-router-dom'
 import { AlertCircle, Check, ChevronDown, FileUp, LockKeyhole, Mail, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
-import { ActionBar, Alert, Badge, Card, Checkbox, ChoiceTiles, DateField, DialogButton, EditLink, ErrorSummary, Field, FileRow, LinkButton, Modal, NumberStepper, SelectField, UploadDrop, YesNo } from '../components/ui'
+import { ActionBar, Alert, Badge, Card, Checkbox, ChoiceTiles, DateField, DialogButton, EditLink, ErrorSummary, Field, FileRow, LinkButton, Modal, NumberStepper, SelectField, TextareaField, UploadDrop, YesNo } from '../components/ui'
 import { pronounsOf, text, useApp, type Person } from '../state/AppState'
 import { MAX_OWNERS, MAX_SIGNERS } from '../config/placeholders'
 import { registrationsOf, type Registration } from '../flow/registrations'
@@ -209,6 +209,7 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
   const { state,set,setSection,applyChange,go }=useApp(); const [attempted,setAttempted]=useState(false); const [pendingIndustry,setPendingIndustry]=useState<string|null>(null)
   const location=useLocation(); const variant=new URLSearchParams(location.search).get('v'); const editingReview=variant==='edit-review'; const pendingImpact=impact||variant==='impact'?'Restaurants (full service)':pendingIndustry
   const [pick,setPick]=useState<IndustryPick>(()=>industryPath(text(state.data.industry)))
+  const description=text(state.data.description); const [showDescription,setShowDescription]=useState(()=>description.trim()!=='')
   const subsectors=childrenOf(industryTree,pick.sector); const industries=childrenOf(subsectors,pick.subsector)
   const rows=activityRowsOf(state.data); const saveRows=(next:ActivityRow[])=>set('activities',next)
   const updateRow=(index:number,patch:Partial<ActivityRow>)=>saveRows(rows.map((row,i)=>i===index?{...row,...patch}:row))
@@ -217,7 +218,8 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
   const keepOld=()=>{setPendingIndustry(null);setPick(industryPath(text(state.data.industry)))}
   const saveImpact=()=>{if(!pendingImpact)return;applyChange('industry','industry',pendingImpact);setPendingIndustry(null);go('07-1-tax-residency',editingReview?'edit-review':'default')}
   const errors: Record<string,string>={}; const summary: Record<string,string>={}
-  if(!pick.sector) errors.industrySector='Choose a sector.'
+  if(description.trim()!==''&&!pick.industry){/* Described in their own words: the selects are no longer required. */}
+  else if(!pick.sector) errors.industrySector='Choose a sector.'
   else if(!pick.subsector) errors.industrySubsector='Choose a subsector.'
   else if(!pick.industry) errors.industryLeaf='Choose an industry.'
   rows.forEach((row,i)=>{if(row.percent===''){errors[`activity-${i}-percent`]='Enter a percentage.';summary[`activity-${i}-percent`]=i===0?'Main activity':`Other activity ${i}`}})
@@ -230,9 +232,9 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
       <DependentSelect id="industrySector" label="Sector" placeholder="Choose a sector" value={pick.sector} options={industryTree.map(node=>node.name)} onChange={v=>{if(v!==pick.sector)setPick({sector:v,subsector:'',industry:''})}} error={shown('industrySector')}/>
       <DependentSelect id="industrySubsector" label="Subsector" placeholder="Choose a subsector" value={pick.subsector} options={subsectors.map(node=>node.name)} disabled={!pick.sector} onChange={v=>{if(v!==pick.subsector)setPick({...pick,subsector:v,industry:''})}} error={shown('industrySubsector')}/>
       <DependentSelect id="industryLeaf" label="Industry" placeholder="Choose an industry" value={pick.industry} options={industries.map(node=>node.name)} disabled={!pick.subsector} onChange={chooseIndustry} error={shown('industryLeaf')}/>
-    </fieldset></Card>
+    </fieldset><div className="industry-assistance"><div className="industry-assistance-option"><p className="small">Can’t find the right industry? <LinkButton aria-expanded={showDescription} aria-controls="businessDescription" onClick={()=>{setShowDescription(true);requestAnimationFrame(()=>document.getElementById('businessDescriptionInput')?.focus())}}>Describe it in your own words</LinkButton></p></div>{showDescription&&<div id="businessDescription" className="industry-description"><TextareaField id="businessDescriptionInput" label="Describe what the business does" value={description} onChange={v=>set('description',v)} helper="In your own words: what you sell or offer, and to whom."/></div>}</div></Card>
     <Card title="Business activities" className="activities-card"><div className="activity-list"><p className="field-label">How much of the business does each of its activities make up?</p><p className="helper">If you need to add others, make sure all your activities always add up to 100%.</p>
-      {rows.map((row,i)=><div key={i} className="activity-entry"><div className="activity-row">{i===0?<div className="activity-name"><strong>{pick.industry||'Choose an industry above'}</strong><span className="xsmall muted">Main activity</span></div>:<div className="activity-name"><SelectField label={`Other activity ${i}`} value={row.name} onChange={v=>updateRow(i,{name:v})} options={industryLeaves.filter(name=>name!==pick.industry)} placeholder="Select" width="full"/></div>}<PercentInput id={`activity-${i}-percent`} label={i===0?'Main activity percentage':`Percentage for other activity ${i}`} value={row.percent} onChange={v=>updateRow(i,{percent:v})} invalid={!!shown(`activity-${i}-percent`)}/>{i===0?<span className="activity-remove"/>:<LinkButton className="activity-remove" aria-label={`Remove other activity ${i}`} onClick={()=>saveRows(rows.filter((_,j)=>j!==i))}>Remove</LinkButton>}</div>{shown(`activity-${i}-percent`)&&<ErrorLine>{errors[`activity-${i}-percent`]}</ErrorLine>}</div>)}
+      {rows.map((row,i)=><div key={i} className="activity-entry"><div className="activity-row">{i===0?<div className="activity-name"><strong>{pick.industry||(description.trim()?'Your described industry':'Choose an industry above')}</strong><span className="xsmall muted">Main activity</span></div>:<div className="activity-name"><SelectField label={`Other activity ${i}`} value={row.name} onChange={v=>updateRow(i,{name:v})} options={industryLeaves.filter(name=>name!==pick.industry)} placeholder="Select" width="full"/></div>}<PercentInput id={`activity-${i}-percent`} label={i===0?'Main activity percentage':`Percentage for other activity ${i}`} value={row.percent} onChange={v=>updateRow(i,{percent:v})} invalid={!!shown(`activity-${i}-percent`)}/>{i===0?<span className="activity-remove"/>:<LinkButton className="activity-remove" aria-label={`Remove other activity ${i}`} onClick={()=>saveRows(rows.filter((_,j)=>j!==i))}>Remove</LinkButton>}</div>{shown(`activity-${i}-percent`)&&<ErrorLine>{errors[`activity-${i}-percent`]}</ErrorLine>}</div>)}
       <LinkButton className="add-activity" onClick={()=>saveRows([...rows,{name:'',percent:''}])}><Plus size={16}/>Add another activity</LinkButton>
       <div id="activity-total" tabIndex={-1} className="activity-total" aria-live="polite"><strong className={total===100?'text-success':''}>{total===100&&<Check size={16} aria-hidden="true"/>}Total: {total}%</strong></div>
       {shown('activity-total')&&<ErrorLine>{errors['activity-total']}</ErrorLine>}

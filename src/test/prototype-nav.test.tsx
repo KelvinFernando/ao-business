@@ -80,4 +80,33 @@ describe('prototype Next / Prev navigation', () => {
       vi.useRealTimers()
     }
   })
+
+  test('Choose your package is concept-labeled at the end of Prototype controls and skipped by Next', () => {
+    const lastScreen = screens[screens.length - 1]
+    expect(lastScreen.id).toBe('02-0b-package')
+    expect(lastScreen.concept).toBe(true)
+    expect(lastScreen.jumpOnly).toBe(true)
+    expect(navigableScreens.some((s) => s.id === '02-0b-package')).toBe(false)
+
+    for (const candidate of screens) {
+      expect(nextRoute(candidate, 1).id).not.toBe('02-0b-package')
+      expect(nextRoute(candidate, -1).id).not.toBe('02-0b-package')
+    }
+
+    window.history.replaceState({ usr: { prototypeJump: true }, key: '02-0-start', idx: 0 }, '', '#/02-0-start?v=default')
+    const view = render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Screen jumper/i }))
+    const items = screen.getAllByRole('option')
+    const lastItem = items[items.length - 1]
+    expect(lastItem.textContent).toContain('02.0b')
+    expect(lastItem.textContent).toContain('Choose your package')
+    expect(lastItem.textContent).toContain('Concept')
+
+    fireEvent.click(lastItem)
+    expect(currentRouteId()).toBe('02-0b-package')
+    expect(screen.getByRole('heading', { level: 1, name: 'Choose your package' })).toBeTruthy()
+
+    view.unmount()
+  })
 })

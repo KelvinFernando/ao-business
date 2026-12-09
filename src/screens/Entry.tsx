@@ -3,7 +3,7 @@ import { Button as UiButton } from '@ui-sdk/react/button'
 import { CalendarDays, Check, ChevronRight, Copy, CreditCard, FileText, IdCard, Info, LockKeyhole, MapPin, Mail, Pencil, Phone, UserRound, UsersRound } from 'lucide-react'
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton, OtpInput, YesNo } from '../components/ui'
 import { chosenPackage, personMaskedPhone, text, useApp } from '../state/AppState'
-import { PageHeader } from './shared'
+import { PackageSelector, PageHeader } from './shared'
 import { ADVISOR_HOURS, APPLICATION_TIME, CHANGE_MOBILE_INLINE, CODE_EXPIRY_MINUTES, MAX_OWNERS, PACKAGE_NAMES, PACKAGE_PRICES, PHONE_WAIT_MINUTES } from '../config/placeholders'
 
 /* SCREEN 1 — Awareness. Answers “What am I about to do, and am I ready to start?”
@@ -28,6 +28,19 @@ export function StartScreen() {
     </Card>
     <Card className="start-card"><div className="start-block"><h2>Need to finish an application?</h2><p>We’ll text a code to the mobile number you applied with, and you’ll enter it to verify your identity and continue your application.</p></div><div className="start-actions"><Button variant="secondary" onClick={() => go('12-9-resume-welcome-back')}>Continue application</Button></div></Card>
     <div className="signer-invitation"><Alert icon={<Mail size={24}/>} title="Were you asked to sign for a business?">You don’t need to start a new application. Use the link in the email we sent you.</Alert></div>
+  </>
+}
+
+export function PackageScreen() {
+  const { go, state } = useApp()
+  const name = PACKAGE_NAMES[state.startingPackage]
+  return <>
+    <PageHeader eyebrow="Business banking" title="Choose your package" lead="Every package includes a business chequing account. You can change your package before you submit your application."/>
+    <div className="package-choice">
+      <div className="package-choice-main"><h2>Transaction package</h2><PackageSelector/></div>
+      <p className="xsmall muted">Conditions apply to features marked with a number or asterisk. See full package details and footnotes on nbc.ca. Fees are monthly and subject to change.</p>
+      <ActionBar back="02-0-start" continueLabel={`Continue with ${name}`} onContinue={() => go('02-0-start')}/>
+    </div>
   </>
 }
 
