@@ -18,7 +18,7 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); font-weight: 500; lin
 h1 { font-size: var(--type-display-size); line-height: var(--type-display-leading); letter-spacing: var(--type-display-tracking); }
 h1, h2, h3 { text-wrap: balance; }
 .helper, .lead, p.small { text-wrap: pretty; }
-h2 { font-size: 20px; line-height: 28px; }
+h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
 h3 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
 strong, b { font-weight: var(--font-weight-semibold); }
 ul, ol { margin: 0; padding: 0; }
@@ -60,7 +60,7 @@ legend { padding: 0; }
 .help-link-icon { display: none; flex: 0 0 auto; }
 .vertical-divider { width: 1px; height: 24px; background: var(--color-grey100); }
 .language-button { border: 0; background: none; padding: 8px 0; color: var(--color-primary); font-weight: 500; }
-.save-header { font-size: 16px; font-weight: 500; text-decoration: none; }
+.save-header { font-size: var(--type-small-size); line-height: var(--type-small-leading); font-weight: 500; text-decoration: none; }
 .progress-track { height: 4px; background: var(--color-grey100); }
 /* Progress fills scale on the compositor. Width stays 100%; the TSX passes --progress (0–1) to set the fill. */
 .progress-fill { width: 100%; height: 100%; background: var(--color-primary); transform: scaleX(var(--progress, 1)); transform-origin: left; }
@@ -74,7 +74,7 @@ legend { padding: 0; }
 .preflow-column > .icon-circle.large + .page-heading { gap: 16px; margin-top: -12px; }
 .preflow-column.screen-09-4-submitted > .icon-circle.large + .page-heading,
 .preflow-column.screen-12-2-application-saved > .icon-circle.large + .page-heading { margin-top: -16px; }
-.preflow-column.screen-09-4-submitted > .page-heading { margin-bottom: -16px; }
+.preflow-column.screen-09-4-submitted > .page-heading { margin-bottom: -8px; }
 .preflow-column .btn.secondary { border-width: 1.5px; }
 .step-count { color: var(--color-text-muted); font-size: 14px; line-height: 20px; font-weight: 600; padding-bottom: 16px; }
 .step-list { list-style: none; }
@@ -108,7 +108,7 @@ legend { padding: 0; }
 button.rail-label:hover { color: var(--color-primary); }
 .rail-group-label { padding: 4px 0 12px 36px; color: var(--color-text-muted); font-size: 12px; line-height: 16px; font-weight: var(--font-weight-semibold); }
 .status-icon { display: block; flex: 0 0 24px; }
-.status-line { font-size: 12px; line-height: 16px; font-weight: var(--font-weight-medium); }
+.status-line { font-size: 12px; line-height: 16px; font-weight: var(--font-weight-medium); text-wrap: pretty; }
 .status-line.status-not_started, .status-line.status-locked { color: var(--color-grey700); }
 .status-line.status-in_progress, .status-line.status-waiting { color: var(--color-primary); }
 .status-line.status-needs_attention { color: var(--color-warning); }
@@ -193,7 +193,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .privacy-consent .stack-sm, .preferences-section .stack-sm { gap: 4px !important; }
 .preferences-section { display: flex; flex-direction: column; gap: 12px; }
 .preferences-heading { display: flex; flex-direction: column; gap: 2px; }
-.preferences-heading h2 { font-size: 20px; line-height: 28px; }
+.preferences-heading h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
 .preferences-section > .card { gap: 16px; }
 .preferences-section .field { display: block; }
 .preferences-section .field > .helper { margin-top: 4px; margin-bottom: 16px; }
@@ -226,7 +226,9 @@ button.rail-label:hover { color: var(--color-primary); }
 .ready-list { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .consent-intro { display: flex; flex-direction: column; gap: 8px; }
 .legal-placeholder { border: 1px dashed var(--color-grey500); } /* prototype placeholder: the only dashed callout */
-.tax-country-row { padding: 16px 0; border-top: 1px solid var(--color-divider); }
+.tax-country-row { padding: var(--spacing-s-medium) 0 0; border-top: 1px solid var(--color-divider); }
+:is(.helper, p.small, .status-card > p, .address-lookup .small > p) > svg { vertical-align: -2px; }
+.side-panel-body > h3 { font-family: var(--font-body); font-size: var(--type-subsection-size); line-height: var(--type-subsection-leading); font-weight: var(--font-weight-semibold); }
 .signer-invitation .alert { gap: 16px; }
 .signer-invitation .alert-body { font-size: 16px; line-height: 24px; }
 .screen-02-2-eligible > .icon-circle.large { width: 64px; height: 64px; flex-basis: 64px; }
@@ -351,10 +353,10 @@ button.rail-label:hover { color: var(--color-primary); }
 .screen-04-4-industry .choice-grid.single { gap: 0; }
 .screen-04-4-industry .choice-grid.single .choice-tile { padding: 16px; border-width: 0 0 1px; border-radius: 0; }
 .screen-04-4-industry .choice-grid.single .choice-tile:has([data-checked]) { padding: 15px; border: 2px solid var(--color-primary); border-radius: 4px; }
-.screen-04-4-industry .industry-assistance { margin-top: var(--spacing-s-xsmall); border-top: 1px solid var(--color-divider); }
-.screen-04-4-industry .industry-assistance-option { padding: var(--spacing-s-normal) 0; }
+.screen-04-4-industry .industry-assistance { margin-top: 0; border-top: 1px solid var(--color-divider); }
+.screen-04-4-industry .industry-assistance-option { padding: var(--spacing-s-normal) 0 0; }
 .screen-04-4-industry .industry-assistance-option + .industry-assistance-option { border-top: 1px solid var(--color-divider); }
-.screen-04-4-industry .industry-description { padding-top: var(--spacing-s-medium); border-top: 1px solid var(--color-divider); }
+.screen-04-4-industry .industry-description { margin-top: var(--spacing-s-normal); padding-top: var(--spacing-s-medium); border-top: 1px solid var(--color-divider); }
 .screen-04-4-industry .field.full > .input[type='number'] { width: 120px; }
 .activity-question { display: flex; flex-direction: column; gap: 12px; }
 .activity-breakdown { display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--color-divider); }
@@ -1070,7 +1072,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 /* Status card with a centred progress state (06-3, 06-3b): form-card padding, content centred. */
 .card.center { align-items: center; }
 .consent-section { display: flex; flex-direction: column; gap: 12px; }
-.consent-intro h2 { font-size: 20px; line-height: 28px; }
+.consent-intro h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
 .consent-item { gap: 12px; }
 .consent-item h3 { font-family: var(--font-body); font-size: 16px; line-height: 24px; font-weight: 600; }
 .consent-item.optional { box-shadow: none; border: 1px solid var(--color-divider); }
@@ -1131,11 +1133,11 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   h1 { font-size: var(--type-page-title-size); line-height: var(--type-page-title-leading); letter-spacing: var(--type-page-title-tracking); }
   .content-column.in-flow h1 { font-size: var(--type-page-title-sm-size); line-height: var(--type-page-title-sm-leading); letter-spacing: var(--type-page-title-tracking); }
   .lead { font-size: 16px; line-height: 24px; }
-  .modal-header h2 { font-size: 20px; line-height: 28px; }
+  .modal-header h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
   .next-step-copy h2, .start-application-copy h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
 
-  /* Gutters: bottom clears the prototype bar. */
-  .main-column, .preflow-main { padding: 24px 16px 96px; }
+  /* Gutters: bottom clears the two-row mobile prototype bar. */
+  .main-column, .preflow-main { padding: 24px 16px 136px; }
   .preflow-column.w560, .preflow-column.w640, .preflow-column.w880 { width: 100%; }
   .preflow-column { gap: 24px; }
 
@@ -1258,7 +1260,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .inline-disclosure { text-align: left; }
   .card > .row-between > .btn { flex: 0 0 auto; }
   .person-head { flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
-  .person-head > .avatar { width: 40px; height: 40px; font-size: 15px; line-height: 20px; }
+  .person-head > .avatar { width: 40px; height: 40px; font-size: var(--type-small-size); line-height: var(--type-small-leading); }
   .person-head > .grow { flex: 1 1 calc(100% - 52px); min-width: 0; }
   .person-info { gap: 6px; }
   .person-name-row { gap: 4px 8px; }

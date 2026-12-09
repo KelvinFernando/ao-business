@@ -5,10 +5,10 @@
    to 12px above the first card (the page stack gap is larger), so it reads as part of the list, not a stray link.
    The toggle's text ends on the Edit text lane: card padding minus the toggle's own inline padding. */
 .review-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-s-small); padding-left: var(--spacing-s-xxsmall); padding-right: calc(var(--review-edit-inset, var(--spacing-s-large)) - var(--review-toggle-pad)); margin-bottom: var(--review-controls-pull, -12px); --review-toggle-pad: 10px; }
-.review-count { margin: 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--color-text-muted); }
-.review-toggle-all { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--review-toggle-pad); border: 0; border-radius: var(--radius-input, 8px); background: none; color: var(--color-primary); font: inherit; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease-out; }
+.review-count { margin: 0; font-size: var(--type-small-size); line-height: var(--type-small-leading); font-weight: 500; color: var(--color-text-muted); }
+.review-toggle-all { display: inline-flex; align-items: center; gap: var(--spacing-s-xsmall); min-height: 44px; padding: 0 var(--review-toggle-pad); border: 0; border-radius: var(--radius-input); background: none; color: var(--color-primary); font: inherit; font-size: var(--type-small-size); line-height: var(--type-small-leading); font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color var(--motion-exit) var(--ease-exit); }
 @media (hover: hover) and (pointer: fine) { .review-toggle-all:hover { background: color-mix(in srgb, var(--color-primary) 8%, transparent); } }
-.review-toggle-all:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.review-toggle-all:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
 .review-toggle-all svg { flex: 0 0 auto; }
 .review-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-s-normal); }
 .review-card-head h2, .review-card-head h3 { display: flex; align-items: center; gap: var(--spacing-s-xsmall); }
