@@ -38,6 +38,25 @@ test('04-4 shows the activity breakdown only when the business has other activit
   expect(screen.getByLabelText('Percentage for other activity 1')).toHaveValue('20')
 })
 
+test('04-4 total says how far the activities are from 100% as the applicant types', async () => {
+  const user = userEvent.setup()
+  await open('04-4-industry')
+  const other = screen.getByLabelText('Percentage for other activity 1')
+  const total = () => document.getElementById('activity-total')
+
+  await user.clear(other)
+  await user.type(other, '100')
+  await user.tab()
+  expect(total()).toHaveTextContent('Total: 180% · 80% too much')
+  expect(total()).toHaveClass('over')
+
+  await user.clear(other)
+  await user.type(other, '5')
+  await user.tab()
+  expect(total()).toHaveTextContent('Total: 85% · 15% remaining')
+  expect(total()).not.toHaveClass('over')
+})
+
 test('04-4 saves the main activity as 100% when the answer is No', async () => {
   const user = userEvent.setup()
   await open('04-4-industry')

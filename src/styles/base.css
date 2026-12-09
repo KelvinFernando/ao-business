@@ -1625,6 +1625,9 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 :is(.activity-total, .review-total) > strong { display: inline-flex; align-items: center; gap: var(--spacing-s-xsmall); color: inherit; font-weight: inherit; }
 :is(.activity-total, .review-total) svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--color-success); }
 .activity-total:focus { outline: none; }
+/* Over 100%: the 05-1 ownership overage language (red, “too much”), on the badge.error pairing. */
+.activity-total.over { background: var(--color-error-bg); color: var(--color-error); }
+.activity-total.over svg { color: inherit; }
 
 /* 04-4 activity rows (CD-14): one grid for every row; the remove link centres on the 48px controls. */
 .activity-row { display: grid; grid-template-columns: minmax(0, 1fr) 104px 64px; align-items: end; column-gap: var(--spacing-s-normal); }
