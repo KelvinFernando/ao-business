@@ -14,6 +14,18 @@ async function open(route: string) {
   return view
 }
 
+test('02-1 prequal confirms business ownership in one click and routes No to advisor', async () => {
+  const user = userEvent.setup()
+  const view = await open('02-1-prequal')
+  const ownershipGroup = within(screen.getByRole('radiogroup', { name: 'Confirm all of these apply to your business' }))
+  expect(ownershipGroup.getByRole('radio', { name: 'Yes, all of these apply' })).toHaveAttribute('aria-checked', 'true')
+  await user.click(ownershipGroup.getByRole('radio', { name: 'No, one or more doesn’t apply' }))
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await settle()
+  expect(currentRouteId()).toBe('02-3-assistance')
+  view.unmount()
+})
+
 test('02-1 prequal asks whether the account will be used for a trust and routes Yes to advisor', async () => {
   const user = userEvent.setup()
   const view = await open('02-1-prequal')
@@ -167,5 +179,65 @@ test('07-1 includes intended use of account and opening deposit source questions
   const view = await open('07-1-tax-residency')
   expect(screen.getByRole('group', { name: 'What will the business use this account for?' })).toBeInTheDocument()
   expect(screen.getByRole('group', { name: 'Where will the opening deposit come from?' })).toBeInTheDocument()
+  view.unmount()
+})
+
+test('04-1 automatically detects businesses operating under 6 months from the start date', async () => {
+  const user = userEvent.setup()
+  const view = await open('04-1-business-details')
+
+  // Seeded date is May 1, 2019 -> no under-6-months alert
+  expect(screen.queryByText('Operating under 6 months')).not.toBeInTheDocument()
+
+  // Set start date to ~2 months ago
+  const recent = new Date()
+  recent.setMonth(recent.getMonth() - 2)
+  const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(recent)
+
+  const dayInput = screen.getByLabelText('When did the business start its operations? day')
+  const yearInput = screen.getByLabelText('When did the business start its operations? year')
+  await user.clear(dayInput)
+  await user.type(dayInput, String(recent.getDate()))
+  await user.click(screen.getByRole('combobox', { name: 'When did the business start its operations? month' }))
+  await user.click(screen.getByRole('option', { name: monthName }))
+  await user.clear(yearInput)
+  await user.type(yearInput, String(recent.getFullYear()))
+  await settle()
+
+  expect(screen.getByText('Operating under 6 months')).toBeInTheDocument()
+  expect(screen.getByText(/business plan or recent invoices/i)).toBeInTheDocument()
+  view.unmount()
+})
+
+test('04-3 manual address keeps Own/Rent and move-in date parity with 04-2', async () => {
+  const view = await open('04-3-address-manual')
+  expect(screen.getByRole('radiogroup', { name: 'Does your business own or rent this location?' })).toBeInTheDocument()
+  expect(screen.getByLabelText('When did you move to this location? month')).toBeInTheDocument()
+  expect(screen.getByLabelText('When did you move to this location? year')).toBeInTheDocument()
+  view.unmount()
+})
+
+test('09-1 expands all review cards by default, shows registrations cleanly, and locks structure on Edit', async () => {
+  const user = userEvent.setup()
+  sessionStorage.clear()
+  window.history.replaceState({ usr: { prototypeJump: true }, key: 'overview-ready', idx: 0 }, '', '#/01-0-overview?v=ready&clean=1')
+  const view = render(<App/>)
+  await settle()
+
+  window.history.pushState({ usr: { prototypeJump: true }, key: '09-1', idx: 1 }, '', '#/09-1-review?clean=1')
+  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state })) })
+  await settle()
+
+  // All 6 cards expanded by default -> Collapse all button is shown and BN + NEQ are visible
+  expect(screen.getByRole('button', { name: 'Collapse all sections' })).toBeInTheDocument()
+  expect(screen.getByText('Business number (Quebec)')).toBeInTheDocument()
+  expect(screen.getByText('Quebec enterprise number (NEQ)')).toBeInTheDocument()
+
+  // Clicking Edit on Business details opens 04-1 with Business structure genuinely locked
+  await user.click(screen.getByRole('button', { name: 'Edit Business details' }))
+  await settle()
+  expect(currentRouteId()).toBe('04-1-business-details')
+  expect(screen.getByText(/Business structure can’t be changed after setup/i)).toBeInTheDocument()
+  expect(screen.queryByRole('radiogroup', { name: /What ownership structure does your business have/i })).not.toBeInTheDocument()
   view.unmount()
 })

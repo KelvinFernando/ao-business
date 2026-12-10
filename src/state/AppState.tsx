@@ -65,10 +65,10 @@ export interface DemoState extends AppModel {
 }
 
 // Pre-qualification answers. MVP assumption: these are NOT retained into the application (see docs/dao-iteration-notes.md).
-// A fresh start shows the 10 gates unanswered (PREQUAL_START_BLANK, audit N5). Demo presets keep these seeded answers.
+// A fresh start shows the gates unanswered (PREQUAL_START_BLANK, audit N5). Demo presets keep these seeded answers.
 const seededPrequal: Record<string, unknown> = {
-  supportedStructure: 'Yes', registeredInCanada: 'Yes', applicantIsOwnerSigner: 'Yes', ownersMax4: 'Yes', signersAllOwners: 'Yes',
-  ownersAllIndividuals: 'Yes', all18: 'Yes', allInCanada: 'Yes', onBehalf: 'No', usedForTrust: 'No',
+  businessOwnershipConfirmed: 'Yes', applicantIsOwnerSigner: 'Yes', signersAllOwners: 'Yes',
+  onBehalf: 'No', usedForTrust: 'No',
 }
 
 const initialData: Record<string, unknown> = {
@@ -250,6 +250,7 @@ export function nextAction(model: AppModel): SectionId | null {
 }
 
 export const reviewLocked = (model: AppModel) => sectionStatus(model, 'review').status === 'locked'
+export const isIdentityLocked = (model: AppModel) => sectionStatus(model, 'you_id').status === 'complete'
 
 export type AppAction =
   | { type: 'set'; key: string; value: unknown }
@@ -358,7 +359,7 @@ interface AppContextValue {
   applyChange: (change: ChangeId, dataKey: string, value: unknown) => void
   markSubmitted: () => void
   applyPreset: (preset: DemoPreset) => void
-  go: (route: string, variant?: string, options?: { prototypeJump?: boolean }) => void
+  go: (route: string, variant?: string, options?: { prototypeJump?: boolean; returnTo?: string }) => void
   saveExit: () => void
   markSaved: () => void
   discardChanges: () => void
@@ -427,10 +428,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     update({ type: 'replace', state: { ...checkpoint.current, dirty: false } })
   }, [update])
 
-  const go = useCallback((route: string, variant = 'default', options: { prototypeJump?: boolean } = {}) => {
+  const go = useCallback((route: string, variant = 'default', options: { prototypeJump?: boolean; returnTo?: string } = {}) => {
     markSaved()
     setOverlay(null)
-    navigate(`/${route}?v=${variant}`, { state: options.prototypeJump ? { prototypeJump: true } : { inApp: true } })
+    navigate(`/${route}?v=${variant}`, { state: options.prototypeJump ? { prototypeJump: true } : { inApp: true, ...(options.returnTo ? { returnTo: options.returnTo } : {}) } })
     window.scrollTo(0, 0)
   }, [markSaved, navigate])
 

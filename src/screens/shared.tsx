@@ -229,7 +229,9 @@ export function ReviewCards() {
     }
     return rows
   })
-  const ownLease = text(state.data.ownLease)
+  const ownLease = text(state.data.ownLease) === 'Lease' ? 'Rent' : text(state.data.ownLease)
+  const businessUnit = text(state.data.unit).trim()
+  const businessAddressLine = [text(state.data.street), businessUnit, `${text(state.data.city)} ${text(state.data.province)} ${text(state.data.postal)}`.trim()].filter(Boolean).join(', ')
   const businessMoveDate = [text(state.data.businessMoveMonth), text(state.data.businessMoveYear)].filter(Boolean).join(' ')
   const homeMoveDate = [text(state.data.homeMoveMonth), text(state.data.homeMoveYear)].filter(Boolean).join(' ')
   const rawRevenue = text(state.data.revenue).trim()
@@ -258,7 +260,7 @@ export function ReviewCards() {
         ['Communication language', language],
         ['Business registered', isRegistered],
         ...registrationRows,
-        ['Business address', `${text(state.data.street)}, ${text(state.data.city)} ${text(state.data.province)} ${text(state.data.postal)}`],
+        ['Business address', businessAddressLine],
         ['Mailing address', text(state.data.mailingSame) === 'Yes' ? 'Same as business address' : text(state.data.mailingAddress)],
         ['Own or rent the property', ownLease],
         ...(businessMoveDate ? [['At this location since', businessMoveDate] as [string, string]] : []),

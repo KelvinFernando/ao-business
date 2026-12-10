@@ -110,7 +110,7 @@ export function OverviewScreen() {
       remind={waiting ? () => showToast(`Reminder sent to ${current.waitingOn?.[0]}`) : undefined}/>
   })
 
-  const beforeRow = <SectionRow key="before" title={BEFORE_LABEL} status={beforeDone ? 'complete' : 'in_progress'} action={next === 'before' ? { label: `Finish ${BEFORE_LABEL}`, onClick: () => go('02-5-about-you'), primary: true } : undefined}/>
+  const beforeRow = <SectionRow key="before" title={BEFORE_LABEL} status={beforeDone ? 'complete' : 'in_progress'} action={next === 'before' ? { label: `Finish ${BEFORE_LABEL}`, onClick: () => go('02-5-about-you'), primary: true } : undefined} edit={beforeDone ? () => go('02-5-about-you', 'edit', { returnTo: '01-0-overview' }) : undefined}/>
   const reviewRow = <SectionRow key="review" title={REVIEW_LABEL} status={review.status} ready={review.status === 'complete'} gate action={next === 'review' ? { label: REVIEW_LABEL, onClick: () => go('09-1-review'), primary: true } : undefined}/>
 
   return <>

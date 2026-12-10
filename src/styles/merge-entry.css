@@ -21,6 +21,17 @@
   .start-actions .btn { width: 100%; }
 }
 
+/* 02-1 Pre-qualification: one-click confirmation. It reads as one question row: the same question type,
+   white surface and radio tiles as the rows in the cards below it, with the answer under the list. */
+.prequal-confirm-copy { flex: 0 0 auto; gap: var(--spacing-s-xsmall); padding-top: 20px; } /* 20px: matches .question-row, so the title sits 16 above the question */
+.prequal-confirm-list li::marker { color: var(--color-text-muted); }
+.prequal-confirm-card > .yesno-field { margin-top: 20px; }
+.yesno.prequal-confirm-choices { width: 100%; grid-auto-flow: initial; grid-template-columns: repeat(2, auto); } /* auto, not 1fr: the longer “No” label keeps one line and the pair still fills the row */
+.yesno.prequal-confirm-choices .choice-tile { min-inline-size: 0; align-items: center; }
+@media (max-width: 560px) {
+  .yesno.prequal-confirm-choices { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* 02-3 Assistance: what to bring */
 .assistance-prepare h2 { font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); }
 .entry-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); }

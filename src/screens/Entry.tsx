@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { CalendarDays, Check, ChevronRight, Copy, CreditCard, FileText, IdCard, Info, LockKeyhole, MapPin, Mail, Pencil, Phone, UserRound, UsersRound } from 'lucide-react'
 import { ActionBar, Alert, Badge, Button, Card, Checkbox, ErrorSummary, Field, LinkButton, OtpInput, YesNo } from '../components/ui'
-import { chosenPackage, personMaskedPhone, text, useApp } from '../state/AppState'
+import { chosenPackage, isIdentityLocked, personMaskedPhone, text, useApp } from '../state/AppState'
+import { BEFORE_LABEL } from '../flow/sections'
 import { PackageSelector, PageHeader } from './shared'
 import { ADVISOR_HOURS, APPLICATION_TIME, CHANGE_MOBILE_INLINE, CODE_EXPIRY_MINUTES, MAX_OWNERS, PACKAGE_NAMES, PACKAGE_PRICES, PHONE_WAIT_MINUTES } from '../config/placeholders'
 
@@ -47,15 +49,15 @@ export function PackageScreen() {
 /* SCREEN 3 — Pre-qualification. Answers one question: “Can you continue with this digital application?”
    Only eligibility gates. MVP assumption: answers are not retained, so nothing here pre-fills the application. */
 type Gate = { key: string; question: string; help?: string; pass: 'Yes' | 'No' }
+const ownershipStatements = [
+  'The business is a sole proprietorship, partnership or corporation (not a non-profit, trust or co-operative)',
+  'The business’s head office is in Canada',
+  `All owners are individuals (not another business, trust or organization), with ${MAX_OWNERS} owners or fewer including you`,
+  'All owners are residents of Canada and at least 18 years old',
+]
+const OWNERSHIP_KEY = 'businessOwnershipConfirmed'
+const OWNERSHIP_LABEL = 'Confirm all of these apply to your business'
 const prequalGroups: { title: string; gates: Gate[] }[] = [
-  { title: 'How the business is owned and operated', gates: [
-    { key: 'supportedStructure', question: 'Is the business a sole proprietorship, a partnership or a corporation?', help: 'Select “No” for a non-profit, trust, co-operative or another structure.', pass: 'Yes' },
-    { key: 'registeredInCanada', question: 'Is your business’s head office in Canada?', pass: 'Yes' },
-    { key: 'ownersAllIndividuals', question: 'Is your business only owned by individuals?', help: 'Select “No” if another business, trust, or organization owns part or all of the business.', pass: 'Yes' },
-    { key: 'all18', question: 'Are all owners at least 18 years old?', pass: 'Yes' },
-    { key: 'allInCanada', question: 'Are all owners residents of Canada?', pass: 'Yes' },
-    { key: 'ownersMax4', question: `Does the business have ${MAX_OWNERS} owners or fewer, including you?`, pass: 'Yes' },
-  ] },
   { title: 'Who can manage the bank account', gates: [
     { key: 'applicantIsOwnerSigner', question: 'Are you an owner of the business, with authority to sign for it?', pass: 'Yes' },
     { key: 'signersAllOwners', question: 'Are all signers also owners?', help: 'A signer is a person authorized to carry out banking tasks for the business. Not every owner has to sign.', pass: 'Yes' },
@@ -70,18 +72,42 @@ const allGates = prequalGroups.flatMap((group) => group.gates)
 export function PrequalScreen() {
   const { state, set, go } = useApp()
   const [attempted, setAttempted] = useState(false)
-  const unanswered = allGates.filter(({ key }) => !text(state.data[key]))
+  const ownershipValue = text(state.data[OWNERSHIP_KEY])
+  const unanswered = [
+    ...(!ownershipValue ? [{ id: OWNERSHIP_KEY, label: OWNERSHIP_LABEL }] : []),
+    ...allGates.filter(({ key }) => !text(state.data[key])).map(({ key, question }) => ({ id: key, label: question })),
+  ]
   const next = () => {
     setAttempted(true)
     if (unanswered.length) return
     if (text(state.data.applicantIsOwnerSigner) !== 'Yes') return go('02-4-not-supported')
-    if (allGates.some((gate) => text(state.data[gate.key]) !== gate.pass)) return go('02-3-assistance')
+    if (ownershipValue !== 'Yes' || allGates.some((gate) => text(state.data[gate.key]) !== gate.pass)) return go('02-3-assistance')
     go('02-5-about-you')
   }
   return <>
-    {attempted && unanswered.length > 0 && <ErrorSummary title="Answer all the questions to continue." items={unanswered.map(({ key, question }) => ({ id: key, label: question }))}/>}
+    {attempted && unanswered.length > 0 && <ErrorSummary title="Answer all the questions to continue." items={unanswered}/>}
     <PageHeader eyebrow="Eligibility check · Step 1 of 3" title="Tell us about your business" lead="We’ll use your answers to make sure you can apply for an account online. We don’t keep your answers. You’ll give your business details in the application."/>
     <div className="question-cards">
+      <Card id={OWNERSHIP_KEY} className="question-card prequal-confirm-card" title="How the business is owned and operated">
+        <div className="question-copy prequal-confirm-copy">
+          <p className="question">{OWNERSHIP_LABEL}</p>
+          <ul className="entry-list prequal-confirm-list">
+            {ownershipStatements.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </div>
+        <YesNo
+          name={OWNERSHIP_KEY}
+          label={OWNERSHIP_LABEL}
+          value={ownershipValue}
+          onChange={(value) => set(OWNERSHIP_KEY, value)}
+          options={[
+            { value: 'Yes', label: 'Yes, all of these apply' },
+            { value: 'No', label: 'No, one or more doesn’t apply' },
+          ]}
+          className="prequal-confirm-choices"
+          error={attempted && !ownershipValue ? 'Select an answer.' : undefined}
+        />
+      </Card>
       {prequalGroups.map((group) => <Card key={group.title} className="question-card" title={group.title}>{group.gates.map(({ key, question, help }) => <div className="question-row" key={key} id={key}><div className="question-copy"><p className="question">{question}</p>{help && <p className="helper">{help}</p>}</div><div className="answer-slot"><YesNo compact name={key} label={question} value={text(state.data[key])} onChange={(value) => set(key, value)} error={attempted && !text(state.data[key]) ? 'Select an answer.' : undefined}/></div></div>)}</Card>)}
       <ActionBar back="02-0-start" onContinue={next}/>
     </div>
@@ -120,25 +146,50 @@ export function NotSupportedScreen() {
 /* SCREENS 5–7 — The standalone “Good news” screen is gone. Its message opens Tell us about you,
    and the consent items live on the same page: two required, marketing clearly optional. */
 export function AboutYouScreen() {
-  const { state, set, go } = useApp(); const [attempted, setAttempted] = useState(false)
+  const { state, set, go, setOverlay } = useApp(); const [attempted, setAttempted] = useState(false)
+  const location = useLocation()
+  const editing = new URLSearchParams(location.search).get('v') === 'edit'
+  const returnTo = (location.state as { returnTo?: string } | null)?.returnTo ?? '01-0-overview'
+  const idLocked = editing && isIdentityLocked(state)
   const errors: Record<string, string> = {}
-  if (!text(state.data.firstName).trim()) errors.firstName = 'Enter your first name.'
-  if (!text(state.data.lastName).trim()) errors.lastName = 'Enter your last name.'
+  if (!idLocked && !text(state.data.firstName).trim()) errors.firstName = 'Enter your first name.'
+  if (!idLocked && !text(state.data.lastName).trim()) errors.lastName = 'Enter your last name.'
   if (!/^\S+@\S+\.\S+$/.test(text(state.data.email))) errors.email = 'Enter a valid email address.'
-  if (text(state.data.mobile).replace(/\D/g, '').length !== 10) errors.mobile = 'Enter a valid 10-digit mobile phone number.'
-  if (state.data.privacyConsent !== true) errors.privacyPolicyAgreed = 'Check the box to continue.'
-  if (state.data.verificationConsent !== true) errors.verificationConsent = 'Check the box to continue.'
+  if (!editing && text(state.data.mobile).replace(/\D/g, '').length !== 10) errors.mobile = 'Enter a valid 10-digit mobile phone number.'
+  if (!editing && state.data.privacyConsent !== true) errors.privacyPolicyAgreed = 'Check the box to continue.'
+  if (!editing && state.data.verificationConsent !== true) errors.verificationConsent = 'Check the box to continue.'
   const summaryLabels: Record<string, string> = { privacyPolicyAgreed: 'Agree to National Bank’s Privacy Policy', verificationConsent: 'Agree to third-party information verification' }
+  const submit = () => {
+    setAttempted(true)
+    if (Object.keys(errors).length) return
+    go(editing ? returnTo : '02-6-verify-phone')
+  }
   return <>
     {attempted && Object.keys(errors).length > 0 && <ErrorSummary title="There’s information to fix" items={Object.entries(errors).map(([id, label]) => ({ id, label: summaryLabels[id] ?? label }))}/>}
-    <div className="qualified-banner" role="status"><Alert tone="success" title="Good news, you can apply online">Let’s start your application.</Alert></div>
-    <PageHeader eyebrow="About you · Step 2 of 3" title="Tell us about you" lead="We’ll use this to start your application and keep it secure."/>
+    {!editing && <div className="qualified-banner" role="status"><Alert tone="success" title="Good news, you can apply online">Let’s start your application.</Alert></div>}
+    <PageHeader
+      eyebrow={editing ? BEFORE_LABEL : 'About you · Step 2 of 3'}
+      title={editing ? 'Your details' : 'Tell us about you'}
+      lead={editing
+        ? (idLocked ? 'Your legal name is locked after identity verification. You can still update your email or marketing preference.' : 'Update your name or email address. Your changes update everywhere in this application.')
+        : 'We’ll use this to start your application and keep it secure.'}
+    />
     <Card className="about-you-fields" title="Your name and contact details">
-      <div className="name-group"><div className="form-row"><Field id="firstName" label="First name" autoComplete="given-name" value={text(state.data.firstName)} onChange={(v) => set('firstName', v)} error={attempted ? errors.firstName : undefined}/><Field id="lastName" label="Last name" autoComplete="family-name" value={text(state.data.lastName)} onChange={(v) => set('lastName', v)} error={attempted ? errors.lastName : undefined}/></div><p className="helper">Enter your name exactly as it appears on your government-issued ID.</p></div>
+      <div className="name-group">
+        <div className="form-row">
+          <Field id="firstName" label="First name" autoComplete="given-name" value={text(state.data.firstName)} onChange={(v) => set('firstName', v)} readOnly={idLocked} trailing={idLocked ? <LockKeyhole size={16} aria-hidden="true"/> : undefined} error={attempted ? errors.firstName : undefined}/>
+          <Field id="lastName" label="Last name" autoComplete="family-name" value={text(state.data.lastName)} onChange={(v) => set('lastName', v)} readOnly={idLocked} trailing={idLocked ? <LockKeyhole size={16} aria-hidden="true"/> : undefined} error={attempted ? errors.lastName : undefined}/>
+        </div>
+        <p className="helper">{idLocked
+          ? <>Locked after identity verification. To change your legal name, <LinkButton onClick={() => setOverlay('help')}>contact customer service</LinkButton>.</>
+          : 'Enter your name exactly as it appears on your government-issued ID.'}</p>
+      </div>
       <Field id="email" label="Email address" type="email" autoComplete="email" value={text(state.data.email)} onChange={(v) => set('email', v)} helper="We’ll use this to keep you informed about your application." helperPosition="after" width="full" error={attempted ? errors.email : undefined}/>
-      <Field id="mobile" label="Personal mobile number" type="tel" prefix="+1" inputMode="tel" autoComplete="tel-national" value={text(state.data.mobile)} onChange={(v) => set('mobile', v)} helper={<span className="helper-lines"><span>This number must be able to receive text messages. We’ll send you a code now to confirm the number is yours.</span><span>If you leave before finishing your application, we’ll use it to verify your identity when you return.</span></span>} helperPosition="after" width="full" error={attempted ? errors.mobile : undefined}/>
+      <Field id="mobile" label="Personal mobile number" type="tel" prefix="+1" inputMode="tel" autoComplete="tel-national" value={text(state.data.mobile)} onChange={(v) => set('mobile', v)} readOnly={editing} trailing={editing ? <Badge tone="success"><Check size={14} aria-hidden="true"/>Verified</Badge> : undefined} helper={editing
+        ? 'You confirmed this number with a code. To change it, contact us.'
+        : <span className="helper-lines"><span>This number must be able to receive text messages. We’ll send you a code now to confirm the number is yours.</span><span>If you leave before finishing your application, we’ll use it to verify your identity when you return.</span></span>} helperPosition="after" width="full" error={attempted ? errors.mobile : undefined}/>
     </Card>
-    <Card className="consent-card" title="Your consent" subtitle="You’ll read and sign the account agreement at the end.">
+    {!editing && <Card className="consent-card" title="Your consent" subtitle="You’ll read and sign the account agreement at the end.">
       <div className="consent-item">
         <h3>National Bank’s Privacy Policy</h3>
         <p className="small">Protecting your information is important to us. Learn how National Bank collects, uses and protects your personal information, and about your privacy rights, by <a href="about:blank" target="_blank" rel="noopener">reading our Privacy Policy<span className="sr-only"> (opens in a new tab)</span></a>.</p>
@@ -152,13 +203,13 @@ export function AboutYouScreen() {
         <div className="panel legal-placeholder"><strong className="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong><p className="small">{'{Bureau names, soft vs. hard inquiry, effect on credit score, retention.}'}</p></div>
         <Checkbox id="verificationConsent" checked={state.data.verificationConsent === true} onChange={(v) => set('verificationConsent', v)} label="I agree to National Bank obtaining and using this information to process my application." error={attempted ? errors.verificationConsent : undefined}/>
       </div>
-    </Card>
+    </Card>}
     <Card className="compact consent-item optional">
       <h3>Marketing communications <span className="optional-label">(optional)</span></h3>
       <p className="small">Get updates about National Bank products, services and offers that may be relevant to you and your business.</p>
       <Checkbox id="marketingConsent" checked={state.data.marketingConsent === true} onChange={(v) => set('marketingConsent', v)} label="I agree to receive personalized offers and promotional communications from National Bank." helper="This doesn’t affect your application. You can change it at any time."/>
     </Card>
-    <ActionBar back="02-1-prequal" onContinue={() => { setAttempted(true); if (!Object.keys(errors).length) go('02-6-verify-phone') }}/>
+    <ActionBar back={editing ? returnTo : '02-1-prequal'} backLabel={editing ? 'Cancel' : 'Back'} continueLabel={editing ? 'Save and return' : 'Continue'} onContinue={submit}/>
   </>
 }
 

@@ -62,11 +62,18 @@ interface RailEntry { key: string; label: string; status: Status; reason?: strin
 
 function useRailEntries(screen: ScreenDef): RailEntry[] {
   const { go, state, setSection } = useApp()
+  const location = useLocation()
   const currentSection = sectionForScreen(screen.id)
   const currentPart = partForScreen(screen.id, currentSection)
   const before = sectionStatus(state, 'before')
   const beforeStatus: Status = before.status === 'complete' ? 'complete' : 'in_progress'
   const review = sectionStatus(state, 'review')
+  const openAboutYou = () => {
+    const returnTo = screen.id === '02-5-about-you'
+      ? ((location.state as { returnTo?: string } | null)?.returnTo ?? '01-0-overview')
+      : screen.id
+    go('02-5-about-you', 'edit', { returnTo })
+  }
   const openSection = (section: ApplicationSectionId) => {
     if (!isSectionAvailable(state, section)) return
     const route = routeForSection(state, section)
@@ -79,7 +86,15 @@ function useRailEntries(screen: ScreenDef): RailEntry[] {
     return current.reason
   }
   return [
-    { key: 'before', label: BEFORE_LABEL, status: beforeStatus, reason: currentSection === 'before' && currentPart ? `part ${currentPart} of ${beforeYouApplyParts.length}` : undefined, current: currentSection === 'before', substeps: currentSection === 'before' ? beforeYouApplyParts.map((part, index) => ({ label: part.label, current: currentPart === index + 1 })) : [] },
+    {
+      key: 'before',
+      label: BEFORE_LABEL,
+      status: beforeStatus,
+      reason: currentSection === 'before' && beforeStatus !== 'complete' && currentPart ? `part ${currentPart} of ${beforeYouApplyParts.length}` : undefined,
+      current: currentSection === 'before',
+      onClick: beforeStatus === 'complete' ? openAboutYou : undefined,
+      substeps: currentSection === 'before' && beforeStatus !== 'complete' ? beforeYouApplyParts.map((part, index) => ({ label: part.label, current: currentPart === index + 1 })) : [],
+    },
     ...applicationSectionOrder.map((section): RailEntry => {
       const current = sectionStatus(state, section)
       const config = sectionConfigs[section]
@@ -266,9 +281,10 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   useMilestoneArrival(screen.id)
   const forcedLeave = screen.id === '12-1-leave-dialog'
   const forcedHelp = screen.id === '12-7-help-panel'
-  const isFlow = screen.shell === 'flow' || screen.id === '09-7-change-impact' || forcedLeave || forcedHelp
+  const isAboutYouEdit = screen.id === '02-5-about-you' && new URLSearchParams(location.search).get('v') === 'edit'
+  const isFlow = screen.shell === 'flow' || screen.id === '09-7-change-impact' || forcedLeave || forcedHelp || isAboutYouEdit
   const isSigner = screen.shell === 'signer'
-  const isPre = screen.shell === 'pre' || screen.shell === 'status'
+  const isPre = !isFlow && (screen.shell === 'pre' || screen.shell === 'status')
   const isPrepare = screen.shell === 'prepare'
   const inBefore = sectionForScreen(screen.id) === 'before'
   const entries = useRailEntries(screen)
@@ -288,7 +304,7 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
   const navCollapsed = collapsed && !isSigner
   return <div className="app-shell"><a className="skip-link" href="#main-content" onClick={(event)=>{event.preventDefault();document.querySelector<HTMLElement>('#main-content h1')?.focus();document.getElementById('main-content')?.scrollIntoView()}}>Skip to main content</a>
     {/* Saving only means something once the applicant is verified, so “Save and finish later” starts after About you. */}
-    <Header save={showSidebar && !inBefore && !forcedLeave && !forcedHelp} language={screen.shell === 'pre' && screen.id.startsWith('02')} bordered={!showSidebar}/>
+    <Header save={showSidebar && (!inBefore || isAboutYouEdit) && !forcedLeave && !forcedHelp} language={screen.shell === 'pre' && screen.id.startsWith('02') && !isAboutYouEdit} bordered={!showSidebar}/>
     {showSidebar && <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{'--progress': progress / 100} as React.CSSProperties}/></div>}
     <main id="main-content" className={isPre ? 'preflow-main' : isPrepare ? 'prepare-body' : 'flow-body'} data-folding={(fold.folding && showSidebar) || undefined}>
       {/* Keyed per shell: flow and signer never share an <aside>, so the signer's forced-open rail never plays the fold. */}

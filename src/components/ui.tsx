@@ -191,10 +191,11 @@ export function ChoiceTiles({ name, label, value, onChange, options, columns = 2
   }}>{tiles}</CheckboxGroup>
 }
 
-export function YesNo({ name, label, value, onChange, compact = false, options = ['Yes','No'], error }: { name: string; label: string; value?: string; onChange: (value: string) => void; compact?: boolean; options?: string[]; error?: string }) {
+export function YesNo({ name, label, value, onChange, compact = false, options = ['Yes','No'], error, className = '' }: { name: string; label: string; value?: string; onChange: (value: string) => void; compact?: boolean; options?: ChoiceOption[]; error?: string; className?: string }) {
+  const items = options.map(normalize)
   return <UiField className="stack-sm yesno-field" invalid={!!error}>
-    <RadioGroup className={`yesno ${compact ? 'compact' : ''}`} name={name} aria-label={label} value={value || null} onValueChange={(next) => next !== null && onChange(next)}>
-      {options.map((option) => <label key={option} className="choice-tile"><Radio value={option} className="radio-dot"/><span className="choice-title">{option}</span></label>)}
+    <RadioGroup className={`yesno ${compact ? 'compact' : ''} ${className}`.trim()} name={name} aria-label={label} value={value || null} onValueChange={(next) => next !== null && onChange(next)}>
+      {items.map((option) => <label key={option.value} className="choice-tile"><Radio value={option.value} className="radio-dot"/><span className="choice-title">{option.label}</span></label>)}
     </RadioGroup>
     <FieldErrorText>{error}</FieldErrorText>
   </UiField>
