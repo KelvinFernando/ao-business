@@ -337,8 +337,9 @@ button.rail-label:hover { color: var(--color-primary); }
 .month-year-field > legend { margin-bottom: var(--spacing-s-xsmall); }
 .month-year-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; gap: var(--spacing-s-xsmall); max-width: 20.25rem; }
 .month-year-row > * { min-width: 0; }
+.structured-address { display: flex; flex-direction: column; gap: 20px; }
 .address-lookup { display: flex; flex-direction: column; gap: 20px; }
-.address-lookup > .field { gap: 8px; width: 560px; }
+.address-lookup > .field { gap: 8px; width: 560px; max-width: 100%; }
 .address-choice { display: flex; flex-direction: column; gap: 12px; }
 .address-input { position: relative; }
 .address-input .input { padding-right: 44px; }
@@ -347,7 +348,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .address-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 12px; border: 0; background: var(--color-white); text-align: left; }
 .address-option > span { display: flex; flex-direction: column; gap: 2px; }
 .address-option strong { line-height: 24px; }
-.address-option[data-value='manual'], .address-option:last-child { flex-direction: row; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--color-divider); color: var(--color-primary); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: underline; }
+.address-option[data-value='manual'] { flex-direction: row; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--color-divider); color: var(--color-primary); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: underline; }
 .address-option[data-highlighted] { background: var(--color-primary-tint); }
 .address-option:focus-visible { outline-offset: -2px; } /* inside a clipped list */
 .screen-04-4-industry .choice-grid.single { gap: 0; }

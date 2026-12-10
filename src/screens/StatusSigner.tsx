@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@ui-sdk/react/accordion'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { ArrowRight, CalendarDays, Check, ChevronDown, CircleCheck, Clock3, FileText, Info, Landmark, LockKeyhole, Mail, Phone, X } from 'lucide-react'
-import { ActionBar, Alert, Badge, Button, Card, Checkbox, DateField, EditLink, ErrorSummary, Field, FileRow, LinkButton, MonthYearField, SelectField, StatusTracker, YesNo } from '../components/ui'
+import { ActionBar, Alert, Badge, Button, Card, Checkbox, DateField, EditLink, ErrorSummary, Field, FileRow, LinkButton, MonthYearField, SelectField, StatusTracker, StructuredAddressFields, YesNo, type AddressSuggestion } from '../components/ui'
 import { addDays, formatLongDate, formatTime, submittedAt } from '../components/dates'
 import { bool, pronounsOf, text, useApp } from '../state/AppState'
 import { ADVISOR_HOURS, APPLICANT_CAN_CORRECT_SIGNER_CONTACT, APPLICATION_KEPT_DAYS, DOCUMENT_DUE_DAYS, INVITEE_CAN_EDIT_ENTERED_DETAILS, PACKAGE_NAMES, PACKAGE_PRICES, PHONE, REMINDER_WAIT_HOURS, REVIEW_TIME, SIGNER_INVITE_SENT, SIGNER_LINK_DAYS, UPLOAD_LIMIT } from '../config/placeholders'
@@ -36,16 +36,20 @@ export function ActionStatusScreen({ variant='default' }: { variant?:'default'|'
 }
 
 export function ReviewStatusScreen() {
-  return <><StatusHeading title="We’re reviewing your application" meta={updatedToday(16,10)}/><Card className="status-card"><Badge tone="tint">In progress with us</Badge><h2>Our team is reviewing your application</h2><p>Everyone has signed. Review usually takes {REVIEW_TIME}.</p><div className="summary-row"><Mail/><span><strong>How we’ll keep in touch</strong><br/><span className="small">We’ve emailed a confirmation to marie@boulangerielaval.ca. We’ll email you and update this page at each stage. We’ll only contact you if we need more information.</span></span></div><div className="panel">There’s nothing you need to do right now.</div></Card><StatusTracker mode="review"/><Questions/><StatusFoot/></>
+  const { state } = useApp()
+  return <><StatusHeading title="We’re reviewing your application" meta={updatedToday(16,10)}/><Card className="status-card"><Badge tone="tint">In progress with us</Badge><h2>Our team is reviewing your application</h2><p>Everyone has signed. Review usually takes {REVIEW_TIME}.</p><div className="summary-row"><Mail/><span><strong>How we’ll keep in touch</strong><br/><span className="small">We’ve emailed a confirmation to {text(state.data.email,'marie@boulangerielaval.ca')}. We’ll email you and update this page at each stage. We’ll only contact you if we need more information.</span></span></div><div className="panel">There’s nothing you need to do right now.</div></Card><StatusTracker mode="review"/><Questions/><StatusFoot/></>
 }
 
 export function ApprovedStatusScreen() {
   const {showToast,state}=useApp(); const [opened]=useState(()=>new Date()) // demo: the account opens on the day this page is shown
-  return <><StatusHeading title="Your business account is open" meta="Approved today"/><Card className="status-card success"><Badge tone="success"><Check size={14}/>Approved</Badge><DefinitionGrid items={[["Account","Transit XXXXX · Account •••• {last 4}"],["Package",`${PACKAGE_NAMES.digital} · ${PACKAGE_PRICES.digital} a month`],["Opened",formatLongDate(opened)]]}/><h2>Start using your account</h2><p><strong>Set up business online banking</strong><br/><span className="small muted">We emailed Marie a link to create {pronounsOf(state.people.find(person=>person.primary)).possessive} sign-in.</span></p><SigningAuthorityLater/><div className="row"><Button onClick={()=>showToast('Online banking enrolment opened')}>Set up online banking</Button><a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a></div></Card><StatusTracker mode="approved" compact/><Alert>We also emailed these details to marie@boulangerielaval.ca. Luc Gagnon was told the account is open, without any account numbers.</Alert><StatusFoot showInfo={false}/></>
+  const applicant=state.people.find(person=>person.primary)
+  const applicantFirst=applicant?.firstName||text(state.data.firstName,'Marie')
+  return <><StatusHeading title="Your business account is open" meta="Approved today"/><Card className="status-card success"><Badge tone="success"><Check size={14}/>Approved</Badge><DefinitionGrid items={[["Account","Transit XXXXX · Account •••• {last 4}"],["Package",`${PACKAGE_NAMES.digital} · ${PACKAGE_PRICES.digital} a month`],["Opened",formatLongDate(opened)]]}/><h2>Start using your account</h2><p><strong>Set up business online banking</strong><br/><span className="small muted">We emailed {applicantFirst} a link to create {pronounsOf(applicant).possessive} sign-in.</span></p><SigningAuthorityLater/><div className="row"><Button onClick={()=>showToast('Online banking enrolment opened')}>Set up online banking</Button><a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a></div></Card><StatusTracker mode="approved" compact/><Alert>We also emailed these details to {text(state.data.email,'marie@boulangerielaval.ca')}. Luc Gagnon was told the account is open, without any account numbers.</Alert><StatusFoot showInfo={false}/></>
 }
 
 export function DeclinedStatusScreen() {
-  return <><StatusHeading title="We weren’t able to approve your application" meta={updatedToday(14,5)}/><Card className="status-card neutral"><Badge>Decision made</Badge><h2>What this means</h2><p>We reviewed your application for Boulangerie Laval inc. and we’re not able to open a business account at this time. We also sent this decision to marie@boulangerielaval.ca.</p><p className="small muted">{'{What reasons we can share, and how — copy pending Compliance}'}</p><div className="panel"><strong>What you can do next</strong><p><Phone size={16}/> <strong>Talk to an advisor</strong><br/>Call us at 1 888 XXX-XXXX and give your reference number. An advisor can talk with you about your options.</p><p><Landmark size={16}/> <strong>Meet with us at a branch</strong><br/><a href="about:blank" target="_blank" rel="noopener">Book a meeting</a></p><p><strong>Explore other NBC business products</strong><br/><a href="https://www.nbc.ca/en/business.html">See other ways we can help your business</a></p></div><p className="small muted"><Info size={14}/> We’ve let Luc Gagnon know we couldn’t open the account, without sharing any details. {'{Wording pending Compliance}'}</p></Card><StatusTracker mode="declined"/><Questions type="declined"/><StatusFoot showInfo={false}/></>
+  const { state } = useApp()
+  return <><StatusHeading title="We weren’t able to approve your application" meta={updatedToday(14,5)}/><Card className="status-card neutral"><Badge>Decision made</Badge><h2>What this means</h2><p>We reviewed your application for {state.legalName} and we’re not able to open a business account at this time. We also sent this decision to {text(state.data.email,'marie@boulangerielaval.ca')}.</p><p className="small muted">{'{What reasons we can share, and how — copy pending Compliance}'}</p><div className="panel"><strong>What you can do next</strong><p><Phone size={16}/> <strong>Talk to an advisor</strong><br/>Call us at 1 888 XXX-XXXX and give your reference number. An advisor can talk with you about your options.</p><p><Landmark size={16}/> <strong>Meet with us at a branch</strong><br/><a href="about:blank" target="_blank" rel="noopener">Book a meeting</a></p><p><strong>Explore other NBC business products</strong><br/><a href="https://www.nbc.ca/en/business.html">See other ways we can help your business</a></p></div><p className="small muted"><Info size={14}/> We’ve let Luc Gagnon know we couldn’t open the account, without sharing any details. {'{Wording pending Compliance}'}</p></Card><StatusTracker mode="declined"/><Questions type="declined"/><StatusFoot showInfo={false}/></>
 }
 
 export function InvitationEmailScreen() {
@@ -94,17 +98,45 @@ export function SignerOverviewScreen() {
   </>
 }
 
+const signerHomeOptions: AddressSuggestion[] = [
+  { street: '4820 rue Fabre', city: 'Montréal', province: 'Quebec', postal: 'H2J 3V8' },
+  { street: '4820 avenue du Parc', city: 'Montréal', province: 'Quebec', postal: 'H2V 4E6' },
+  { street: '1250 boul. Saint-Martin O', city: 'Laval', province: 'Quebec', postal: 'H7S 1M9' },
+]
+
 export function SignerPersonalInfoScreen() {
   const { state, set, go } = useApp()
   const [attempted, setAttempted] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [manual, setManual] = useState(false)
+  const [postalTouched, setPostalTouched] = useState(false)
   const luc = state.people.find((person) => person.id === 'luc')
-  const errors: Record<string, string> = {}
-  for (const [key, label] of [['signerDobDay', 'Enter your date of birth.'], ['signerHomeAddress', 'Enter your home address.'], ['signerOccupation', 'Enter your occupation.'], ['signerEmployment', 'Choose your employment status.']] as const) {
-    if (!text(state.data[key]).trim()) errors[key] = label
+  const street = text(state.data.signerHomeStreet)
+  const city = text(state.data.signerHomeCity)
+  const province = text(state.data.signerHomeProvince)
+  const postal = text(state.data.signerHomePostal)
+  const moveMonth = text(state.data.signerHomeMoveMonth)
+  const moveYear = text(state.data.signerHomeMoveYear)
+  const syncSignerHome = (s: string, c: string, p: string, pc: string) => set('signerHomeAddress', [s, c, p, pc].filter(Boolean).join(', '))
+  const updateSignerPart = (part: 'signerHomeStreet' | 'signerHomeCity' | 'signerHomeProvince' | 'signerHomePostal', value: string) => {
+    set(part, value)
+    syncSignerHome(part === 'signerHomeStreet' ? value : street, part === 'signerHomeCity' ? value : city, part === 'signerHomeProvince' ? value : province, part === 'signerHomePostal' ? value : postal)
   }
+  const chooseSignerHome = (option: AddressSuggestion) => {
+    set('signerHomeStreet', option.street); set('signerHomeCity', option.city); set('signerHomeProvince', option.province); set('signerHomePostal', option.postal)
+    syncSignerHome(option.street, option.city, option.province, option.postal)
+  }
+  const badPostal = !/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(postal)
+  const errors: Record<string, string> = {}
+  if (!text(state.data.signerDobDay).trim()) errors.signerDobDay = 'Enter your date of birth.'
+  if (!street.trim()) errors['signer-home-street'] = 'Enter your street address.'
+  if (!city.trim()) errors['signer-home-city'] = 'Enter your city.'
+  if (!province.trim()) errors['signer-home-province'] = 'Choose a province or territory.'
+  if (badPostal) errors['signer-home-postal'] = 'Enter a postal code in the format A1A 1A1'
+  if (!moveMonth || !/^\d{4}$/.test(moveYear.trim())) errors.signerHomeMoveDate = 'Enter the month and year you moved to this location.'
+  if (!text(state.data.signerOccupation).trim()) errors.signerOccupation = 'Enter your occupation.'
+  if (!text(state.data.signerEmployment).trim()) errors.signerEmployment = 'Choose your employment status.'
   if (!bool(state.data.signerConfirm)) errors.signerConfirm = 'Confirm that the information on this page is accurate and complete.'
+  const postalError = (postalTouched || attempted) && badPostal ? 'Enter a postal code in the format A1A 1A1' : undefined
   const next = () => { setAttempted(true); if (Object.keys(errors).length) return; go('11-6-signer-identity') }
   return <>
     {attempted && Object.keys(errors).length > 0 && <ErrorSummary title="There’s information to fix" items={Object.entries(errors).map(([id, label]) => ({ id, label }))}/>}
@@ -112,7 +144,34 @@ export function SignerPersonalInfoScreen() {
     <Card><div className="row-between"><div><h2>Entered by Marie</h2><p className="small muted">Check these match your ID.</p></div>{INVITEE_CAN_EDIT_ENTERED_DETAILS && (editing ? <LinkButton onClick={() => setEditing(false)}>Done</LinkButton> : <EditLink aria-label="Edit entered details" onClick={() => setEditing(true)}/>)}</div>{editing ? <div className="stack-sm"><div className="form-row"><Field label="First name" value={text(state.data.signerFirstName)} onChange={(value) => set('signerFirstName', value)}/><Field label="Last name" value={text(state.data.signerLastName)} onChange={(value) => set('signerLastName', value)}/></div><Field label="Role" value={text(state.data.lucTitle)} onChange={(value) => set('lucTitle', value)}/><Field label="Email" type="email" value={text(state.data.lucEmail)} onChange={(value) => set('lucEmail', value)}/><Field label="Mobile" type="tel" prefix="+1" value={luc?.mobile ?? ''} readOnly trailing={<Badge tone="success"><Check size={14}/>Verified by code</Badge>}/></div> : <DefinitionGrid items={[["Name", `${text(state.data.signerFirstName)} ${text(state.data.signerLastName)}`], ["Role", `${text(state.data.lucTitle)} · Owner ${luc?.ownership ?? 40}% · Authorized signer`], ["Email", <>{text(state.data.lucEmail)} <Badge tone="success"><Check size={14}/>Verified</Badge></>], ["Mobile", <>{luc?.mobile} <Badge tone="success"><Check size={14}/>Verified by code</Badge></>]]}/>}<p className="helper">Email and mobile are read-only because you confirmed them with a code. To change them, contact Marie or call us.</p></Card>
     <div className="consent-intro"><h2>Only you can add these</h2><p>Marie won’t see your date of birth, home address or occupation.</p></div>
     <Card title="Date of birth"><div id="signerDobDay" tabIndex={-1}><DateField label="Date of birth" day={text(state.data.signerDobDay)} month={text(state.data.signerDobMonth, 'March')} year={text(state.data.signerDobYear)} onDay={(value) => set('signerDobDay', value)} onMonth={(value) => set('signerDobMonth', value)} onYear={(value) => set('signerDobYear', value)}/></div></Card>
-    <Card title="Home address" subtitle="Fill in the address where you live.">{!manual ? <><Field id="signerHomeAddress" label="Search for the address" value={text(state.data.signerHomeAddress)} onChange={(value) => set('signerHomeAddress', value)} error={attempted ? errors.signerHomeAddress : undefined}/><p className="helper">Make sure this matches the address on your ID exactly. Unfortunately, PO boxes aren’t accepted for this step.</p><LinkButton onClick={() => setManual(true)}>Enter address manually instead</LinkButton></> : <><Field label="Street address" value={text(state.data.signerHomeAddress)} onChange={(value) => set('signerHomeAddress', value)}/><div className="form-row"><Field label="City" value="Laval" onChange={() => {}}/><SelectField label="Province or territory" value="Quebec" onChange={() => {}} options={['Quebec', 'Ontario', 'Alberta']}/></div><Field label="Postal code" value="H7S 1M9" onChange={() => {}}/></>}<Field label="Unit, suite or apartment (optional)" value={text(state.data.signerHomeUnit)} onChange={(value) => set('signerHomeUnit', value)}/><p className="field-label">Is your mailing address the same as your home address?</p><YesNo label="Is your mailing address the same as your home address?" name="signerHomeMailingSame" value={text(state.data.signerHomeMailingSame, 'Yes')} onChange={(value) => set('signerHomeMailingSame', value)}/>{text(state.data.signerHomeMailingSame) === 'No' && <Field label="Mailing address" value={text(state.data.signerMailingAddress)} onChange={(value) => set('signerMailingAddress', value)}/>}</Card>
+    <Card title="Home address" subtitle="Fill in the address where you live.">
+      <StructuredAddressFields
+        idPrefix="signer-home"
+        street={street}
+        unit={text(state.data.signerHomeUnit)}
+        city={city}
+        province={province}
+        postal={postal}
+        onStreetChange={(value) => updateSignerPart('signerHomeStreet', value)}
+        onUnitChange={(value) => set('signerHomeUnit', value)}
+        onCityChange={(value) => updateSignerPart('signerHomeCity', value)}
+        onProvinceChange={(value) => updateSignerPart('signerHomeProvince', value)}
+        onPostalChange={(value) => updateSignerPart('signerHomePostal', value)}
+        onSelectSuggestion={chooseSignerHome}
+        suggestions={signerHomeOptions}
+        unitLabel="Unit, suite or apartment (optional)"
+        guidance={<p className="helper">Make sure this matches the address on your ID exactly. Unfortunately, PO boxes aren’t accepted for this step.</p>}
+        errors={{ street: attempted ? errors['signer-home-street'] : undefined, city: attempted ? errors['signer-home-city'] : undefined, province: attempted ? errors['signer-home-province'] : undefined, postal: postalError }}
+        onPostalBlur={() => setPostalTouched(true)}
+      />
+      <div id="signerHomeMoveDate" tabIndex={-1} className="date-question"><MonthYearField label="When did you move to this location?" month={moveMonth} year={moveYear} onMonth={(value) => set('signerHomeMoveMonth', value)} onYear={(value) => set('signerHomeMoveYear', value)} error={attempted ? errors.signerHomeMoveDate : undefined}/></div>
+      <hr className="divider"/>
+      <div className="address-choice">
+        <p className="field-label">Is your mailing address the same as your home address?</p>
+        <YesNo label="Is your mailing address the same as your home address?" name="signerHomeMailingSame" value={text(state.data.signerHomeMailingSame, 'Yes')} onChange={(value) => set('signerHomeMailingSame', value)}/>
+        {text(state.data.signerHomeMailingSame) === 'No' && <Field label="Mailing address" value={text(state.data.signerMailingAddress)} onChange={(value) => set('signerMailingAddress', value)}/>}
+      </div>
+    </Card>
     <Card title="Your occupation" subtitle="We’re required by law to ask about your occupation."><SelectField id="signerOccupation" label="Occupation" value={text(state.data.signerOccupation)} onChange={(value) => set('signerOccupation', value)} options={['Business owner', 'Operations manager', 'Manager', 'Professional', 'Employee', 'Other']} placeholder="Select an occupation" error={attempted ? errors.signerOccupation : undefined}/><div id="signerEmployment"><p className="field-label">Employment status</p><YesNo label="Employment status" name="signerEmployment" value={text(state.data.signerEmployment)} onChange={(value) => set('signerEmployment', value)} options={['Employed', 'Self-employed']} error={attempted ? errors.signerEmployment : undefined}/></div><MonthYearField label="When did you start this occupation?" month={text(state.data.signerOccupationMonth, 'June')} year={text(state.data.signerOccupationYear, '2016')} onMonth={(value) => set('signerOccupationMonth', value)} onYear={(value) => set('signerOccupationYear', value)}/></Card>
     <Card title="Preferred language" subtitle="Which language do you prefer for communications?"><YesNo name="signerPreferredLanguage" label="Preferred language" options={['English', 'Français']} value={text(state.data.signerPreferredLanguage, 'English')} onChange={(value) => set('signerPreferredLanguage', value)}/></Card>
     <Card title="Confirm your information"><Alert>We’ll use the information on this page to process the application. Once you continue, changing it may require help from an advisor.</Alert><Checkbox id="signerConfirm" checked={bool(state.data.signerConfirm)} onChange={(value) => set('signerConfirm', value)} label="I confirm that the information on this page is accurate and complete." error={attempted ? errors.signerConfirm : undefined}/></Card>
@@ -127,13 +186,15 @@ export function SignerDoneScreen() {
 }
 
 export function SavedScreen() {
-  const {go}=useApp()
-  return <><span className="icon-circle success large"><Check size={32}/></span><PageHeader title="Your application is saved" lead={`You can come back and finish it any time before ${formatLongDate(addDays(APPLICATION_KEPT_DAYS))}. Nothing has been submitted to the bank yet.`}/><Card title="How to pick up where you left off"><ol className="number-list">{[['Check your email','We sent a link to marie@boulangerielaval.ca. It may take a few minutes to arrive.'],['Confirm it’s you','We’ll send a one-time code to the mobile number ending in 4821.'],['Continue your application','Your saved answers are here.']].map(([a,b],i)=><li key={a}><span className="number-circle">{i+1}</span><span><strong>{a}</strong><br/><span className="small muted">{b}</span></span></li>)}</ol></Card><ProgressCard/><NotContactedYet/><div className="row"><Button onClick={()=>go('12-9-resume-welcome-back')}>Continue my application</Button><a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a></div></>
+  const {go,state}=useApp()
+  const last4=text(state.data.mobile,'5550142').replace(/\D/g,'').slice(-4)||'0142'
+  return <><span className="icon-circle success large"><Check size={32}/></span><PageHeader title="Your application is saved" lead={`You can come back and finish it any time before ${formatLongDate(addDays(APPLICATION_KEPT_DAYS))}. Nothing has been submitted to the bank yet.`}/><Card title="How to pick up where you left off"><ol className="number-list">{[['Check your email',`We sent a link to ${text(state.data.email,'marie@boulangerielaval.ca')}. It may take a few minutes to arrive.`],['Confirm it’s you',`We’ll send a one-time code to the mobile number ending in ${last4}.`],['Continue your application','Your saved answers are here.']].map(([a,b],i)=><li key={a}><span className="number-circle">{i+1}</span><span><strong>{a}</strong><br/><span className="small muted">{b}</span></span></li>)}</ol></Card><ProgressCard/><NotContactedYet/><div className="row"><Button onClick={()=>go('12-9-resume-welcome-back')}>Continue my application</Button><a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a></div></>
 }
 function NotContactedYet(){const{state}=useApp();return <Alert>We haven’t contacted Luc Gagnon yet. We’ll only email {pronounsOf(state.people.find(person=>person.id==='luc')).object} after you submit the application.</Alert>}
-function ProgressCard(){const id=useId();return <Card><span id={`${id}-kind`} className="muted">Business account application</span><div className="row-between"><h2 id={`${id}-name`}>Boulangerie Laval inc.</h2><Badge tone="warning">Application in progress</Badge></div><div className="file-progress" role="progressbar" aria-labelledby={`${id}-kind ${id}-name`} aria-valuenow={29} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': .29} as React.CSSProperties}/></div><p className="small muted">Last saved today at 10:47 · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}</p></Card>}
+function ProgressCard(){const id=useId();const {state}=useApp();return <Card><span id={`${id}-kind`} className="muted">Business account application</span><div className="row-between"><h2 id={`${id}-name`}>{state.legalName}</h2><Badge tone="warning">Application in progress</Badge></div><div className="file-progress" role="progressbar" aria-labelledby={`${id}-kind ${id}-name`} aria-valuenow={29} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': .29} as React.CSSProperties}/></div><p className="small muted">Last saved today at 10:47 · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}</p></Card>}
 
 export function ResumeScreen() {
   const {go,state}=useApp(); const steps=[BEFORE_LABEL,...applicationSectionOrder.map((section)=>sectionConfigs[section].label),REVIEW_LABEL]
-  return <><PageHeader title="Welcome back, Marie" lead="Your application for Boulangerie Laval inc. is saved. Nothing has been submitted to the bank yet."/><Card><span className="muted">Business account application</span><div className="row-between"><h2>Boulangerie Laval inc.</h2><Badge tone="warning">Application in progress</Badge></div><div className="file-progress"><div style={{'--progress': 2/steps.length} as React.CSSProperties}/></div><p className="small muted">Last saved today at {state.lastSavedAt} · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}</p><ol className="status-list">{steps.map((step,i)=><li key={step} className="row-between" style={{padding:'12px 0',borderBottom:'1px solid var(--color-divider)'}}><span>{i<2?<CircleCheck className="text-success" size={20}/>:i===steps.length-1?<LockKeyhole size={18}/>:<Clock3 size={18}/>} {step}</span><span className="small muted">{i<2?'Done':i===2?'You’ll pick up here':i===steps.length-1?REVIEW_LOCKED_REASON:'Not started'}</span></li>)}</ol></Card><NotContactedYet/><Button style={{alignSelf:'flex-start'}} onClick={()=>go(routeForSection(state,'people'))}>Continue where you left off</Button></>
+  const applicantFirst=state.people.find((person)=>person.primary)?.firstName||text(state.data.firstName,'Marie')
+  return <><PageHeader title={`Welcome back, ${applicantFirst}`} lead={`Your application for ${state.legalName} is saved. Nothing has been submitted to the bank yet.`}/><Card><span className="muted">Business account application</span><div className="row-between"><h2>{state.legalName}</h2><Badge tone="warning">Application in progress</Badge></div><div className="file-progress"><div style={{'--progress': 2/steps.length} as React.CSSProperties}/></div><p className="small muted">Last saved today at {state.lastSavedAt} · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}</p><ol className="status-list">{steps.map((step,i)=><li key={step} className="row-between" style={{padding:'12px 0',borderBottom:'1px solid var(--color-divider)'}}><span>{i<2?<CircleCheck className="text-success" size={20}/>:i===steps.length-1?<LockKeyhole size={18}/>:<Clock3 size={18}/>} {step}</span><span className="small muted">{i<2?'Done':i===2?'You’ll pick up here':i===steps.length-1?REVIEW_LOCKED_REASON:'Not started'}</span></li>)}</ol></Card><NotContactedYet/><Button style={{alignSelf:'flex-start'}} onClick={()=>go(routeForSection(state,'people'))}>Continue where you left off</Button></>
 }

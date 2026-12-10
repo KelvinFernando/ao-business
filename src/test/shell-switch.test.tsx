@@ -35,7 +35,7 @@ afterEach(() => {
 })
 
 describe('shell switches remount, so no layout transition can fire on arrival', () => {
-  test('02-0-start → 02-1-prequal mounts a new column node', async () => {
+  test('02-0-start → 02-1-prequal stays centered in pre shell (zero shift) and pre → flow mounts a new column node', async () => {
     const view = openAt('02-0-start')
     await settle()
     const preNode = main().querySelector('.preflow-column')
@@ -45,6 +45,10 @@ describe('shell switches remount, so no layout transition can fire on arrival', 
     await settle()
 
     expect(window.location.hash).toContain('02-1-prequal')
+    expect(main().querySelector('.preflow-column.w640')).not.toBeNull()
+    expect(main().querySelector('aside.sidebar')).toBeNull()
+
+    await navigateTo('01-0-overview')
     const flowNode = main().querySelector('.main-column')
     expect(flowNode).not.toBeNull()
     expect(flowNode).not.toBe(preNode)
@@ -54,7 +58,7 @@ describe('shell switches remount, so no layout transition can fire on arrival', 
   })
 
   test('data-folding is set only by the Hide/Show steps press, and clears after the fold', async () => {
-    const view = openAt('02-1-prequal')
+    const view = openAt('01-0-overview')
     await settle()
     expect(main().hasAttribute('data-folding')).toBe(false)
     const sidebar = main().querySelector('aside.sidebar') as HTMLElement
@@ -84,7 +88,7 @@ describe('shell switches remount, so no layout transition can fire on arrival', 
 
   test('flow ↔ signer with a stored fold mounts a fresh <aside> and never raises data-folding', async () => {
     localStorage.setItem('dao-nav-collapsed', '1')
-    const view = openAt('02-1-prequal')
+    const view = openAt('01-0-overview')
     await settle()
     const flowAside = main().querySelector('aside.sidebar')
     expect(flowAside?.classList.contains('collapsed')).toBe(true)
@@ -96,7 +100,7 @@ describe('shell switches remount, so no layout transition can fire on arrival', 
     expect(signerAside?.classList.contains('collapsed')).toBe(false)
     expect(main().hasAttribute('data-folding')).toBe(false)
 
-    await navigateTo('02-1-prequal')
+    await navigateTo('01-0-overview')
     const backAside = main().querySelector('aside.sidebar')
     expect(backAside).not.toBe(signerAside)
     expect(backAside?.classList.contains('collapsed')).toBe(true)

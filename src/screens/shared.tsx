@@ -204,12 +204,38 @@ export function ReviewCards() {
   const edit = (route: string) => () => go(route, 'edit-review')
   const marie = state.people.find((person) => person.primary)
   const language = state.language === 'fr' ? 'Français' : 'English'
-  const registrations = registrationsOf(state.data).filter((registration) => registration.jurisdiction)
+  const isRegistered = text(state.data.isRegistered, 'Yes')
+  const registrations = isRegistered === 'Yes' ? registrationsOf(state.data).filter((registration) => registration.jurisdiction) : []
   const [primary] = registrations
-  const quebec = registrations.find((registration) => registration.jurisdiction === 'Quebec')
   const registeredOn = primary ? longDate(primary.dateDay, primary.dateMonth, primary.dateYear) || dateFromText(text(state.data.incorporationDate)) : ''
   const corporation = text(state.data.structure).startsWith('Corporation')
+  const isSoleProp = text(state.data.structure) === 'Sole proprietorship'
+  const visiblePeople = isSoleProp && marie ? [{ ...marie, ownership: 100, owner: true, signer: true }] : state.people
+  const registrationRows = registrations.flatMap((registration, index): [string, string][] => {
+    const rows: [string, string][] = []
+    if (index === 0) {
+      rows.push([corporation ? 'Incorporated in' : 'Registered in', registeredOn ? `${registration.jurisdiction}, on ${registeredOn}` : registration.jurisdiction])
+    } else {
+      rows.push([`Additional registration ${index}`, registration.jurisdiction])
+    }
+    if (registration.bn) rows.push([`Business number (${registration.jurisdiction})`, masked(registration.bn)])
+    if (registration.number) {
+      const numberTitle = registration.jurisdiction === 'Quebec'
+        ? 'Quebec enterprise number (NEQ)'
+        : registration.jurisdiction === 'Federally (Canada)'
+          ? 'Federal corporation number'
+          : `Registration number (${registration.jurisdiction})`
+      rows.push([numberTitle, masked(registration.number)])
+    }
+    return rows
+  })
   const ownLease = text(state.data.ownLease)
+  const businessMoveDate = [text(state.data.businessMoveMonth), text(state.data.businessMoveYear)].filter(Boolean).join(' ')
+  const homeMoveDate = [text(state.data.homeMoveMonth), text(state.data.homeMoveYear)].filter(Boolean).join(' ')
+  const rawRevenue = text(state.data.revenue).trim()
+  const formattedRevenue = rawRevenue ? (rawRevenue.startsWith('$') ? rawRevenue : `$${rawRevenue}`) : 'Not answered'
+  const accountUses = array(state.data.accountUses)
+  const fundSources = array(state.data.fundSources).map((source) => source === 'Other' && text(state.data.otherFunds).trim() ? `Other (${text(state.data.otherFunds).trim()})` : source)
   const [main, ...others] = activitiesOf(state.data)
   const taxCountries = state.taxCountries.map((country) => country.country).filter(Boolean)
   const pep = text(state.data.pep)
@@ -230,25 +256,27 @@ export function ReviewCards() {
         [<span key="structure" className="review-locked-label"><Lock size={14} aria-hidden="true"/>Business structure</span>, <>{text(state.data.structure)}<span className="review-locked-note small muted">Can’t be changed</span></>],
         ['Business phone', text(state.data.businessPhone)], ['Website', text(state.data.website)],
         ['Communication language', language],
-        ...(primary ? [[corporation ? 'Incorporated in' : 'Registered in', registeredOn ? `${primary.jurisdiction}, on ${registeredOn}` : primary.jurisdiction] as [string, string]] : []),
-        ...(quebec ? [['Quebec enterprise number (NEQ)', masked(quebec.number)] as [string, string]] : []),
-        ...registrations.filter((registration) => registration !== quebec && registration !== primary).map((registration, index): [string, string] => [`Registration ${index + 2}`, `${registration.jurisdiction} · No. ${masked(registration.number)}`]),
+        ['Business registered', isRegistered],
+        ...registrationRows,
         ['Business address', `${text(state.data.street)}, ${text(state.data.city)} ${text(state.data.province)} ${text(state.data.postal)}`],
         ['Mailing address', text(state.data.mailingSame) === 'Yes' ? 'Same as business address' : text(state.data.mailingAddress)],
-        ['Own or rent the property', ownLease], ['Operating since', text(state.data.operatingSince)],
+        ['Own or rent the property', ownLease],
+        ...(businessMoveDate ? [['At this location since', businessMoveDate] as [string, string]] : []),
+        ['Operating since', text(state.data.operatingSince)],
         ['Fiscal year end', text(state.data.fiscalYearEnd)],
+        ['People working in the business', state.employees ?? 'Not answered'],
+        ['Expected annual revenue', formattedRevenue],
       ]}/>
       <div className="review-subsection">
         <div className="review-card-head"><h3 id="review-activities">Business activities</h3><EditLink className="review-card-edit" aria-label="Edit Business activities" onClick={edit('04-4-industry')}/></div>
         <DefinitionGrid items={[
           ['What the business does', text(state.data.description), true],
           ['Main activity', `${main.name} (${main.percent}%)`], ['Other activities', others.length ? others.map((activity) => `${activity.name} (${activity.percent}%)`).join(', ') : 'No'],
-          ['People working in the business', state.employees ?? 'Not answered'], ['Expected annual revenue', text(state.data.revenue)],
         ]}/>
       </div>
     </ReviewCard>
-    <ReviewCard id="people" title="Owners and signers" summary={`${state.people.length} people · ownership adds up to ${ownershipTotal(state)}%`} onEdit={edit(ownershipTotal(state) === 100 ? '05-1-people-exact' : '05-1-people-under')} open={openIds.has('people')} onOpenChange={setCardOpen('people')}>
-      <ul className="review-owners">{state.people.map((person) => {
+    <ReviewCard id="people" title="Owners and signers" summary={`${visiblePeople.length} ${visiblePeople.length === 1 ? 'person' : 'people'} · ownership adds up to ${ownershipTotal(state)}%`} onEdit={edit(ownershipTotal(state) === 100 ? '05-1-people-exact' : '05-1-people-under')} open={openIds.has('people')} onOpenChange={setCardOpen('people')}>
+      <ul className="review-owners">{visiblePeople.map((person) => {
         const invited = person.signer && !person.primary
         return <li key={person.id}>
           <span className="review-owner-copy">
@@ -270,7 +298,9 @@ export function ReviewCards() {
     <ReviewCard id="you" title="Your personal details" summary={[text(state.data.email), text(state.data.occupation)].filter(Boolean).join(' · ')} onEdit={edit('06-0-personal-info')} open={openIds.has('you')} onOpenChange={setCardOpen('you')}>
       <DefinitionGrid items={[
         ['Email', text(state.data.email)], ['Mobile phone', maskedPhone(marie?.mobile ?? '')],
-        ['Home address', text(state.data.homeAddress)], ['Mailing address', text(state.data.homeMailingSame) === 'Yes' ? 'Same as home address' : text(state.data.homeMailing)],
+        ['Home address', text(state.data.homeAddress)],
+        ...(homeMoveDate ? [['At this location since', homeMoveDate] as [string, string]] : []),
+        ['Mailing address', text(state.data.homeMailingSame) === 'Yes' ? 'Same as home address' : text(state.data.homeMailing)],
         ['Occupation', text(state.data.occupation)], ['Employment', text(state.data.employment)],
         ['Role in the company', `${text(state.data.marieTitle, marie?.title ?? 'President')}, owner and authorized signer`], ['Preferred language', language],
       ]}/>
@@ -287,6 +317,8 @@ export function ReviewCards() {
         ['Business is a tax resident of', joinNames(taxCountries)],
         ['Business is a U.S. person', state.usPerson ? 'Yes' : 'No'],
         ['U.S. taxpayer number', state.usPerson ? text(state.data.usTinNumber, 'Not answered') : 'Not applicable'],
+        ['Intended use of the account', accountUses.length ? accountUses.join(', ') : 'Not answered'],
+        ['Source of opening funds', fundSources.length ? fundSources.join(', ') : 'Not answered'],
         ['Account used on behalf of someone else', text(state.data.thirdParty, 'Not answered')],
         ['Politically exposed person', pep === 'No' ? 'No one in this application' : text(state.data.pep, 'Not answered')],
         ...(text(state.data.monthlyCash) ? [['Cash handled in a typical month', text(state.data.monthlyCash)] as [string, string]] : []),
@@ -301,7 +333,7 @@ export function SignAndSubmitForm({ failed = false }: { failed?: boolean }) {
   const { state, set, go, showToast, setSubmitFailNext, markSubmitted } = useApp()
   const marie = state.people.find((person) => person.primary)
   const expected = marie ? `${marie.firstName} ${marie.lastName}` : 'Marie Tremblay'
-  const hasInvitees = state.people.some((person) => person.signer && !person.primary)
+  const hasInvitees = text(state.data.structure) !== 'Sole proprietorship' && state.people.some((person) => person.signer && !person.primary)
   const checks = boolArray(state.data.agreementChecks, 3)
   const signature = text(state.data.signature)
   const documentLanguage = text(state.data.documentLanguage) || (state.language === 'fr' ? 'Français' : 'English')

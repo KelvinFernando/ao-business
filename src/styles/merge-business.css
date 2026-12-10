@@ -6,11 +6,14 @@
 
 /* 04-4 industry (P5): three dependent selects, stacked. */
 .industry-selects { display: flex; flex-direction: column; gap: var(--spacing-s-normal); }
-/* Legend to first field = field to field (D1, CD-16). */
-.industry-selects > legend { margin-bottom: var(--spacing-s-normal); }
+/* Legend to subcopy sits tight; legend without subcopy keeps normal gap (D1, CD-16). */
+.industry-selects > legend { margin-bottom: var(--spacing-s-xxsmall); }
+.industry-selects > .industry-subcopy { margin-bottom: var(--spacing-s-xsmall); }
 .industry-selects .field[data-disabled] .field-label { color: var(--color-text-muted); }
 .industry-selects .select[data-disabled] { background-color: var(--color-disabled-bg); border-color: var(--color-disabled-border); color: var(--color-disabled-text); cursor: not-allowed; }
 .industry-result { font-variant-numeric: tabular-nums; }
+.cash-inline-panel { display: flex; flex-direction: column; gap: var(--spacing-s-small); padding: 20px; border: 1px solid var(--color-primary-border, var(--color-divider)); border-left: 4px solid var(--color-primary); border-radius: var(--radius-card); background: var(--color-grey050); }
+.sole-owner-card { gap: var(--spacing-s-normal); }
 
 /* 04-4 activity mix (P6): rows shown directly, live total. */
 .activity-list { display: flex; flex-direction: column; gap: var(--spacing-s-normal); }

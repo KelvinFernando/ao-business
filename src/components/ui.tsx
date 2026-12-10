@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { AlertCircle, Check, ChevronDown, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Pencil, Plus, TriangleAlert, X } from 'lucide-react'
+import { AlertCircle, Check, ChevronDown, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-react'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { Checkbox as UiCheckbox, CheckboxGroup, CheckboxIndicator } from '@ui-sdk/react/checkbox'
+import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList } from '@ui-sdk/react/combobox'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/react/dialog'
 import { Field as UiField, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@ui-sdk/react/field'
 import { FileInput, FileInputDropzone, FileInputTrigger } from '@ui-sdk/react/file-input'
@@ -219,11 +220,151 @@ export function DateField({ label, day, month, year, onDay, onMonth, onYear, yea
   </div></FieldSet>
 }
 
-export function MonthYearField({ label, month, year, onMonth, onYear }: { label: string; month: string; year: string; onMonth: (value: string) => void; onYear: (value: string) => void }) {
-  return <FieldSet className="field full month-year-field"><FieldLegend className="field-label">{label}</FieldLegend><div className="month-year-row">
-    <SelectList className="select" aria-label={`${label} month`} value={month} onChange={onMonth} options={MONTHS} placeholder="Month"/>
-    <Input className="input" aria-label={`${label} year`} inputMode="numeric" maxLength={4} placeholder="YYYY" value={year} onValueChange={onYear}/>
+export function MonthYearField({ label, month, year, onMonth, onYear, error }: { label: string; month: string; year: string; onMonth: (value: string) => void; onYear: (value: string) => void; error?: string }) {
+  return <FieldSet className="field full month-year-field"><FieldLegend className="field-label">{label}</FieldLegend>{error && <div className="field-error"><AlertCircle size={16} aria-hidden="true"/><span>{error}</span></div>}<div className="month-year-row">
+    <SelectList className={`select ${error ? 'error' : ''}`} aria-label={`${label} month`} value={month} onChange={onMonth} options={MONTHS} placeholder="Month"/>
+    <Input className={`input ${error ? 'error' : ''}`} aria-label={`${label} year`} inputMode="numeric" maxLength={4} placeholder="YYYY" value={year} onValueChange={onYear}/>
   </div></FieldSet>
+}
+
+export const CANADIAN_PROVINCES = [
+  'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick',
+  'Newfoundland and Labrador', 'Nova Scotia', 'Ontario',
+  'Prince Edward Island', 'Quebec', 'Saskatchewan',
+  'Northwest Territories', 'Nunavut', 'Yukon',
+]
+
+export interface AddressSuggestion {
+  street: string
+  city: string
+  province: string
+  postal: string
+}
+
+const PROVINCE_CODES: Record<string, string> = {
+  Alberta: 'AB', 'British Columbia': 'BC', Manitoba: 'MB', 'New Brunswick': 'NB',
+  'Newfoundland and Labrador': 'NL', 'Nova Scotia': 'NS', Ontario: 'ON',
+  'Prince Edward Island': 'PE', Quebec: 'QC', Saskatchewan: 'SK',
+  'Northwest Territories': 'NT', Nunavut: 'NU', Yukon: 'YT',
+}
+
+export function StructuredAddressFields({
+  idPrefix,
+  street,
+  unit,
+  city,
+  province,
+  postal,
+  onStreetChange,
+  onUnitChange,
+  onCityChange,
+  onProvinceChange,
+  onPostalChange,
+  onSelectSuggestion,
+  suggestions,
+  streetLabel = 'Street address',
+  unitLabel = 'Unit or suite (optional)',
+  helper = 'Start typing to search and pre-fill, or enter each field below.',
+  guidance,
+  errors = {},
+  onPostalBlur,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  noResults = false,
+}: {
+  idPrefix: string
+  street: string
+  unit: string
+  city: string
+  province: string
+  postal: string
+  onStreetChange: (value: string) => void
+  onUnitChange: (value: string) => void
+  onCityChange: (value: string) => void
+  onProvinceChange: (value: string) => void
+  onPostalChange: (value: string) => void
+  onSelectSuggestion: (option: AddressSuggestion) => void
+  suggestions: AddressSuggestion[]
+  streetLabel?: string
+  unitLabel?: string
+  helper?: string
+  guidance?: ReactNode
+  errors?: { street?: string; city?: string; province?: string; postal?: string }
+  onPostalBlur?: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  noResults?: boolean
+}) {
+  const [internalOpen, setInternalOpen] = useState(false)
+  const isOpen = controlledOpen ?? internalOpen
+  const setIsOpen = controlledOnOpenChange ?? setInternalOpen
+  const queryLower = street.trim().toLowerCase()
+  const filtered = noResults
+    ? []
+    : suggestions.filter((option) =>
+        !queryLower ||
+        option.street.toLowerCase().includes(queryLower) ||
+        option.city.toLowerCase().includes(queryLower) ||
+        option.postal.toLowerCase().includes(queryLower)
+      )
+  const list = filtered.length > 0 || noResults ? filtered : suggestions
+
+  return <div className="structured-address">
+    <div className="address-lookup">
+      <Combobox
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        query={street}
+        onQueryChange={(query, details) => {
+          if (details.reason === 'input-change') {
+            onStreetChange(query)
+            setIsOpen(query.trim().length > 0)
+          }
+        }}
+        filter={false}
+        value={null}
+        onValueChange={(value) => {
+          const match = suggestions.find((option) => option.street === value)
+          if (match) {
+            onSelectSuggestion(match)
+            setIsOpen(false)
+          }
+        }}
+        modal={false}
+      >
+        <div className="field full">
+          <ComboboxLabel className="field-label">{streetLabel}</ComboboxLabel>
+          {helper && <p className="helper">{helper}</p>}
+          {guidance}
+          {errors.street && <div className="field-error"><AlertCircle size={16} aria-hidden="true"/><span>{errors.street}</span></div>}
+          <div className="address-input">
+            <ComboboxInput id={`${idPrefix}-street`} className={`input ${errors.street ? 'error' : ''}`} placeholder="Start typing an address"/>
+            <Search size={18} aria-hidden="true"/>
+          </div>
+        </div>
+        <ComboboxContent className="address-results">
+          <p className="sr-only" aria-live="polite">{list.length === 0 ? 'No addresses found' : `${list.length} addresses found`}</p>
+          {list.length === 0 && <p className="panel">No addresses found. Check what you typed or fill in the fields below.</p>}
+          <ComboboxList aria-label={`${streetLabel} suggestions`}>
+            {list.map((option) => (
+              <ComboboxItem key={`${option.street}-${option.postal}`} value={option.street} label={option.street} className="address-option">
+                <span>
+                  <strong>{option.street}</strong>
+                  <span className="small muted">{option.city}, {PROVINCE_CODES[option.province] ?? option.province} {option.postal}</span>
+                </span>
+              </ComboboxItem>
+            ))}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+    </div>
+    <Field id={`${idPrefix}-unit`} label={unitLabel} width="w200" value={unit} onChange={onUnitChange}/>
+    <div className="form-row">
+      <Field id={`${idPrefix}-city`} label="City" width="w296" value={city} onChange={onCityChange} error={errors.city}/>
+      <SelectField id={`${idPrefix}-province`} label="Province or territory" width="w240" value={province} onChange={onProvinceChange} options={CANADIAN_PROVINCES} placeholder="Select" error={errors.province}/>
+    </div>
+    <Field id={`${idPrefix}-postal`} label="Postal code" width="w200" value={postal} onChange={(v) => onPostalChange(v.toUpperCase())} onBlur={onPostalBlur} error={errors.postal}/>
+  </div>
 }
 
 export function ActionBar({ back, continueLabel = 'Continue', onContinue, hideBack = false, backLabel = 'Back', continueVariant = 'primary', busy = false, hint }: { back?: string | (() => void); continueLabel?: string; onContinue?: () => void; hideBack?: boolean; backLabel?: string; continueVariant?: 'primary' | 'secondary'; busy?: boolean; hint?: string }) {

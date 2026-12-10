@@ -40,7 +40,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
     parts: [
       { label: 'Business details', routes: ['04-0-find-business', '04-1-business-details'] },
       { label: 'Address', routes: ['04-2-address', '04-3-address-manual'] },
-      { label: 'Industry and employees', routes: ['04-4-industry'] },
+      { label: 'Industry and activities', routes: ['04-4-industry'] },
       { label: 'Documents', routes: ['04-5-documents', '04-6-documents-error'] },
     ],
   },

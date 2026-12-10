@@ -141,7 +141,7 @@ function MobileProgress({ screen, entries, count }: { screen: ScreenDef; entries
   const index = Math.max(0, entries.findIndex((entry) => entry.current))
   const current = screen.id === '01-0-overview' ? 'Application overview' : entries[index]?.label
   return <Collapsible className="mobile-progress">
-    <CollapsibleTrigger className="mobile-progress-trigger" aria-label={`Progress: ${current}, ${count} of ${SECTION_TOTAL} sections complete`}><span><span className="mobile-progress-label">{current}</span><span className="small muted">{count} of {SECTION_TOTAL} sections complete</span></span><ChevronDown size={20} aria-hidden="true"/></CollapsibleTrigger>
+    <CollapsibleTrigger className="mobile-progress-trigger" aria-label={`Steps menu: ${current} (${count} of ${SECTION_TOTAL} complete)`}><span><span className="mobile-progress-label">{current}</span><span className="small muted">{count} of {SECTION_TOTAL} sections complete</span></span><ChevronDown size={20} aria-hidden="true"/></CollapsibleTrigger>
     <CollapsiblePanel className="mobile-progress-body"><ApplicationRail screen={screen} entries={entries} count={count}/></CollapsiblePanel>
   </Collapsible>
 }
@@ -293,7 +293,7 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
     <main id="main-content" className={isPre ? 'preflow-main' : isPrepare ? 'prepare-body' : 'flow-body'} data-folding={(fold.folding && showSidebar) || undefined}>
       {/* Keyed per shell: flow and signer never share an <aside>, so the signer's forced-open rail never plays the fold. */}
       {showSidebar && <aside key={isSigner ? 'sidebar-signer' : 'sidebar-flow'} id="app-sidebar" className={`sidebar ${navCollapsed ? 'collapsed' : ''}`} aria-label="Application steps" onTransitionEnd={fold.onTransitionEnd}><div className="sidebar-inner">
-        <div className="sidebar-heading rail-fold"><p className="sidebar-title">{isSigner ? 'Sign for a business account' : 'Open a business account'}</p><p className="small muted">Boulangerie Laval inc.</p></div>
+        <div className="sidebar-heading rail-fold"><p className="sidebar-title">{isSigner ? 'Sign for a business account' : 'Open a business account'}</p><p className="small muted">{state.legalName || 'New business application'}</p></div>
         {/* Seam handle: sits on the sidebar edge, centred on the title row, and travels with the edge. */}
         {!isSigner && <RailTip enabled text={navCollapsed ? 'Show steps' : 'Hide steps'}><UiButton className="seam-handle" aria-expanded={!navCollapsed} aria-controls="app-sidebar" onClick={toggleNav}><span className="seam-handle-circle"><ChevronLeft size={16} aria-hidden="true"/></span></UiButton></RailTip>}
         {isSigner ? <SignerStepper current={signerStep}/> : <ApplicationRail screen={screen} entries={entries} count={count} spine={{ collapsed: navCollapsed }}/>}

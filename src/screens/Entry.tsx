@@ -62,6 +62,7 @@ const prequalGroups: { title: string; gates: Gate[] }[] = [
   ] },
   { title: 'How the account will be used', gates: [
     { key: 'onBehalf', question: 'Will the account be used for a third party?', help: 'Select “Yes” if the account will be used on behalf of a person or business other than the business applying for the account.', pass: 'No' },
+    { key: 'usedForTrust', question: 'Will the account be used for a trust?', help: 'Select “Yes” if the account will hold money in trust for someone else, even if your business itself isn’t a trust.', pass: 'No' },
   ] },
 ]
 const allGates = prequalGroups.flatMap((group) => group.gates)
@@ -79,7 +80,7 @@ export function PrequalScreen() {
   }
   return <>
     {attempted && unanswered.length > 0 && <ErrorSummary title="Answer all the questions to continue." items={unanswered.map(({ key, question }) => ({ id: key, label: question }))}/>}
-    <PageHeader eyebrow="Tell us about your business" title="Tell us about your business" lead="We’ll use your answers to make sure you can apply for an account online. We don’t keep your answers. You’ll give your business details in the application."/>
+    <PageHeader eyebrow="Eligibility check · Step 1 of 3" title="Tell us about your business" lead="We’ll use your answers to make sure you can apply for an account online. We don’t keep your answers. You’ll give your business details in the application."/>
     <div className="question-cards">
       {prequalGroups.map((group) => <Card key={group.title} className="question-card" title={group.title}>{group.gates.map(({ key, question, help }) => <div className="question-row" key={key} id={key}><div className="question-copy"><p className="question">{question}</p>{help && <p className="helper">{help}</p>}</div><div className="answer-slot"><YesNo compact name={key} label={question} value={text(state.data[key])} onChange={(value) => set(key, value)} error={attempted && !text(state.data[key]) ? 'Select an answer.' : undefined}/></div></div>)}</Card>)}
       <ActionBar back="02-0-start" onContinue={next}/>
@@ -131,7 +132,7 @@ export function AboutYouScreen() {
   return <>
     {attempted && Object.keys(errors).length > 0 && <ErrorSummary title="There’s information to fix" items={Object.entries(errors).map(([id, label]) => ({ id, label: summaryLabels[id] ?? label }))}/>}
     <div className="qualified-banner" role="status"><Alert tone="success" title="Good news, you can apply online">Let’s start your application.</Alert></div>
-    <PageHeader title="Tell us about you" lead="We’ll use this to start your application and keep it secure."/>
+    <PageHeader eyebrow="About you · Step 2 of 3" title="Tell us about you" lead="We’ll use this to start your application and keep it secure."/>
     <Card className="about-you-fields" title="Your name and contact details">
       <div className="name-group"><div className="form-row"><Field id="firstName" label="First name" autoComplete="given-name" value={text(state.data.firstName)} onChange={(v) => set('firstName', v)} error={attempted ? errors.firstName : undefined}/><Field id="lastName" label="Last name" autoComplete="family-name" value={text(state.data.lastName)} onChange={(v) => set('lastName', v)} error={attempted ? errors.lastName : undefined}/></div><p className="helper">Enter your name exactly as it appears on your government-issued ID.</p></div>
       <Field id="email" label="Email address" type="email" autoComplete="email" value={text(state.data.email)} onChange={(v) => set('email', v)} helper="We’ll use this to keep you informed about your application." helperPosition="after" width="full" error={attempted ? errors.email : undefined}/>
@@ -185,7 +186,7 @@ export function PhoneScreen({ wrong = false, signer = false }: { wrong?: boolean
   if (signer) return <><PageHeader eyebrow="Invited by Marie Tremblay for Boulangerie Laval inc." title="Confirm it’s you" lead={`We texted a 6-digit code to your mobile number ending in ${personMaskedPhone(state, 'luc')}, the number Marie Tremblay gave us for you.`}/><Field label="Your email" value="l••@boulangerielaval.ca" readOnly onChange={() => {}} helper="This is the email Marie used to invite you. It can’t be changed here." helperPosition="after" width="full" trailing={<LockKeyhole size={18}/>}/><Card><div className="otp-group"><OtpInput value={value} onChange={(v) => set(key, v)} error={error}/><p className="helper">The code expires in {CODE_EXPIRY_MINUTES} minutes.</p></div><div className="row"><Button onClick={confirm}>Confirm</Button>{resend}</div></Card><Alert title="Not your mobile number?">For your security, it can’t be changed here. Ask Marie Tremblay to update it in the application, or call us at 1 888 XXX-XXXX.</Alert><Card title="How we protect your personal information" className="signer-privacy">We collect and use your personal information to confirm your identity, process this application and meet our legal obligations, such as anti-money laundering rules. We may check it with identity verification providers. We keep it confidential and don’t share it with the other people on this application.<a href="about:blank" target="_blank" rel="noopener">Read our privacy policy</a></Card></>
 
   return <>
-    <PageHeader title="Confirm your mobile number" lead={<>Enter the 6-digit code we sent to {maskedMobile}.</>}/>
+    <PageHeader eyebrow="Verify mobile · Step 3 of 3" title="Confirm your mobile number" lead={<>Enter the 6-digit code we sent to {maskedMobile}.</>}/>
     <section className="okta-slot" aria-label="Verification code">
       <p className="conditional-label">Okta verification component · placeholder</p>
       {CHANGE_MOBILE_INLINE && editingMobile

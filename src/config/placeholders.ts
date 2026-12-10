@@ -43,13 +43,13 @@ export const COMBINED_CONSENT = true // 5.4 pending Legal/Compliance: one checkb
 export const APPLICANT_CAN_CORRECT_SIGNER_CONTACT = true // 20.4 pending NBC fraud/security approval
 // PLACEHOLDER: pending Legal (OQ-87). 08-2 folds “Included with every business account” into one closing sentence (3 of 7 items). false restores the full card.
 export const SHORT_INCLUDED_LIST = true
-// PLACEHOLDER: pending Legal (OQ-87). 09-1 Check your answers: true starts the section accordions collapsed; false opens all section rows by default.
-export const REVIEW_ROWS_COLLAPSED = true
+// PLACEHOLDER: pending Legal (OQ-87). 09-1 Check your answers: false opens all section rows by default for full legal verification.
+export const REVIEW_ROWS_COLLAPSED = false
 
 // Dec 2026 iteration: one overall duration instead of per-section minute estimates.
 export const APPLICATION_TIME = 'about 20 minutes' // PLACEHOLDER
 export const MAX_OWNERS = 4
-export const MAX_SIGNERS = 4 // Every signer must be an owner, so this is implied by MAX_OWNERS.
+export const MAX_SIGNERS = 2 // Maximum two signers allowed on the signing requirements step.
 
 // Audit N5 (Dec 2026): true opens pre-qualification with every question unanswered.
 // Dec 7, 2026: back to false, so the demo opens with the gates pre-answered (matches the deployed build).

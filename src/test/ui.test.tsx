@@ -174,11 +174,15 @@ describe('ReviewCards', () => {
     const titles = ['Business details', 'Owners and signers', 'Signing requirements', 'Your personal details', 'Identity verification', 'Taxes and declarations']
     const triggerFor = (title: string) => screen.getByRole('button', { name: title })
 
+    for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Collapse all sections' })).toHaveTextContent('Collapse all')
+
+    await user.click(screen.getByRole('button', { name: 'Collapse all sections' }))
     for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Expand all sections' })).toHaveTextContent('Expand all')
 
     await user.click(screen.getByRole('button', { name: 'Expand all sections' }))
     for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('button', { name: 'Collapse all sections' })).toHaveTextContent('Collapse all')
 
     await user.click(triggerFor('Business details'))
     expect(triggerFor('Business details')).toHaveAttribute('aria-expanded', 'false')
@@ -187,9 +191,5 @@ describe('ReviewCards', () => {
     await user.click(triggerFor('Business details'))
     expect(triggerFor('Business details')).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Collapse all sections' })).toHaveTextContent('Collapse all')
-
-    await user.click(screen.getByRole('button', { name: 'Collapse all sections' }))
-    for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('button', { name: 'Expand all sections' })).toHaveTextContent('Expand all')
   })
 })

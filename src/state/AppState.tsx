@@ -65,36 +65,43 @@ export interface DemoState extends AppModel {
 }
 
 // Pre-qualification answers. MVP assumption: these are NOT retained into the application (see docs/dao-iteration-notes.md).
-// A fresh start shows the 9 gates unanswered (PREQUAL_START_BLANK, audit N5). Demo presets keep these seeded answers.
+// A fresh start shows the 10 gates unanswered (PREQUAL_START_BLANK, audit N5). Demo presets keep these seeded answers.
 const seededPrequal: Record<string, unknown> = {
   supportedStructure: 'Yes', registeredInCanada: 'Yes', applicantIsOwnerSigner: 'Yes', ownersMax4: 'Yes', signersAllOwners: 'Yes',
-  ownersAllIndividuals: 'Yes', all18: 'Yes', allInCanada: 'Yes', onBehalf: 'No',
+  ownersAllIndividuals: 'Yes', all18: 'Yes', allInCanada: 'Yes', onBehalf: 'No', usedForTrust: 'No',
 }
 
 const initialData: Record<string, unknown> = {
   ...(PREQUAL_START_BLANK ? {} : seededPrequal),
   // Application answers (asked again in the application, even when similar to pre-qualification).
   structure: 'Corporation',
-  registrations: [{ jurisdiction: 'Quebec', number: '1170 123 456' }], registeredElsewhere: 'No', registrationCount: 1,
+  isRegistered: 'Yes',
+  registrations: [{ jurisdiction: 'Quebec', number: '1170 123 456', bn: '12345 6789' }], registeredElsewhere: 'No', registrationCount: 1,
   verificationConsent: true, marketingConsent: false,
   legalBusinessName: 'Boulangerie Laval inc.', firstName: 'Marie', lastName: 'Tremblay', email: 'marie@boulangerielaval.ca', mobile: '(514) 555-0142',
   privacyConsent: true, accountLanguage: 'English', smsCredentials: false, phoneCode: '123456', signerCode: '123456',
   consents: [true, true, true, true, true], signerConsents: [true, true, true],
-  operatingName: 'Boulangerie Laval', businessPhone: '(450) 555-0137', website: 'boulangerielaval.ca', province: 'Quebec', neq: '1170 123 456', bn: '',
-  operatingSixMonths: 'Yes', incorporationDate: '14 March 2019', operatingSince: 'May 1, 2019', fiscalYearEnd: 'December 31', businessAddress: '1250 boul Saint-Mar', unit: '', mailingSame: 'Yes', ownLease: 'Rent',
-  street: '1250 boul. Saint-Martin O', city: 'Laval', postal: 'H7S 1M', description: 'Artisan bakery in Laval. We bake bread and pastries on site and sell them in our shop, with a small café counter.',
-  industry: 'Bakery that sells to the public', otherActivities: 'Yes', activities: [{ name: '', percent: '80' }, { name: 'Limited-service eating places', percent: '20' }], employees: 6, revenue: '$250,000 to $499,999',
+  operatingName: 'Boulangerie Laval', businessPhone: '(450) 555-0137', website: 'boulangerielaval.ca', province: 'Quebec', neq: '1170 123 456', bn: '12345 6789',
+  incorporationDate: '14 March 2019', operatingSince: 'May 1, 2019', fiscalYearEnd: 'December 31', businessAddress: '1250 boul. Saint-Martin O', unit: '', mailingSame: 'Yes', ownLease: 'Rent',
+  businessMoveMonth: 'May', businessMoveYear: '2019',
+  street: '1250 boul. Saint-Martin O', city: 'Laval', postal: 'H7S 1M9', description: 'Artisan bakery in Laval. We bake bread and pastries on site and sell them in our shop, with a small café counter.',
+  industry: 'Bakery that sells to the public', otherActivities: 'Yes', activities: [{ name: '', percent: '80' }, { name: 'Limited-service eating places', percent: '20' }], employees: 6, revenue: '350,000',
   lucFirstName: 'Luc', lucLastName: 'Gagnon', lucEmail: 'luc@boulangerielaval.ca', lucMobile: '(514) 555-0177', lucTitle: 'Vice-president', lucOwner: true, lucSigner: true, lucPercent: 40, lucAdded: false,
   openingSigners: 'One signer', daySigners: 'Two signers', loanSigners: 'One signer',
-  dobDay: '14', dobMonth: 'March', dobYear: '1984', homeAddress: '4820 rue Fabre, Montréal, QC H2J 3V8', homeMailingSame: 'Yes', occupation: 'Business owner', employment: 'Self-employed', sin: '123 456 482', preferredLanguage: 'English',
+  signingPeople: { opening: ['marie', 'luc'], day: ['marie', 'luc'], loans: ['marie', 'luc'] },
+  dobDay: '14', dobMonth: 'March', dobYear: '1984',
+  homeAddress: '4820 rue Fabre, Montréal, QC H2J 3V8', homeStreet: '4820 rue Fabre', homeCity: 'Montréal', homeProvince: 'Quebec', homePostal: 'H2J 3V8', homeMoveMonth: 'September', homeMoveYear: '2018',
+  homeMailingSame: 'Yes', occupation: 'Business owner', employment: 'Self-employed', preferredLanguage: 'English',
   otherTaxCountry: 'Yes', taxCountry: 'France', countryTin: '12 345 678 901', noCountryTin: false, usTin: 'No', thirdParty: 'No', pep: 'No', monthlyCash: 'Less than $5,000',
   employeesToPay: '6 to 20', payFrequency: 'Every 2 weeks', payrollManager: 'My accountant', payrollOptIn: true,
   international: ['Pay suppliers abroad','Buy or sell foreign currency'], suppliers: ['Interac e-Transfer','Electronic funds transfer (EFT)'], projects: ['Equipment'],
   partnerPayments: false, partnerPayroll: false, requestCall: false,
   // Dec 7, 2026 (prototype): 09-6 starts checked and signed so a demo can click straight through. Clear both to test the errors.
   agreementChecks: [true,true,true], signature: 'Marie Tremblay', signerAgreementChecks: [true,true,true], signerSignature: 'Luc Gagnon',
-  signerFirstName: 'Luc', signerLastName: 'Gagnon', signerDobDay: '14', signerDobMonth: 'March', signerDobYear: '1984', signerMobile: '(514) 555-0177', signerOccupation: 'Business owner', signerEmployment: 'Employed', signerHomeAddress: '4820 rue Fabre, Montréal, QC H2J 3V8', signerConfirm: true,
-  fraudReport: false, dependencyAnswered: false, accountUses: ['Daily operations','Paying suppliers','Receiving customer payments','Cash deposits'], fundSources: ['Business revenue','Other'],
+  signerFirstName: 'Luc', signerLastName: 'Gagnon', signerDobDay: '14', signerDobMonth: 'March', signerDobYear: '1984', signerMobile: '(514) 555-0177', signerOccupation: 'Business owner', signerEmployment: 'Employed',
+  signerHomeAddress: '4820 rue Fabre, Montréal, QC H2J 3V8', signerHomeStreet: '4820 rue Fabre', signerHomeCity: 'Montréal', signerHomeProvince: 'Quebec', signerHomePostal: 'H2J 3V8', signerHomeMoveMonth: 'August', signerHomeMoveYear: '2020',
+  signerConfirm: true,
+  fraudReport: false, dependencyAnswered: false, accountUses: ['Daily operations','Paying suppliers','Receiving customer payments','Cash deposits'], fundSources: ['Business revenue'],
 }
 
 const peopleWithOwnership = (lucOwnership: number): Person[] => [
@@ -195,7 +202,10 @@ export function createDemoPreset(preset: DemoPreset): DemoState {
 export const isDemoPreset = (value: string): value is DemoPreset => ['fresh', 'midway', 'ready', 'returning', 'after-change'].some((preset) => preset === value)
 
 export const chosenPackage = (model: AppModel): PackageId => model.package ?? model.startingPackage
-export const ownershipTotal = (model: AppModel) => model.people.reduce((sum, person) => sum + (person.owner ? person.ownership : 0), 0)
+export const ownershipTotal = (model: AppModel) => {
+  if ('data' in model && (model as DemoState).data?.structure === 'Sole proprietorship') return 100
+  return model.people.reduce((sum, person) => sum + (person.owner ? person.ownership : 0), 0)
+}
 export const maskedPhone = (phone: string) => `…${phone.replace(/\D/g, '').slice(-4)}`
 export const personMaskedPhone = (model: AppModel, personId: string) => maskedPhone(model.people.find((person) => person.id === personId)?.mobile ?? '')
 export const hasReturningNotice = (model: AppModel) => Boolean(model.lastSeenAt)
@@ -260,6 +270,26 @@ export function appReducer(state: DemoState, action: AppAction): DemoState {
     case 'set': {
       const next = { ...state, data: { ...state.data, [action.key]: action.value }, dirty: true }
       if (action.key === 'legalBusinessName') return { ...next, legalName: String(action.value) }
+      if (action.key === 'firstName') {
+        const prevPrimary = state.people.find((p) => p.primary)
+        const prevFull = prevPrimary ? `${prevPrimary.firstName} ${prevPrimary.lastName}` : ''
+        const nextFirst = String(action.value)
+        const nextFull = `${nextFirst} ${prevPrimary?.lastName ?? text(state.data.lastName)}`
+        const data = text(state.data.signature) === prevFull ? { ...next.data, signature: nextFull } : next.data
+        return { ...next, data, people: next.people.map((person) => person.primary ? { ...person, firstName: nextFirst } : person) }
+      }
+      if (action.key === 'lastName') {
+        const prevPrimary = state.people.find((p) => p.primary)
+        const prevFull = prevPrimary ? `${prevPrimary.firstName} ${prevPrimary.lastName}` : ''
+        const nextLast = String(action.value)
+        const nextFull = `${prevPrimary?.firstName ?? text(state.data.firstName)} ${nextLast}`
+        const data = text(state.data.signature) === prevFull ? { ...next.data, signature: nextFull } : next.data
+        return { ...next, data, people: next.people.map((person) => person.primary ? { ...person, lastName: nextLast } : person) }
+      }
+      if (action.key === 'email') return { ...next, people: next.people.map((person) => person.primary ? { ...person, email: String(action.value) } : person) }
+      if (action.key === 'mobile') return { ...next, people: next.people.map((person) => person.primary ? { ...person, mobile: String(action.value) } : person) }
+      if (action.key === 'marieTitle') return { ...next, people: next.people.map((person) => person.primary ? { ...person, title: String(action.value) } : person) }
+      if (action.key === 'mariePercent') return { ...next, people: next.people.map((person) => person.primary ? { ...person, ownership: Number(action.value) } : person) }
       if (action.key === 'employees') return { ...next, employees: String(action.value) }
       if (action.key === 'accountLanguage' || action.key === 'preferredLanguage') return { ...next, language: action.value === 'Français' || action.value === 'fr' ? 'fr' : 'en' }
       if (action.key === 'usPerson') return { ...next, usPerson: action.value === true || action.value === 'Yes' }

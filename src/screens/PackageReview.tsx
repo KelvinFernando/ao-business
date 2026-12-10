@@ -175,7 +175,10 @@ export function EditBusinessScreen() {
 
 export function SubmittedScreen() {
   const { go, state } = useApp()
-  const otherSigners = state.people.filter((person) => person.signer && !person.primary)
+  const isSoleProp = text(state.data.structure) === 'Sole proprietorship'
+  const applicant = state.people.find((person) => person.primary)
+  const applicantFirst = applicant?.firstName || text(state.data.firstName, 'Marie')
+  const otherSigners = isSoleProp ? [] : state.people.filter((person) => person.signer && !person.primary)
   const [signer] = otherSigners
   const { object, possessive } = otherSigners.length === 1 ? pronounsOf(signer) : pronounsOf()
   const signerNames = otherSigners.map((person) => `${person.firstName} ${person.lastName}`)
@@ -184,7 +187,7 @@ export function SubmittedScreen() {
   const submittedOn = `${formatLongDate(sent)}, ${formatTime(sent)}`
   return <>
     <span className="icon-circle success large"><Check size={32}/></span>
-    <PageHeader title="Your part is done, Marie" lead={`We received the application for ${state.legalName}${state.legalName.endsWith('.') ? '' : '.'} ${otherSigners.length ? `Our review starts once ${waitingOn} ${otherSigners.length === 1 ? 'verifies' : 'verify'} ${possessive} identity and ${otherSigners.length === 1 ? 'signs' : 'sign'}.` : 'Our review starts now.'}`}/>
+    <PageHeader title={`Your part is done, ${applicantFirst}`} lead={`We received the application for ${state.legalName}${state.legalName.endsWith('.') ? '' : '.'} ${otherSigners.length ? `Our review starts once ${waitingOn} ${otherSigners.length === 1 ? 'verifies' : 'verify'} ${possessive} identity and ${otherSigners.length === 1 ? 'signs' : 'sign'}.` : 'Our review starts now.'}`}/>
     <Card className="status-card"><p><Mail size={16}/> We’ve emailed a confirmation to {text(state.data.email)}.</p><p><Bell size={16}/> We’ll email you and update your application status page at each stage.</p><p><Clock3 size={16}/> Review usually takes {REVIEW_TIME} after everyone signs. We’ll only contact you if we need more information.</p></Card>
     <Card className="application-summary"><div className="summary-heading"><span className="muted">Business account application</span><div className="row-between"><h2>{state.legalName}</h2>{otherSigners.length ? <Badge tone="warning">Waiting for another signer</Badge> : <Badge tone="tint">Ready for review</Badge>}</div></div>{otherSigners.length > 0 && <p>Your application is on hold until every authorized signer completes their part.</p>}<hr className="divider"/><DefinitionGrid items={[["Reference", state.reference], ["Submitted on", submittedOn], ["Product", packageInfo[chosenPackage(state)][0]]]}/></Card>
     {signer && <Card title={`What ${signer.firstName} needs to do`} subtitle={`We emailed ${signer.firstName} a secure link that’s unique to ${object}.`}><ol className="number-list">{[
