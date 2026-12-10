@@ -197,7 +197,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .preferences-section > .card { gap: 16px; }
 .preferences-section .field { display: block; }
 .preferences-section .field > .helper { margin-top: 4px; margin-bottom: 16px; }
-.preferences-section .choice-grid { gap: 8px; }
+.preferences-section .choice-grid { --tile-gap: 8px; }
 .preferences-section .choice-tile { align-items: center; gap: 12px; }
 .preferences-section .checkbox-row { min-height: 0; }
 .preferences-section .checkbox-box { border-width: 2px; margin-top: 0; }
@@ -351,7 +351,7 @@ button.rail-label:hover { color: var(--color-primary); }
 .address-option[data-value='manual'] { flex-direction: row; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--color-divider); color: var(--color-primary); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: underline; }
 .address-option[data-highlighted] { background: var(--color-primary-tint); }
 .address-option:focus-visible { outline-offset: -2px; } /* inside a clipped list */
-.screen-04-4-industry .choice-grid.single { gap: 0; }
+.screen-04-4-industry .choice-grid.single { --tile-gap: 0px; }
 .screen-04-4-industry .choice-grid.single .choice-tile { padding: 16px; border-width: 0 0 1px; border-radius: 0; }
 .screen-04-4-industry .choice-grid.single .choice-tile:has([data-checked]) { padding: 15px; border: 2px solid var(--color-primary); border-radius: 4px; }
 .screen-04-4-industry .industry-assistance { margin-top: 0; border-top: 1px solid var(--color-divider); }
@@ -383,13 +383,19 @@ button.rail-label:hover { color: var(--color-primary); }
 .radio-row .radio-dot[data-checked], .choice-tile:has([data-checked]) .radio-dot, .package-row .radio-dot[data-checked] { border-color: var(--color-primary); }
 .radio-row .radio-dot[data-checked]::after, .choice-tile:has([data-checked]) .radio-dot::after, .package-row .radio-dot[data-checked]::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary); }
 .boxed-check { padding: 16px; background: var(--color-grey050); border-radius: 8px; }
-.choice-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-.choice-grid.four { grid-template-columns: repeat(4,minmax(0,1fr)); }
+/* Fluid tile grid. --cols is the most columns a group may use; a column drops out once a tile would be
+   narrower than its longest label plus 66px of chrome (16 + 16 padding, 2 border, 20 control, 12 gap).
+   --tile-label is that label's character count, set in ChoiceTiles; Inter medium runs about 0.88ch a character.
+   The count caps at 22 so one long label wraps to two lines instead of costing its group a column. auto-fill keeps every tile the same width, last row too. */
+.choice-grid { --cols: 2; --tile-gap: 12px; --tile-min: calc(min(var(--tile-label, 12), 22) * 0.88ch + 66px); display: grid; gap: var(--tile-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--tile-min), (100% - (var(--cols) - 1) * var(--tile-gap)) / var(--cols))), 1fr)); }
+.choice-grid.three { --cols: 3; }
+.choice-grid.four { --cols: 4; }
 .choice-grid.single { grid-template-columns: minmax(0,1fr); }
-.choice-grid.three { grid-template-columns: repeat(3,minmax(0,1fr)); }
 /* Single-line tile = 48px: 11 + 24 + 11 + 2 × 1px border (10/15 when the 2px checked border is on). */
 .choice-tile { position: relative; display: flex; align-items: flex-start; gap: var(--spacing-s-small); min-height: 48px; padding: 11px 16px; background: var(--color-white); border: 1px solid var(--color-border-input); border-radius: 4px; cursor: pointer; }
 .choice-tile .checkbox-box { width: 20px; height: 20px; flex-basis: 20px; border-width: 2px; border-radius: 3px; margin-top: 0; }
+/* 20px control on a 24px first line: 2px down centres it on the label's first line, wrapped or not. */
+.choice-tile > :is(.radio-dot, .checkbox-box) { margin-block-start: 2px; }
 .choice-tile:has([data-checked]) { border: 2px solid var(--color-primary); padding: 10px 15px; background: var(--color-primary-tint); }
 .choice-tile input { position: absolute; opacity: 0; }
 .choice-tile:has(:is([role="radio"], [role="checkbox"]):focus-visible) { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
@@ -1150,7 +1156,6 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .person-card.error { padding: 15px; }
 
   /* Grids */
-  .choice-grid.three, .choice-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .definition-grid, .application-summary .definition-grid, .package-expanded { grid-template-columns: minmax(0, 1fr); }
   .application-summary .definition-grid { gap: 12px; }
   .package-expanded > div + div { border-left: 0; padding-left: 0; padding-top: 16px; border-top: 1px solid var(--color-divider); }
@@ -1304,7 +1309,6 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 /* ≤560: tight phone. */
 @media (max-width: 560px) {
   .brand, .brand img { width: 104px; height: 28px; }
-  .choice-grid, .choice-grid.three, .choice-grid.four { grid-template-columns: minmax(0, 1fr); }
   .otp-box { width: 40px; }
 }
 

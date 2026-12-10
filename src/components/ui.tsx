@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AlertCircle, Check, ChevronDown, CircleAlert, CircleCheck, Clock3, CloudUpload, FileText, Info, LoaderCircle, Minus, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-react'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { Checkbox as UiCheckbox, CheckboxGroup, CheckboxIndicator } from '@ui-sdk/react/checkbox'
@@ -169,6 +169,8 @@ function ChoiceCheck() {
 type ChoiceOption = string | { label: string; description?: string; value?: string }
 const normalize = (raw: ChoiceOption) => typeof raw === 'string' ? { label: raw, value: raw, description: undefined } : { ...raw, value: raw.value ?? raw.label }
 const gridClass = (columns: 1 | 2 | 3 | 4) => `choice-grid ${columns === 4 ? 'four' : columns === 3 ? 'three' : columns === 1 ? 'single' : ''}`
+/* Longest label sets the narrowest a tile may get, so the grid drops a column before any label wraps. */
+const gridStyle = (items: { label: string }[]) => ({ '--tile-label': Math.max(...items.map((item) => item.label.length)) }) as CSSProperties
 
 function ChoiceTile({ option, type, disabled }: { option: ReturnType<typeof normalize>; type: 'radio' | 'checkbox'; disabled: boolean }) {
   const control = type === 'radio'
@@ -183,9 +185,9 @@ function ChoiceTile({ option, type, disabled }: { option: ReturnType<typeof norm
 export function ChoiceTiles({ name, label, value, onChange, options, columns = 2, type = 'radio', disabledOptions = [] }: { name: string; label: string; value: string | string[]; onChange: (value: string) => void; options: ChoiceOption[]; columns?: 1 | 2 | 3 | 4; type?: 'radio' | 'checkbox'; disabledOptions?: string[] }) {
   const items = options.map(normalize)
   const tiles = items.map((option) => <ChoiceTile key={option.value} option={option} type={type} disabled={disabledOptions.includes(option.value)}/>)
-  if (type === 'radio') return <RadioGroup className={gridClass(columns)} name={name} aria-label={label} value={typeof value === 'string' && value ? value : null} onValueChange={(next) => next !== null && onChange(next)}>{tiles}</RadioGroup>
+  if (type === 'radio') return <RadioGroup className={gridClass(columns)} style={gridStyle(items)} name={name} aria-label={label} value={typeof value === 'string' && value ? value : null} onValueChange={(next) => next !== null && onChange(next)}>{tiles}</RadioGroup>
   const current = Array.isArray(value) ? value : []
-  return <CheckboxGroup className={gridClass(columns)} name={name} aria-label={label} value={current} onValueChange={(next) => {
+  return <CheckboxGroup className={gridClass(columns)} style={gridStyle(items)} name={name} aria-label={label} value={current} onValueChange={(next) => {
     const toggled = next.find((item) => !current.includes(item)) ?? current.find((item) => !next.includes(item))
     if (toggled) onChange(toggled)
   }}>{tiles}</CheckboxGroup>
