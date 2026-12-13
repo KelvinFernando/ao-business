@@ -15,11 +15,11 @@ export function StartScreen() {
   const { go, state } = useApp()
   const pkg = chosenPackage(state)
   const needs: [React.ReactNode, string, string][] = [
-    [<UserRound size={24} strokeWidth={1.8}/>, 'Be an owner of the business', 'You’ll also need to be able to sign for it. You can add the other owners in the application.'],
-    [<IdCard size={24} strokeWidth={1.8}/>, 'Canadian photo ID', 'A piece of unexpired Canadian photo ID, like your driver’s licence or passport.'],
-    [<FileText size={24} strokeWidth={1.8}/>, 'Business number and registration documents', 'Your business number (BN) and the documents that show your business is registered.'],
-    [<MapPin size={24} strokeWidth={1.8}/>, 'Quebec Enterprise Number (NEQ)', 'Only if your business is registered in Quebec.'],
-    [<UsersRound size={24} strokeWidth={1.8}/>, 'Contact details for other owners and signers', 'The names, email addresses, and mobile numbers of all other owners and signers.'],
+    [<UserRound key="owner" size={24} strokeWidth={1.8}/>, 'Be an owner of the business', 'You’ll also need to be able to sign for it. You can add the other owners in the application.'],
+    [<IdCard key="photo-id" size={24} strokeWidth={1.8}/>, 'Canadian photo ID', 'A piece of unexpired Canadian photo ID, like your driver’s licence or passport.'],
+    [<FileText key="registration" size={24} strokeWidth={1.8}/>, 'Business number and registration documents', 'Your business number (BN) and the documents that show your business is registered.'],
+    [<MapPin key="neq" size={24} strokeWidth={1.8}/>, 'Quebec Enterprise Number (NEQ)', 'Only if your business is registered in Quebec.'],
+    [<UsersRound key="contacts" size={24} strokeWidth={1.8}/>, 'Contact details for other owners and signers', 'The names, email addresses, and mobile numbers of all other owners and signers.'],
   ]
   return <>
     <PageHeader title="Open a business account" lead={<>It’ll take {APPLICATION_TIME}. You can save your application and finish it anytime.</>}/>
@@ -120,7 +120,7 @@ export function AssistanceScreen() {
   const { showToast } = useApp()
   return <>
     <PageHeader title="Let’s open your account together" lead="Based on your answers, you can’t open this account online. An advisor can open it with you, by phone, by video or in a branch."/>
-    <div className="stack-sm">{([[<CalendarDays/>, 'Book a meeting with an advisor', 'By phone, video or in a branch — pick a time that works for you.', 'Recommended'], [<Phone/>, 'Call us at 1 888 XXX-XXXX', `Monday to Friday, ${ADVISOR_HOURS} (Eastern time). Average wait ${PHONE_WAIT_MINUTES} minutes.`, ''], [<MapPin/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <UiButton key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></UiButton>)}</div>
+    <div className="stack-sm">{([[<CalendarDays key="meeting"/>, 'Book a meeting with an advisor', 'By phone, video or in a branch — pick a time that works for you.', 'Recommended'], [<Phone key="call"/>, 'Call us at 1 888 XXX-XXXX', `Monday to Friday, ${ADVISOR_HOURS} (Eastern time). Average wait ${PHONE_WAIT_MINUTES} minutes.`, ''], [<MapPin key="branch"/>, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', '']] as const).map(([icon, title, body, badge]) => <UiButton key={title} className={`card compact advisor-option ${badge ? 'recommended' : ''}`} onClick={() => showToast(`Opens ${title.toLowerCase()}`)}><span className="icon-circle">{icon}</span><div className="grow"><div className="row"><strong>{title}</strong>{badge && <Badge tone="tint">{badge}</Badge>}</div><p className="small muted">{body}</p></div><ChevronRight color="var(--color-primary)"/></UiButton>)}</div>
     <Card className="bordered assistance-prepare"><h2>What you’ll need to open your account</h2><ul className="entry-list"><li>A piece of unexpired Canadian photo ID, like your driver’s licence or passport</li><li>Your business number (BN) and incorporation documents</li><li>If your business is registered in Quebec: your Quebec Enterprise Number (NEQ) is also needed</li><li>The names, email addresses, and mobile numbers of all other owners and signers</li></ul></Card>
     <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
   </>

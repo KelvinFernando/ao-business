@@ -326,7 +326,7 @@ await wait(500)
 // Clicks the seam handle and samples the form edge, the sidebar width and the fold flag on every frame.
 const fold = async (name) => {
   await reset()
-  const frames = await page.evaluate(({ name, ms }) => new Promise((resolve) => {
+  const frames = await page.evaluate(({ ms }) => new Promise((resolve) => {
     const samples = []
     const start = performance.now()
     const read = () => {
