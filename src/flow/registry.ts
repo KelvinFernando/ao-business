@@ -49,12 +49,15 @@ export const screens: ScreenDef[] = [
   s('05-2-person','05.2','Add or edit person','05 Owners & signers','p-D-0','1AQ-0','flow',{step:3}),
   s('05-3-signing','05.3','Signing requirements','05 Owners & signers','p-D-0','FXA-0','flow',{step:3}),
   s('06-0-personal-info','06.0','Your personal information','06 Personal & identity','p-14-0','ZKN-0','flow',{step:4}),
-  s('06-1-idv-get-ready','06.1','Verify your identity','06 Personal & identity','p-9-0','8UE-0','flow',{step:4}),
-  s('06-2-idv-phone-handoff','06.2','Finish on your phone','06 Personal & identity','p-9-0','91L-0','flow',{step:4}),
-  s('06-3-idv-checking','06.3','Checking photos','06 Personal & identity','p-9-0','96Q-0','flow',{step:4}),
-  s('06-3b-idv-taking-longer','06.3b','Taking longer','06 Personal & identity','p-9-0','E2D-0','flow',{step:4,baseId:'06-3-idv-checking',variant:'longer'}),
+  s('06-1-idv-get-ready','06.1','Verify your identity','06 Personal & identity','Pa2','a1SQ','flow',{step:4}),
+  s('06-1b-idv-error','06.1b','Verification failed','06 Personal & identity','Pa2','a31P','flow',{step:4,baseId:'06-1-idv-get-ready',variant:'error'}),
+  s('06-1c-idv-one-option','06.1c','Single method','06 Personal & identity','Pa2','a1WG','flow',{step:4,baseId:'06-1-idv-get-ready',variant:'one-option'}),
+  s('06-2-idv-photo','06.2','Photo ID & selfie','06 Personal & identity','Pa2','a203','flow',{step:4}),
+  s('06-3-idv-credit','06.3','Credit file','06 Personal & identity','Pa2','a29V','flow',{step:4}),
+  s('06-3d-idv-flinks','06.3d','Connect institution','06 Personal & identity','Pa2','a2Q5','flow',{step:4}),
+  s('06-3e-idv-flinks-error','06.3e','SMS failed fallback','06 Personal & identity','Pa2','a2LV','flow',{step:4,baseId:'06-3d-idv-flinks',variant:'sms-error'}),
+  s('06-3f-idv-flinks-bank','06.3f','Select institution','06 Personal & identity','Pa1','a1M','flow',{step:4}),
   s('06-4-idv-verified','06.4','You’re verified','06 Personal & identity','p-9-0','9B8-0','flow',{step:4}),
-  s('06-5-idv-try-again','06.5','Let’s try that again','06 Personal & identity','p-9-0','9FY-0','flow',{step:4}),
   s('06-6-idv-another-way','06.6','Verify another way','06 Personal & identity','p-9-0','9KD-0','flow',{step:4}),
   s('07-1-tax-residency','07.1','Taxes and declarations','07 Tax & declarations','p-14-0','ZUL-0','flow',{step:5}),
   s('07-2-declarations','07.2','Two more questions','07 Tax & declarations','p-14-0','ZUL-0','flow',{step:5}),
@@ -107,6 +110,13 @@ export const screenRedirects: Record<string, string> = {
   '12-9-resume-welcome-back': '01-0-overview?v=returning',
   // Merge Dec 2026 (P3): the count-first registration variant is gone; extra registrations are a Yes/No repeater.
   '04-1b-registrations-count': '04-1-business-details',
+  // SafeID replacement for legacy IDV routes.
+  '06-2-idv-phone-handoff': '06-2-idv-photo',
+  '06-3-idv-checking': '06-3-idv-credit',
+  '06-3b-idv-taking-longer': '06-3-idv-credit',
+  '06-3b-idv-sms': '06-1-idv-get-ready',
+  '06-3c-idv-sms-invalid': '06-1-idv-get-ready',
+  '06-5-idv-try-again': '06-1b-idv-error',
 }
 
 export const navigableScreens = screens.filter((screen) => !screenRedirects[screen.id] && !screen.jumpOnly)

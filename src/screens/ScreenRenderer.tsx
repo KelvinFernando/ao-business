@@ -1,7 +1,8 @@
 import type { ScreenDef } from '../flow/registry'
 import { AboutYouScreen, AssistanceScreen, NotSupportedScreen, PackageScreen, PhoneScreen, PrequalScreen, StartScreen } from './Entry'
 import { AddressScreen, BusinessDetailsScreen, DocumentsScreen, FindBusinessScreen, IndustryScreen, PeopleScreen, PersonScreen, SigningScreen } from './Business'
-import { DeclarationsScreen, IdvAnotherWayScreen, IdvCheckingScreen, IdvHandoffScreen, IdvReadyScreen, IdvRetryScreen, IdvVerifiedScreen, PersonalInfoScreen, PurposeFundsScreen, TaxResidencyScreen } from './IdentityTax'
+import { DeclarationsScreen, IdvAnotherWayScreen, IdvVerifiedScreen, PersonalInfoScreen, PurposeFundsScreen, TaxResidencyScreen } from './IdentityTax'
+import { SafeIdCreditScreen, SafeIdFlinksBankScreen, SafeIdFlinksScreen, SafeIdLandingScreen, SafeIdPhotoScreen, SignerSafeIdScreen } from './SafeId'
 import { AgreementForm, CompareScreen, EditBusinessScreen, NeedsScreen, RecommendationScreen, ReviewScreen, SignScreen, SubmittedScreen } from './PackageReview'
 import { OverviewScreen } from './Overview'
 import { ConsentForm } from './shared'
@@ -31,12 +32,15 @@ export function ScreenRenderer({ screen }: { screen: ScreenDef }) {
     case '05-2-person': return <PersonScreen/>
     case '05-3-signing': return <SigningScreen/>
     case '06-0-personal-info': return <PersonalInfoScreen/>
-    case '06-1-idv-get-ready': return <IdvReadyScreen/>
-    case '06-2-idv-phone-handoff': return <IdvHandoffScreen/>
-    case '06-3-idv-checking': return <IdvCheckingScreen/>
-    case '06-3b-idv-taking-longer': return <IdvCheckingScreen longer/>
+    case '06-1-idv-get-ready': return <SafeIdLandingScreen/>
+    case '06-1b-idv-error': return <SafeIdLandingScreen variant="error"/>
+    case '06-1c-idv-one-option': return <SafeIdLandingScreen variant="one-option"/>
+    case '06-2-idv-photo': return <SafeIdPhotoScreen/>
+    case '06-3-idv-credit': return <SafeIdCreditScreen/>
+    case '06-3d-idv-flinks': return <SafeIdFlinksScreen/>
+    case '06-3e-idv-flinks-error': return <SafeIdFlinksScreen smsError/>
+    case '06-3f-idv-flinks-bank': return <SafeIdFlinksBankScreen/>
     case '06-4-idv-verified': return <IdvVerifiedScreen/>
-    case '06-5-idv-try-again': return <IdvRetryScreen/>
     case '06-6-idv-another-way': return <IdvAnotherWayScreen/>
     case '07-1-tax-residency': return <TaxResidencyScreen/>
     case '07-2-declarations': return <DeclarationsScreen key="default"/>
@@ -69,7 +73,7 @@ export function ScreenRenderer({ screen }: { screen: ScreenDef }) {
     case '11-3-signer-overview': return <SignerOverviewScreen/>
     case '11-4-signer-consent': return <ConsentForm signer/>
     case '11-5-signer-personal-info': return <SignerPersonalInfoScreen/>
-    case '11-6-signer-identity': return <IdvReadyScreen signer/>
+    case '11-6-signer-identity': return <SignerSafeIdScreen/>
     case '11-7-signer-agreement': return <AgreementForm signer/>
     case '11-8-signer-done': return <SignerDoneScreen/>
     case '12-1-leave-dialog': return <PersonScreen/>

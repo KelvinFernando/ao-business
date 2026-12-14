@@ -6,3 +6,81 @@
 
 /* 06-4: the details card leads with its own heading now that the “matched” sentence is gone. */
 .screen-06-4-idv-verified .success-outline > .row { align-items: center; gap: var(--spacing-s-small); }
+
+/* SafeID verification flow (uses existing tokens and card/spacing rhythm). */
+.stack-xs { display: flex; flex-direction: column; gap: var(--spacing-s-xxsmall); }
+.safeid-choose-label { font-size: var(--type-label-size); line-height: var(--type-label-leading); font-weight: var(--font-weight-medium); }
+.safeid-subheading { font-family: var(--font-body); font-size: var(--type-subsection-size); line-height: var(--type-subsection-leading); font-weight: var(--font-weight-semibold); }
+
+.safeid-method-card { padding: 0; gap: 0; overflow: hidden; }
+.safeid-method-list { display: flex; flex-direction: column; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-divider); overflow: hidden; }
+.safeid-method-row { width: 100%; display: flex; align-items: center; gap: var(--spacing-s-normal); padding: var(--spacing-s-medium); border: 0; border-bottom: 1px solid var(--color-divider); background: var(--color-surface); color: var(--color-text); text-align: left; transition: background var(--motion-feedback) var(--ease-enter); }
+.safeid-method-row:last-child { border-bottom: 0; }
+.safeid-method-row:hover:not(:disabled) { background: var(--color-blue025); }
+.safeid-method-row:focus-visible { outline-offset: -2px; }
+.safeid-method-row:disabled, .safeid-method-row.disabled { background: var(--color-disabled-bg); color: var(--color-disabled-text); cursor: not-allowed; }
+.safeid-method-row:disabled .safeid-icon-badge, .safeid-method-row.disabled .safeid-icon-badge { background: var(--color-grey075); color: var(--color-disabled-text); }
+.safeid-method-row:disabled .safeid-method-title, .safeid-method-row.disabled .safeid-method-title { color: var(--color-disabled-text); }
+.safeid-method-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-s-xxsmall); }
+.safeid-method-title { font-size: var(--type-body-size); line-height: var(--type-body-leading); font-weight: var(--font-weight-medium); color: var(--color-primary); }
+.safeid-method-chevron { flex: 0 0 auto; color: var(--color-primary); }
+.safeid-method-row:disabled .safeid-method-chevron, .safeid-method-row.disabled .safeid-method-chevron { color: var(--color-disabled-text); }
+
+.safeid-icon-badge { width: var(--size-icon-tile); height: var(--size-icon-tile); flex: 0 0 var(--size-icon-tile); border-radius: var(--radius-card); background: var(--color-primary-tint); color: var(--color-primary); display: grid; place-items: center; }
+
+.safeid-secure-row { display: flex; align-items: flex-start; gap: var(--spacing-s-small); padding: var(--spacing-s-xsmall) 0; }
+.safeid-secure-icon { flex: 0 0 auto; margin-top: 2px; color: var(--color-text-muted); }
+
+.safeid-hero-card { gap: var(--spacing-s-medium); }
+.safeid-hero-row { display: flex; align-items: flex-start; gap: var(--spacing-s-medium); }
+.safeid-hero-icon { width: 64px; height: 64px; flex: 0 0 64px; border-radius: var(--radius-card); background: var(--color-primary-tint); color: var(--color-primary); display: grid; place-items: center; }
+.safeid-hero-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-s-small); }
+
+.safeid-steps-collapsible { border-radius: var(--radius-input); background: var(--color-grey050); overflow: hidden; }
+.safeid-steps-trigger { width: 100%; min-height: 48px; padding: var(--spacing-s-small) var(--spacing-s-normal); border: 0; background: transparent; color: var(--color-primary); font-size: var(--type-small-size); line-height: var(--type-small-leading); font-weight: var(--font-weight-medium); display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-s-small); text-align: left; }
+.safeid-steps-trigger:hover { background: var(--color-grey075); }
+.safeid-steps-trigger:focus-visible { outline-offset: -2px; }
+.safeid-steps-panel { padding: 0 var(--spacing-s-normal) var(--spacing-s-normal); border-top: 1px solid var(--color-divider); padding-top: var(--spacing-s-normal); }
+.safeid-steps-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); font-size: var(--type-small-size); line-height: var(--type-small-leading); color: var(--color-text-muted); }
+.safeid-bullet-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--spacing-s-xxsmall); font-size: var(--type-small-size); line-height: var(--type-small-leading); color: var(--color-text-muted); }
+
+.safeid-consent { display: flex; flex-direction: column; gap: var(--spacing-s-normal); }
+.safeid-consent-title { font-family: var(--font-body); font-size: var(--type-subsection-size); line-height: var(--type-subsection-leading); font-weight: var(--font-weight-semibold); }
+.safeid-consent-list { display: flex; flex-direction: column; gap: var(--spacing-s-normal); }
+.safeid-consent-item { display: flex; align-items: flex-start; gap: var(--spacing-s-small); }
+.safeid-consent-icon { flex: 0 0 auto; margin-top: 2px; color: var(--color-primary); }
+.safeid-consent-footer { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-s-xsmall); padding-top: var(--spacing-s-xsmall); }
+
+.safeid-info-list { display: flex; flex-direction: column; gap: var(--spacing-s-normal); }
+.safeid-info-row { display: flex; align-items: flex-start; gap: var(--spacing-s-small); }
+
+.safeid-switch-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--spacing-s-small); padding-bottom: var(--spacing-s-normal); }
+.safeid-switch-panel { display: flex; flex-direction: column; gap: var(--spacing-s-small); padding: var(--spacing-s-normal); margin: 0 calc(var(--spacing-s-large) * -1) calc(var(--spacing-s-large) * -1); background: var(--color-grey050); border-top: 1px solid var(--color-divider); border-radius: 0 0 var(--radius-card) var(--radius-card); }
+
+.safeid-handoff-modal { width: min(720px, calc(100vw - 32px)); }
+.safeid-handoff-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--spacing-s-medium); align-items: stretch; }
+.safeid-handoff-col { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--spacing-s-small); }
+.safeid-handoff-heading { font-family: var(--font-heading); font-size: var(--type-card-title-size); line-height: var(--type-card-title-leading); font-weight: var(--font-weight-medium); }
+.safeid-handoff-field { width: 100%; text-align: left; }
+.safeid-handoff-field .field-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.safeid-handoff-or { position: relative; display: flex; align-items: center; justify-content: center; }
+.safeid-handoff-or::before { content: ''; position: absolute; inset-block: 0; width: 1px; background: var(--color-divider); }
+.safeid-handoff-or span { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--color-divider); background: var(--color-surface); color: var(--color-text-muted); font-size: var(--type-caption-size); font-weight: var(--font-weight-semibold); display: grid; place-items: center; }
+.safeid-handoff-steps { list-style: none; display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); font-size: var(--type-small-size); line-height: var(--type-small-leading); color: var(--color-text-muted); }
+
+.safeid-flinks-card { padding: var(--spacing-s-medium) var(--spacing-s-large); gap: var(--spacing-s-normal); }
+.safeid-flinks-head { display: flex; align-items: center; gap: var(--spacing-s-small); }
+.safeid-flinks-list { display: flex; flex-direction: column; border-top: 1px solid var(--color-divider); }
+.safeid-flinks-row { width: 100%; display: flex; align-items: center; gap: var(--spacing-s-normal); padding: var(--spacing-s-small) var(--spacing-s-xsmall); border: 0; border-bottom: 1px solid var(--color-divider); background: transparent; color: var(--color-text); text-align: left; border-radius: var(--radius-input); transition: background var(--motion-feedback) var(--ease-enter); }
+.safeid-flinks-row:last-child { border-bottom: 0; }
+.safeid-flinks-row:hover { background: var(--color-blue025); }
+.safeid-flinks-row:focus-visible { outline-offset: -2px; }
+.safeid-bank-badge { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; color: var(--color-white); font-size: var(--type-caption-size); font-weight: var(--font-weight-semibold); display: grid; place-items: center; }
+.safeid-bank-name { font-size: var(--type-body-size); line-height: var(--type-body-leading); font-weight: var(--font-weight-medium); color: var(--color-text); }
+
+@media (max-width: 720px) {
+  .safeid-hero-row { flex-direction: column; gap: var(--spacing-s-normal); }
+  .safeid-method-row { padding: var(--spacing-s-normal); }
+  .safeid-handoff-grid { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-s-medium); }
+  .safeid-handoff-or::before { inset-block: auto; inset-inline: 0; width: auto; height: 1px; }
+}
