@@ -1,3 +1,5 @@
+import { activitiesOf, activityPair } from '../flow/activities'
+import { restoreIndustry } from '../flow/industries'
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from '@ui-sdk/react/toast'
@@ -85,7 +87,7 @@ const initialData: Record<string, unknown> = {
   incorporationDate: '14 March 2019', operatingSince: 'May 1, 2019', fiscalYearEnd: 'December 31', businessAddress: '1250 boul. Saint-Martin O', unit: '', mailingSame: 'Yes', ownLease: 'Rent',
   businessMoveMonth: 'May', businessMoveYear: '2019',
   street: '1250 boul. Saint-Martin O', city: 'Laval', postal: 'H7S 1M9', description: 'Artisan bakery in Laval. We bake bread and pastries on site and sell them in our shop, with a small café counter.',
-  industry: 'Bakery that sells to the public', otherActivities: 'Yes', activities: [{ name: '', percent: '80' }, { name: 'Limited-service eating places', percent: '20' }], employees: 6, revenue: '350,000',
+  industry: 'Bakeries, manufacture of products for retail sale (311811)', otherActivities: 'Yes', activities: activityPair('Limited-service eating places (722512)', '20'), employees: 6, revenue: '350,000',
   lucFirstName: 'Luc', lucLastName: 'Gagnon', lucEmail: 'luc@boulangerielaval.ca', lucMobile: '(514) 555-0177', lucTitle: 'Vice-president', lucOwner: true, lucSigner: true, lucPercent: 40, lucAdded: false,
   openingSigners: 'One signer', daySigners: 'Two signers', loanSigners: 'One signer',
   signingPeople: { opening: ['marie', 'luc'], day: ['marie', 'luc'], loans: ['marie', 'luc'] },
@@ -147,7 +149,7 @@ const applicationSections: Exclude<SectionId, 'before' | 'review'>[] = ['busines
 export function createDemoPreset(preset: DemoPreset): DemoState {
   const initial = freshState()
   // Demo presets have 04-4 answered: 80% bakery, 20% café counter.
-  const base = { ...initial, data: { ...initial.data, ...seededPrequal, consents: [true, true, true, true, true], activities: [{ name: '', percent: '80' }, { name: 'Limited-service eating places', percent: '20' }] } }
+  const base = { ...initial, data: { ...initial.data, ...seededPrequal, consents: [true, true, true, true, true], activities: activityPair('Limited-service eating places (722512)', '20') } }
   const beforeComplete = sectionStates({ before: { status: 'complete' } })
   if (preset === 'fresh') return { ...base, sections: beforeComplete }
 
@@ -189,7 +191,7 @@ export function createDemoPreset(preset: DemoPreset): DemoState {
 
   return {
     ...ready,
-    data: { ...ready.data, industry: 'Restaurants (full service)', monthlyCash: 'Less than $5,000', dependencyAnswered: false },
+    data: { ...ready.data, industry: 'Full-service restaurants (722511)', monthlyCash: 'Less than $5,000', dependencyAnswered: false },
     sections: {
       ...ready.sections,
       tax: { status: 'needs_attention', reason: '1 new question' },
@@ -270,6 +272,9 @@ export function appReducer(state: DemoState, action: AppAction): DemoState {
   switch (action.type) {
     case 'set': {
       const next = { ...state, data: { ...state.data, [action.key]: action.value }, dirty: true }
+      if (action.key === 'activities' || action.key === 'otherActivities') {
+        next.data.activities = activitiesOf(next.data)
+      }
       if (action.key === 'legalBusinessName') return { ...next, legalName: String(action.value) }
       if (action.key === 'firstName') {
         const prevPrimary = state.people.find((p) => p.primary)
@@ -336,6 +341,8 @@ const loadState = (initial: DemoState): DemoState => {
     if (!raw) return initial
     const saved = JSON.parse(raw) as Partial<DemoState>
     const data = { ...initial.data, ...(saved.data ?? {}) }
+    if (typeof data.industry === 'string') data.industry = restoreIndustry(data.industry)
+    data.activities = activitiesOf(data)
     if (saved.data?.lucAdded === undefined && saved.sections?.people && saved.sections.people.status !== 'not_started') data.lucAdded = true
     return {
       ...initial,

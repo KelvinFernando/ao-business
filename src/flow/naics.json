@@ -1,0 +1,1520 @@
+[
+  {
+    "name": "Agriculture, forestry, fishing and hunting",
+    "children": [
+      {
+        "name": "Crop production",
+        "children": [
+          "Soybean farming (111110)",
+          "Oilseed (except soybean) farming (111120)",
+          "Dry pea and bean farming (111130)",
+          "Wheat farming (111140)",
+          "Corn farming (111150)",
+          "Rice farming (111160)",
+          "Other grain farming (111190)",
+          "Potato farming (111211)",
+          "Other vegetable (except potato) and melon farming (111219)",
+          "Orange groves (111310)",
+          "Citrus (except orange) groves (111320)",
+          "Non-citrus fruit and tree nut farming (111330)",
+          "Mushroom production (111411)",
+          "Cannabis grown under cover (111412)",
+          "Other food crops grown under cover (111419)",
+          "Nursery and tree production (111421)",
+          "Floriculture production (111422)",
+          "Tobacco farming (111910)",
+          "Cotton farming (111920)",
+          "Sugar cane farming (111930)",
+          "Hay farming (111940)",
+          "Fruit and vegetable combination farming (111993)",
+          "Maple syrup and products production (111994)",
+          "Cannabis grown in open fields (111995)",
+          "All other miscellaneous crop farming (111999)"
+        ]
+      },
+      {
+        "name": "Animal production and aquaculture",
+        "children": [
+          "Beef cattle ranching and farming, including feedlots (112110)",
+          "Dairy cattle and milk production (112120)",
+          "Hog and pig farming (112210)",
+          "Chicken egg production (112310)",
+          "Broiler and other meat-type chicken production (112320)",
+          "Turkey production (112330)",
+          "Poultry hatcheries (112340)",
+          "Combination poultry and egg production (112391)",
+          "All other poultry production (112399)",
+          "Sheep farming (112410)",
+          "Goat farming (112420)",
+          "Aquaculture (112510)",
+          "Apiculture (112910)",
+          "Horse and other equine production (112920)",
+          "Fur-bearing animal and rabbit production (112930)",
+          "Animal combination farming (112991)",
+          "All other miscellaneous animal production (112999)"
+        ]
+      },
+      {
+        "name": "Forestry and logging",
+        "children": [
+          "Timber tract operations (113110)",
+          "Forest nurseries and gathering of forest products (113210)",
+          "Logging (except contract) (113311)",
+          "Contract logging (113312)"
+        ]
+      },
+      {
+        "name": "Fishing, hunting and trapping",
+        "children": [
+          "Salt water fishing (114113)",
+          "Freshwater fishing (114114)",
+          "Hunting and trapping (114210)"
+        ]
+      },
+      {
+        "name": "Support activities for agriculture and forestry",
+        "children": [
+          "Support activities for crop production (115110)",
+          "Support activities for animal production (115210)",
+          "Support activities for forestry (115310)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Mining, quarrying, and oil and gas extraction",
+    "children": [
+      {
+        "name": "Oil and gas extraction",
+        "children": [
+          "Oil and gas extraction (except oil sands) (211110)",
+          "In-situ oil sands extraction (211141)",
+          "Mined oil sands extraction (211142)"
+        ]
+      },
+      {
+        "name": "Mining and quarrying (except oil and gas)",
+        "children": [
+          "Bituminous coal mining (212114)",
+          "Subbituminous coal mining (212115)",
+          "Lignite coal mining (212116)",
+          "Iron ore mining (212210)",
+          "Gold and silver ore mining (212220)",
+          "Lead-zinc ore mining (212231)",
+          "Nickel-copper ore mining (212232)",
+          "Copper-zinc ore mining (212233)",
+          "Uranium ore mining (212291)",
+          "All other metal ore mining (212299)",
+          "Granite mining and quarrying (212314)",
+          "Limestone mining and quarrying (212315)",
+          "Marble mining and quarrying (212316)",
+          "Sandstone mining and quarrying (212317)",
+          "Sand and gravel mining and quarrying (212323)",
+          "Shale, clay and refractory mineral mining and quarrying (212326)",
+          "Diamond mining (212392)",
+          "Salt mining (212393)",
+          "Asbestos mining (212394)",
+          "Gypsum mining (212395)",
+          "Potash mining (212396)",
+          "Peat extraction (212397)",
+          "All other non-metallic mineral mining and quarrying (212398)"
+        ]
+      },
+      {
+        "name": "Support activities for mining, and oil and gas extraction",
+        "children": [
+          "Oil and gas contract drilling (213111)",
+          "Contract drilling (except oil and gas) (213117)",
+          "Services to oil and gas extraction (213118)",
+          "Other support activities for mining (213119)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Utilities",
+    "children": [
+      {
+        "name": "Utilities",
+        "children": [
+          "Hydro-electric power generation (221111)",
+          "Fossil-fuel electric power generation (221112)",
+          "Nuclear electric power generation (221113)",
+          "Other electric power generation (221119)",
+          "Electric bulk power transmission and control (221121)",
+          "Electric power distribution (221122)",
+          "Natural gas distribution (221210)",
+          "Water supply and irrigation systems (221310)",
+          "Sewage treatment facilities (221320)",
+          "Steam and air-conditioning supply (221330)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Construction",
+    "children": [
+      {
+        "name": "Construction of buildings",
+        "children": [
+          "Residential building construction (236110)",
+          "Industrial building and structure construction (236210)",
+          "Commercial and institutional building construction (236220)"
+        ]
+      },
+      {
+        "name": "Heavy and civil engineering construction",
+        "children": [
+          "Water and sewer line and related structures construction (237110)",
+          "Oil and gas pipeline and related structures construction (237120)",
+          "Power and communication line and related structures construction (237130)",
+          "Land subdivision (237210)",
+          "Highway, street and bridge construction (237310)",
+          "Other heavy and civil engineering construction (237990)"
+        ]
+      },
+      {
+        "name": "Specialty trade contractors",
+        "children": [
+          "Poured concrete foundation and structure contractors (238110)",
+          "Structural steel and precast concrete contractors (238120)",
+          "Framing contractors (238130)",
+          "Masonry contractors (238140)",
+          "Glass and glazing contractors (238150)",
+          "Roofing contractors (238160)",
+          "Siding contractors (238170)",
+          "Other foundation, structure and building exterior contractors (238190)",
+          "Electrical contractors and other wiring installation contractors (238210)",
+          "Plumbing, heating and air-conditioning contractors (238220)",
+          "Elevator and escalator installation contractors (238291)",
+          "All other building equipment contractors (238299)",
+          "Drywall and insulation contractors (238310)",
+          "Painting and wall covering contractors (238320)",
+          "Flooring contractors (238330)",
+          "Tile and terrazzo contractors (238340)",
+          "Finish carpentry contractors (238350)",
+          "Other building finishing contractors (238390)",
+          "Site preparation contractors (238910)",
+          "All other specialty trade contractors (238990)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Manufacturing",
+    "children": [
+      {
+        "name": "Food manufacturing",
+        "children": [
+          "Dog and cat food manufacturing (311111)",
+          "Other animal food manufacturing (311119)",
+          "Flour milling (311211)",
+          "Rice milling and malt manufacturing (311214)",
+          "Wet corn milling (311221)",
+          "Oilseed processing (311224)",
+          "Fat and oil refining and blending (311225)",
+          "Breakfast cereal manufacturing (311230)",
+          "Sugar manufacturing (311310)",
+          "Non-chocolate confectionery manufacturing (311340)",
+          "Chocolate and chocolate confectionery manufacturing from cacao beans (311351)",
+          "Confectionery manufacturing from purchased chocolate (311352)",
+          "Frozen food manufacturing (311410)",
+          "Fruit and vegetable canning, pickling and drying (311420)",
+          "Fluid milk manufacturing (311511)",
+          "Butter, cheese, and dry and condensed dairy product manufacturing (311515)",
+          "Ice cream and frozen dessert manufacturing (311520)",
+          "Rendering and meat processing from carcasses (311614)",
+          "Poultry slaughtering and processing (311615)",
+          "Beef cattle slaughtering (311616)",
+          "Hog slaughtering (311617)",
+          "Other animal slaughtering (311619)",
+          "Seafood product preparation and packaging (311710)",
+          "Bakeries, manufacture of products for retail sale (311811)",
+          "Commercial bakeries and frozen bakery product manufacturing (311814)",
+          "Cookie and cracker manufacturing (311821)",
+          "Flour mixes, dough, and pasta manufacturing from purchased flour (311824)",
+          "Tortilla manufacturing (311830)",
+          "Roasted nut and peanut butter manufacturing (311911)",
+          "Other snack food manufacturing (311919)",
+          "Coffee and tea manufacturing (311920)",
+          "Flavouring syrup and concentrate manufacturing (311930)",
+          "Seasoning and dressing manufacturing (311940)",
+          "All other food manufacturing (311990)"
+        ]
+      },
+      {
+        "name": "Beverage and tobacco product manufacturing",
+        "children": [
+          "Soft drink and ice manufacturing (312110)",
+          "Breweries (312120)",
+          "Wineries (312130)",
+          "Distilleries (312140)",
+          "Tobacco stemming and redrying (312210)",
+          "Tobacco product manufacturing (312220)",
+          "Cannabis product manufacturing (312310)"
+        ]
+      },
+      {
+        "name": "Textile mills",
+        "children": [
+          "Fibre, yarn and thread mills (313110)",
+          "Broad-woven fabric mills (313210)",
+          "Narrow fabric mills and Schiffli machine embroidery (313220)",
+          "Nonwoven fabric mills (313230)",
+          "Knit fabric mills (313240)",
+          "Textile and fabric finishing (313310)",
+          "Fabric coating (313320)"
+        ]
+      },
+      {
+        "name": "Textile product mills",
+        "children": [
+          "Carpet and rug mills (314110)",
+          "Curtain and linen mills (314120)",
+          "Textile bag and canvas mills (314910)",
+          "All other textile product mills (314990)"
+        ]
+      },
+      {
+        "name": "Apparel manufacturing",
+        "children": [
+          "Apparel knitting mills (315120)",
+          "Cut and sew clothing contracting (315210)",
+          "Cut and sew apparel manufacturing (except contractors) (315250)",
+          "Clothing accessories and other clothing manufacturing (315990)"
+        ]
+      },
+      {
+        "name": "Leather and allied product manufacturing",
+        "children": [
+          "Leather and hide tanning and finishing (316110)",
+          "Footwear manufacturing (316210)",
+          "Other leather and allied product manufacturing (316990)"
+        ]
+      },
+      {
+        "name": "Wood product manufacturing",
+        "children": [
+          "Sawmills (except shingle and shake mills) (321111)",
+          "Shingle and shake mills (321112)",
+          "Wood preservation (321114)",
+          "Hardwood veneer and plywood mills (321211)",
+          "Softwood veneer and plywood mills (321212)",
+          "Structural wood product manufacturing (321215)",
+          "Particle board and fibreboard mills (321216)",
+          "Waferboard mills (321217)",
+          "Wood window and door manufacturing (321911)",
+          "Other millwork (321919)",
+          "Wood container and pallet manufacturing (321920)",
+          "Manufactured (mobile) home manufacturing (321991)",
+          "Prefabricated wood building manufacturing (321992)",
+          "All other miscellaneous wood product manufacturing (321999)"
+        ]
+      },
+      {
+        "name": "Paper manufacturing",
+        "children": [
+          "Mechanical pulp mills (322111)",
+          "Chemical pulp mills (322112)",
+          "Paper (except newsprint) mills (322121)",
+          "Newsprint mills (322122)",
+          "Paperboard mills (322130)",
+          "Corrugated and solid fibre box manufacturing (322211)",
+          "Folding paperboard box manufacturing (322212)",
+          "Other paperboard container manufacturing (322219)",
+          "Paper bag and coated and treated paper manufacturing (322220)",
+          "Stationery product manufacturing (322230)",
+          "Sanitary paper product manufacturing (322291)",
+          "All other converted paper product manufacturing (322299)"
+        ]
+      },
+      {
+        "name": "Printing and related support activities",
+        "children": [
+          "Commercial screen printing (323113)",
+          "Quick printing (323114)",
+          "Digital printing (323115)",
+          "Manifold business forms printing (323116)",
+          "Other printing (323119)",
+          "Support activities for printing (323120)"
+        ]
+      },
+      {
+        "name": "Petroleum and coal product manufacturing",
+        "children": [
+          "Petroleum refineries (324110)",
+          "Asphalt paving mixture and block manufacturing (324121)",
+          "Asphalt shingle and coating material manufacturing (324122)",
+          "Other petroleum and coal product manufacturing (324190)"
+        ]
+      },
+      {
+        "name": "Chemical manufacturing",
+        "children": [
+          "Petrochemical manufacturing (325110)",
+          "Industrial gas manufacturing (325120)",
+          "Synthetic dye and pigment manufacturing (325130)",
+          "Alkali and chlorine manufacturing (325181)",
+          "All other basic inorganic chemical manufacturing (325189)",
+          "Other basic organic chemical manufacturing (325190)",
+          "Resin and synthetic rubber manufacturing (325210)",
+          "Artificial and synthetic fibres and filaments manufacturing (325220)",
+          "Chemical fertilizer (except potash) manufacturing (325313)",
+          "Mixed fertilizer manufacturing (325314)",
+          "Pesticide and other agricultural chemical manufacturing (325320)",
+          "Pharmaceutical and medicine manufacturing (325410)",
+          "Paint and coating manufacturing (325510)",
+          "Adhesive manufacturing (325520)",
+          "Soap and cleaning compound manufacturing (325610)",
+          "Toilet preparation manufacturing (325620)",
+          "Printing ink manufacturing (325910)",
+          "Explosives manufacturing (325920)",
+          "Custom compounding of purchased resins (325991)",
+          "All other miscellaneous chemical product manufacturing (325999)"
+        ]
+      },
+      {
+        "name": "Plastics and rubber products manufacturing",
+        "children": [
+          "Plastic bag and pouch manufacturing (326111)",
+          "Plastic film and sheet manufacturing (326114)",
+          "Unlaminated plastic profile shape manufacturing (326121)",
+          "Plastic pipe and pipe fitting manufacturing (326122)",
+          "Laminated plastic plate, sheet (except packaging), and shape manufacturing (326130)",
+          "Polystyrene foam product manufacturing (326140)",
+          "Urethane and other foam product (except polystyrene) manufacturing (326150)",
+          "Plastic bottle manufacturing (326160)",
+          "Plastic plumbing fixture manufacturing (326191)",
+          "Motor vehicle plastic parts manufacturing (326193)",
+          "Plastic window and door manufacturing (326196)",
+          "All other plastic product manufacturing (326198)",
+          "Tire manufacturing (326210)",
+          "Rubber and plastic hose and belting manufacturing (326220)",
+          "Other rubber product manufacturing (326290)"
+        ]
+      },
+      {
+        "name": "Non-metallic mineral product manufacturing",
+        "children": [
+          "Pottery, ceramics and plumbing fixture manufacturing (327110)",
+          "Clay building material and refractory manufacturing (327120)",
+          "Glass manufacturing (327214)",
+          "Glass product manufacturing from purchased glass (327215)",
+          "Cement manufacturing (327310)",
+          "Ready-mix concrete manufacturing (327320)",
+          "Concrete pipe, brick and block manufacturing (327330)",
+          "Other concrete product manufacturing (327390)",
+          "Lime manufacturing (327410)",
+          "Gypsum product manufacturing (327420)",
+          "Abrasive product manufacturing (327910)",
+          "All other non-metallic mineral product manufacturing (327990)"
+        ]
+      },
+      {
+        "name": "Primary metal manufacturing",
+        "children": [
+          "Iron and steel mills and ferro-alloy manufacturing (331110)",
+          "Iron and steel pipes and tubes manufacturing from purchased steel (331210)",
+          "Cold-rolled steel shape manufacturing (331221)",
+          "Steel wire drawing (331222)",
+          "Primary production of alumina and aluminum (331313)",
+          "Aluminum rolling, drawing, extruding and alloying (331317)",
+          "Non-ferrous metal (except aluminum) smelting and refining (331410)",
+          "Copper rolling, drawing, extruding and alloying (331420)",
+          "Non-ferrous metal (except copper and aluminum) rolling, drawing, extruding and alloying (331490)",
+          "Iron foundries (331511)",
+          "Steel foundries (331514)",
+          "Non-ferrous metal die-casting foundries (331523)",
+          "Non-ferrous metal foundries (except die-casting) (331529)"
+        ]
+      },
+      {
+        "name": "Fabricated metal product manufacturing",
+        "children": [
+          "Forging (332113)",
+          "Stamping (332118)",
+          "Cutlery and hand tool manufacturing (332210)",
+          "Prefabricated metal building and component manufacturing (332311)",
+          "Concrete reinforcing bar manufacturing (332314)",
+          "Other plate work and fabricated structural product manufacturing (332319)",
+          "Metal window and door manufacturing (332321)",
+          "Other ornamental and architectural metal product manufacturing (332329)",
+          "Power boiler and heat exchanger manufacturing (332410)",
+          "Metal tank (heavy gauge) manufacturing (332420)",
+          "Metal can manufacturing (332431)",
+          "Other metal container manufacturing (332439)",
+          "Hardware manufacturing (332510)",
+          "Spring (heavy gauge) manufacturing (332611)",
+          "Other fabricated wire product manufacturing (332619)",
+          "Machine shops (332710)",
+          "Turned product and screw, nut and bolt manufacturing (332720)",
+          "Coating, engraving, cold and heat treating and allied activities (332810)",
+          "Metal valve manufacturing (332910)",
+          "Ball and roller bearing manufacturing (332991)",
+          "All other miscellaneous fabricated metal product manufacturing (332999)"
+        ]
+      },
+      {
+        "name": "Machinery manufacturing",
+        "children": [
+          "Agricultural implement manufacturing (333110)",
+          "Construction machinery manufacturing (333120)",
+          "Mining and oil and gas field machinery manufacturing (333130)",
+          "Sawmill and woodworking machinery manufacturing (333245)",
+          "Rubber and plastics industry machinery manufacturing (333246)",
+          "Paper industry machinery manufacturing (333247)",
+          "All other industrial machinery manufacturing (333248)",
+          "Commercial and service industry machinery manufacturing (333310)",
+          "Industrial and commercial fan and blower and air purification equipment manufacturing (333413)",
+          "Heating equipment and commercial refrigeration equipment manufacturing (333416)",
+          "Industrial mould manufacturing (333511)",
+          "Other metalworking machinery manufacturing (333519)",
+          "Turbine and turbine generator set unit manufacturing (333611)",
+          "Other engine and power transmission equipment manufacturing (333619)",
+          "Pump and compressor manufacturing (333910)",
+          "Material handling equipment manufacturing (333920)",
+          "All other general-purpose machinery manufacturing (333990)"
+        ]
+      },
+      {
+        "name": "Computer and electronic product manufacturing",
+        "children": [
+          "Computer and peripheral equipment manufacturing (334110)",
+          "Telephone apparatus manufacturing (334210)",
+          "Radio and television broadcasting and wireless communications equipment manufacturing (334220)",
+          "Other communications equipment manufacturing (334290)",
+          "Audio and video equipment manufacturing (334310)",
+          "Semiconductor and other electronic component manufacturing (334410)",
+          "Navigational and guidance instruments manufacturing (334511)",
+          "Measuring, medical and controlling devices manufacturing (334512)",
+          "Manufacturing and reproducing magnetic and optical media (334610)"
+        ]
+      },
+      {
+        "name": "Electrical equipment, appliance and component manufacturing",
+        "children": [
+          "Electric lighting equipment manufacturing (335130)",
+          "Small electrical appliance manufacturing (335210)",
+          "Major kitchen appliance manufacturing (335223)",
+          "Other major appliance manufacturing (335229)",
+          "Power, distribution and specialty transformers manufacturing (335311)",
+          "Motor and generator manufacturing (335312)",
+          "Switchgear and switchboard, and relay and industrial control apparatus manufacturing (335315)",
+          "Battery manufacturing (335910)",
+          "Communication and energy wire and cable manufacturing (335920)",
+          "Wiring device manufacturing (335930)",
+          "All other electrical equipment and component manufacturing (335990)"
+        ]
+      },
+      {
+        "name": "Transportation equipment manufacturing",
+        "children": [
+          "Automobile and light-duty motor vehicle manufacturing (336110)",
+          "Heavy-duty truck manufacturing (336120)",
+          "Motor vehicle body manufacturing (336211)",
+          "Truck trailer manufacturing (336212)",
+          "Motor home, travel trailer and camper manufacturing (336215)",
+          "Motor vehicle gasoline engine and engine parts manufacturing (336310)",
+          "Motor vehicle electrical and electronic equipment manufacturing (336320)",
+          "Motor vehicle steering and suspension components (except spring) manufacturing (336330)",
+          "Motor vehicle brake system manufacturing (336340)",
+          "Motor vehicle transmission and power train parts manufacturing (336350)",
+          "Motor vehicle seating and interior trim manufacturing (336360)",
+          "Motor vehicle metal stamping (336370)",
+          "Other motor vehicle parts manufacturing (336390)",
+          "Aerospace product and parts manufacturing (336410)",
+          "Railroad rolling stock manufacturing (336510)",
+          "Ship building and repairing (336611)",
+          "Boat building (336612)",
+          "Other transportation equipment manufacturing (336990)"
+        ]
+      },
+      {
+        "name": "Furniture and related product manufacturing",
+        "children": [
+          "Wood kitchen cabinet and counter top manufacturing (337110)",
+          "Upholstered household furniture manufacturing (337121)",
+          "Other wood household furniture manufacturing (337123)",
+          "Household furniture (except wood and upholstered) manufacturing (337126)",
+          "Institutional furniture manufacturing (337127)",
+          "Wood office furniture, including custom architectural woodwork, manufacturing (337213)",
+          "Office furniture (except wood) manufacturing (337214)",
+          "Showcase, partition, shelving and locker manufacturing (337215)",
+          "Mattress manufacturing (337910)",
+          "Blind and shade manufacturing (337920)"
+        ]
+      },
+      {
+        "name": "Miscellaneous manufacturing",
+        "children": [
+          "Medical equipment and supplies manufacturing (339110)",
+          "Jewellery and silverware manufacturing (339910)",
+          "Sporting and athletic goods manufacturing (339920)",
+          "Doll, toy and game manufacturing (339930)",
+          "Office supplies (except paper) manufacturing (339940)",
+          "Sign manufacturing (339950)",
+          "All other miscellaneous manufacturing (339990)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Wholesale trade",
+    "children": [
+      {
+        "name": "Farm product merchant wholesalers",
+        "children": [
+          "Live animal merchant wholesalers (411110)",
+          "Oilseed and grain merchant wholesalers (411120)",
+          "Nursery stock and plant merchant wholesalers (411130)",
+          "Other farm product merchant wholesalers (411190)"
+        ]
+      },
+      {
+        "name": "Petroleum, petroleum products, and other hydrocarbons merchant wholesalers",
+        "children": [
+          "Petroleum, petroleum products, and other hydrocarbons merchant wholesalers (412110)"
+        ]
+      },
+      {
+        "name": "Food, beverage and tobacco merchant wholesalers",
+        "children": [
+          "General-line food merchant wholesalers (413110)",
+          "Dairy and milk products merchant wholesalers (413120)",
+          "Poultry and egg merchant wholesalers (413130)",
+          "Fish and seafood product merchant wholesalers (413140)",
+          "Fresh fruit and vegetable merchant wholesalers (413150)",
+          "Red meat and meat product merchant wholesalers (413160)",
+          "Other specialty-line food merchant wholesalers (413190)",
+          "Non-alcoholic beverage merchant wholesalers (413210)",
+          "Alcoholic beverage merchant wholesalers (413220)",
+          "Cigarette and tobacco product merchant wholesalers (413310)",
+          "Cannabis merchant wholesalers (413410)"
+        ]
+      },
+      {
+        "name": "Personal and household goods merchant wholesalers",
+        "children": [
+          "Clothing and clothing accessories merchant wholesalers (414110)",
+          "Footwear merchant wholesalers (414120)",
+          "Piece goods, notions and other dry goods merchant wholesalers (414130)",
+          "Home entertainment equipment merchant wholesalers (414210)",
+          "Household appliance merchant wholesalers (414220)",
+          "China, glassware, crockery and pottery merchant wholesalers (414310)",
+          "Floor covering merchant wholesalers (414320)",
+          "Linen, drapery and other textile furnishings merchant wholesalers (414330)",
+          "Other home furnishings merchant wholesalers (414390)",
+          "Jewellery and watch merchant wholesalers (414410)",
+          "Book, periodical and newspaper merchant wholesalers (414420)",
+          "Photographic equipment and supplies merchant wholesalers (414430)",
+          "Sound recording merchant wholesalers (414440)",
+          "Video recording merchant wholesalers (414450)",
+          "Toy and hobby goods merchant wholesalers (414460)",
+          "Amusement and sporting goods merchant wholesalers (414470)",
+          "Pharmaceuticals and pharmacy supplies merchant wholesalers (414510)",
+          "Toiletries, cosmetics and sundries merchant wholesalers (414520)"
+        ]
+      },
+      {
+        "name": "Motor vehicle and motor vehicle parts and accessories merchant wholesalers",
+        "children": [
+          "New and used automobile and light-duty truck merchant wholesalers (415110)",
+          "Truck, truck tractor and bus merchant wholesalers (415120)",
+          "Recreational and other motor vehicles merchant wholesalers (415190)",
+          "Tire merchant wholesalers (415210)",
+          "Other new motor vehicle parts and accessories merchant wholesalers (415290)",
+          "Used motor vehicle parts and accessories merchant wholesalers (415310)"
+        ]
+      },
+      {
+        "name": "Building material and supplies merchant wholesalers",
+        "children": [
+          "Electrical wiring and construction supplies merchant wholesalers (416110)",
+          "Plumbing, heating and air-conditioning equipment and supplies merchant wholesalers (416120)",
+          "Metal service centres (416210)",
+          "General-line building supplies merchant wholesalers (416310)",
+          "Lumber, plywood and millwork merchant wholesalers (416320)",
+          "Hardware merchant wholesalers (416330)",
+          "Paint, glass and wallpaper merchant wholesalers (416340)",
+          "Other specialty-line building supplies merchant wholesalers (416390)"
+        ]
+      },
+      {
+        "name": "Machinery, equipment and supplies merchant wholesalers",
+        "children": [
+          "Farm, lawn and garden machinery and equipment merchant wholesalers (417110)",
+          "Construction and forestry machinery, equipment and supplies merchant wholesalers (417210)",
+          "Mining and oil and gas well machinery, equipment and supplies merchant wholesalers (417220)",
+          "Industrial machinery, equipment and supplies merchant wholesalers (417230)",
+          "Computer, computer peripheral and pre-packaged software merchant wholesalers (417310)",
+          "Electronic components, navigational and communications equipment and supplies merchant wholesalers (417320)",
+          "Office and store machinery and equipment merchant wholesalers (417910)",
+          "Service establishment machinery, equipment and supplies merchant wholesalers (417920)",
+          "Professional machinery, equipment and supplies merchant wholesalers (417930)",
+          "All other machinery, equipment and supplies merchant wholesalers (417990)"
+        ]
+      },
+      {
+        "name": "Miscellaneous merchant wholesalers",
+        "children": [
+          "Recyclable metal merchant wholesalers (418110)",
+          "Recyclable paper and paperboard merchant wholesalers (418120)",
+          "Other recyclable material merchant wholesalers (418190)",
+          "Stationery and office supplies merchant wholesalers (418210)",
+          "Other paper and disposable plastic product merchant wholesalers (418220)",
+          "Agricultural feed merchant wholesalers (418310)",
+          "Seed merchant wholesalers (418320)",
+          "Agricultural chemical and other farm supplies merchant wholesalers (418390)",
+          "Chemical (except agricultural) and allied product merchant wholesalers (418410)",
+          "Mineral, ore and precious metal merchant wholesalers (418510)",
+          "Log, wood chips, and other wood products merchant wholesalers (418610)",
+          "Second-hand goods (except machinery and automotive) merchant wholesalers (418930)",
+          "All other merchant wholesalers (418990)"
+        ]
+      },
+      {
+        "name": "Business-to-business electronic markets, and agents and brokers",
+        "children": [
+          "Business-to-business electronic markets (419110)",
+          "Wholesale trade agents and brokers (419120)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Retail trade",
+    "children": [
+      {
+        "name": "Motor vehicle and parts dealers",
+        "children": [
+          "New car dealers (441110)",
+          "Used car dealers (441120)",
+          "Recreational vehicle dealers (441210)",
+          "Motorcycle, boat and other motor vehicle dealers (441220)",
+          "Automotive parts and accessories retailers (441330)",
+          "Tire dealers (441340)"
+        ]
+      },
+      {
+        "name": "Building material and garden equipment and supplies dealers",
+        "children": [
+          "Home centres (444110)",
+          "Paint and wallpaper retailers (444120)",
+          "Hardware retailers (444140)",
+          "Other building material dealers (444180)",
+          "Outdoor power equipment retailers (444230)",
+          "Nursery retailers and garden centres (444240)"
+        ]
+      },
+      {
+        "name": "Food and beverage retailers",
+        "children": [
+          "Supermarkets and other grocery retailers (except Convenience retailers) (445110)",
+          "Convenience retailers (445131)",
+          "Vending machine operators (445132)",
+          "Fruit and vegetable markets (445230)",
+          "Meat markets (445240)",
+          "Fish and seafood markets (445250)",
+          "Baked goods retailers (445291)",
+          "Confectionery and nut retailers (445292)",
+          "All other specialty food retailers (445298)",
+          "Beer, wine and liquor retailers (445320)"
+        ]
+      },
+      {
+        "name": "Furniture, home furnishings, electronics and appliances retailers",
+        "children": [
+          "Furniture retailers (449110)",
+          "Floor covering retailers (449121)",
+          "Window treatment retailers (449122)",
+          "Print and picture frame retailers (449123)",
+          "All other home furnishing retailers (449129)",
+          "Appliance, television and other electronics retailers (449211)",
+          "Computer and software retailers (449212)",
+          "Camera and photographic supplies retailers (449213)",
+          "Audio and video recording retailers (449214)"
+        ]
+      },
+      {
+        "name": "General merchandise retailers",
+        "children": [
+          "Department stores (455110)",
+          "Warehouse clubs and Supercentres (455211)",
+          "Home and auto supplies retailers (455212)",
+          "All other miscellaneous general merchandise retailers (455219)"
+        ]
+      },
+      {
+        "name": "Health and personal care retailers",
+        "children": [
+          "Pharmacies and drug stores (456110)",
+          "Cosmetics, beauty supplies and perfume retailers (456120)",
+          "Optical goods retailers (456130)",
+          "Food (health) supplement retailers (456191)",
+          "All other health and personal care retailers (456199)"
+        ]
+      },
+      {
+        "name": "Gasoline stations and fuel vendors",
+        "children": [
+          "Gasoline stations with convenience stores (457110)",
+          "Other gasoline stations (457120)",
+          "Heating oil dealers (457211)",
+          "Liquefied petroleum gas (bottled gas) dealers (457212)",
+          "Other fuel dealers (457219)"
+        ]
+      },
+      {
+        "name": "Clothing, clothing accessories, shoes, jewelry, luggage and leather goods retailers",
+        "children": [
+          "Men's clothing retailers (458111)",
+          "Women's clothing retailers (458112)",
+          "Children's and infants' clothing retailers (458113)",
+          "Family clothing retailers (458114)",
+          "Clothing accessories retailers (458115)",
+          "Fur retailers (458116)",
+          "All other clothing retailers (458119)",
+          "Shoe retailers (458210)",
+          "Jewellery retailers (458310)",
+          "Luggage and leather goods retailers (458320)"
+        ]
+      },
+      {
+        "name": "Sporting goods, hobby, musical instrument, book, and miscellaneous retailers",
+        "children": [
+          "Golf equipment and supplies specialty retailers (459111)",
+          "Ski equipment and supplies specialty retailers (459112)",
+          "Cycling equipment and supplies specialty retailers (459113)",
+          "All other sporting goods retailers (459119)",
+          "Hobby, toy and game retailers (459120)",
+          "Sewing, needlework and piece goods retailers (459130)",
+          "Musical instrument and supplies retailers (459140)",
+          "Book retailers and news dealers (459210)",
+          "Florists (459310)",
+          "Office supplies and stationery retailers (459410)",
+          "Gift, novelty and souvenir retailers (459420)",
+          "Used merchandise retailers (459510)",
+          "Pet and pet supplies retailers (459910)",
+          "Art dealers (459920)",
+          "Manufactured (mobile) home dealers (459930)",
+          "Beer and wine-making supplies retailers (459992)",
+          "Cannabis retailers (459993)",
+          "All other miscellaneous retailers (except beer and wine-making supplies retailers) (459999)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Transportation and warehousing",
+    "children": [
+      {
+        "name": "Air transportation",
+        "children": [
+          "Scheduled air transportation (481110)",
+          "Non-scheduled chartered air transportation (481214)",
+          "Non-scheduled specialty flying services (481215)"
+        ]
+      },
+      {
+        "name": "Rail transportation",
+        "children": [
+          "Short-haul freight rail transportation (482112)",
+          "Mainline freight rail transportation (482113)",
+          "Passenger rail transportation (482114)"
+        ]
+      },
+      {
+        "name": "Water transportation",
+        "children": [
+          "Deep sea, coastal and Great Lakes water transportation (except by ferries) (483115)",
+          "Deep sea, coastal and Great Lakes water transportation by ferries (483116)",
+          "Inland water transportation (except by ferries) (483213)",
+          "Inland water transportation by ferries (483214)"
+        ]
+      },
+      {
+        "name": "Truck transportation",
+        "children": [
+          "General freight trucking, local (484110)",
+          "General freight trucking, long distance, truck-load (single shipper) (484121)",
+          "General freight trucking, long distance, less than truck-load (multiple shippers) (484122)",
+          "Used household and office goods moving (484210)",
+          "Bulk liquids trucking, local (484221)",
+          "Dry bulk materials trucking, local (484222)",
+          "Forest products trucking, local (484223)",
+          "Other specialized freight (except used goods) trucking, local (484229)",
+          "Bulk liquids trucking, long distance (484231)",
+          "Dry bulk materials trucking, long distance (484232)",
+          "Forest products trucking, long distance (484233)",
+          "Other specialized freight (except used goods) trucking, long distance (484239)"
+        ]
+      },
+      {
+        "name": "Transit and ground passenger transportation",
+        "children": [
+          "Urban transit systems (485110)",
+          "Interurban and rural bus transportation (485210)",
+          "Taxi service (485310)",
+          "Limousine service (485320)",
+          "School and employee bus transportation (485410)",
+          "Charter bus industry (485510)",
+          "Other transit and ground passenger transportation (485990)"
+        ]
+      },
+      {
+        "name": "Pipeline transportation",
+        "children": [
+          "Pipeline transportation of crude oil (486110)",
+          "Pipeline transportation of natural gas (486210)",
+          "Pipeline transportation of refined petroleum products (486910)",
+          "All other pipeline transportation (486990)"
+        ]
+      },
+      {
+        "name": "Scenic and sightseeing transportation",
+        "children": [
+          "Scenic and sightseeing transportation, land (487110)",
+          "Scenic and sightseeing transportation, water (487210)",
+          "Scenic and sightseeing transportation, other (487990)"
+        ]
+      },
+      {
+        "name": "Support activities for transportation",
+        "children": [
+          "Air traffic control (488111)",
+          "Other airport operations (488119)",
+          "Other support activities for air transportation (488190)",
+          "Support activities for rail transportation (488210)",
+          "Port and harbour operations (488310)",
+          "Marine cargo handling (488320)",
+          "Marine salvage services (488331)",
+          "Ship piloting services (488332)",
+          "Other navigational services to shipping (488339)",
+          "Other support activities for water transportation (488390)",
+          "Motor vehicle towing (488410)",
+          "Other support activities for road transportation (488490)",
+          "Marine shipping agencies (488511)",
+          "Other freight transportation arrangement (488519)",
+          "Other support activities for transportation (488990)"
+        ]
+      },
+      {
+        "name": "Postal service",
+        "children": [
+          "Postal service (491110)"
+        ]
+      },
+      {
+        "name": "Couriers and messengers",
+        "children": [
+          "Couriers (492110)",
+          "Local messengers and local delivery (492210)"
+        ]
+      },
+      {
+        "name": "Warehousing and storage",
+        "children": [
+          "General warehousing and storage (493110)",
+          "Refrigerated warehousing and storage (493120)",
+          "Farm product warehousing and storage (493130)",
+          "Other warehousing and storage (493190)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Information and cultural industries",
+    "children": [
+      {
+        "name": "Motion picture and sound recording industries",
+        "children": [
+          "Motion picture and video production (512110)",
+          "Motion picture and video distribution (512120)",
+          "Motion picture and video exhibition (512130)",
+          "Post-production and other motion picture and video industries (512190)",
+          "Music publishers (512230)",
+          "Sound recording studios (512240)",
+          "Record production and distribution (512250)",
+          "Other sound recording industries (512290)"
+        ]
+      },
+      {
+        "name": "Publishing industries",
+        "children": [
+          "Newspaper publishers (513110)",
+          "Periodical publishers (513120)",
+          "Book publishers (513130)",
+          "Directory and mailing list publishers (513140)",
+          "Other publishers (513190)",
+          "Software publishers (except video game publishers) (513211)",
+          "Video game publishers (513212)"
+        ]
+      },
+      {
+        "name": "Broadcasting and content providers",
+        "children": [
+          "Radio broadcasting stations (516110)",
+          "Television broadcasting stations (516120)",
+          "Pay and specialty television (516211)",
+          "Media streaming distribution services (516212)",
+          "Other media content providers (516219)"
+        ]
+      },
+      {
+        "name": "Telecommunications",
+        "children": [
+          "Wired and wireless telecommunications carriers (except satellite) (517310)",
+          "Satellite telecommunications (517410)",
+          "Telecommunications resellers (517911)",
+          "All other telecommunications (517919)"
+        ]
+      },
+      {
+        "name": "Computing infrastructure providers, data processing, web hosting, and related services",
+        "children": [
+          "Computing infrastructure providers, data processing, web hosting, and related services (518210)"
+        ]
+      },
+      {
+        "name": "Web search portals, libraries, archives, and all other information services",
+        "children": [
+          "Libraries (519211)",
+          "Archives (519212)",
+          "Web search portals and all other information services (519290)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Finance and insurance",
+    "children": [
+      {
+        "name": "Monetary authorities - central bank",
+        "children": [
+          "Monetary authorities - central bank (521110)"
+        ]
+      },
+      {
+        "name": "Credit intermediation and related activities",
+        "children": [
+          "Personal and commercial banking industry (522111)",
+          "Corporate and institutional banking industry (522112)",
+          "Credit unions (522130)",
+          "Other depository credit intermediation (522190)",
+          "Credit card issuing (522210)",
+          "Sales financing (522220)",
+          "Consumer lending (522291)",
+          "All other non-depository credit intermediation (522299)",
+          "Mortgage and non-mortgage loan brokers (522310)",
+          "Central credit unions (522321)",
+          "Other financial transactions processing and clearing house activities (522329)",
+          "Other activities related to credit intermediation (522390)"
+        ]
+      },
+      {
+        "name": "Securities, commodity contracts, and other financial investment and related activities",
+        "children": [
+          "Investment banking and securities dealing (523110)",
+          "Securities brokerage (523120)",
+          "Commodity contracts dealing (523130)",
+          "Commodity contracts brokerage (523140)",
+          "Securities and commodity exchanges (523210)",
+          "Miscellaneous intermediation (523910)",
+          "Portfolio management (523920)",
+          "Investment advice (523930)",
+          "All other financial investment activities (523990)"
+        ]
+      },
+      {
+        "name": "Insurance carriers and related activities",
+        "children": [
+          "Direct individual life, health and medical insurance carriers (524111)",
+          "Direct group life, health and medical insurance carriers (524112)",
+          "Direct general property and casualty insurance carriers (524121)",
+          "Direct, private, automobile insurance carriers (524122)",
+          "Direct, public, automobile insurance carriers (524123)",
+          "Direct property insurance carriers (524124)",
+          "Direct liability insurance carriers (524125)",
+          "Other direct insurance (except life, health and medical) carriers (524129)",
+          "Life reinsurance carriers (524131)",
+          "Accident and sickness reinsurance carriers (524132)",
+          "Automobile reinsurance carriers (524133)",
+          "Property reinsurance carriers (524134)",
+          "Liability reinsurance carriers (524135)",
+          "General and other reinsurance carriers (524139)",
+          "Insurance agencies and brokerages (524210)",
+          "Claims adjusters (524291)",
+          "All other insurance related activities (524299)"
+        ]
+      },
+      {
+        "name": "Funds and other financial vehicles",
+        "children": [
+          "Trusteed pension funds (526111)",
+          "Non-trusteed pension funds (526112)",
+          "Equity funds - Canadian (526911)",
+          "Equity funds - foreign (526912)",
+          "Mortgage funds (526913)",
+          "Money market funds (526914)",
+          "Bond and income / dividend funds - Canadian (526915)",
+          "Bond and income / dividend funds - foreign (526916)",
+          "Balanced funds / asset allocation funds (526917)",
+          "Other open-ended funds (526919)",
+          "Segregated (except pension) funds (526930)",
+          "Securitization vehicles (526981)",
+          "All other miscellaneous funds and financial vehicles (526989)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Real estate and rental and leasing",
+    "children": [
+      {
+        "name": "Real estate",
+        "children": [
+          "Lessors of residential buildings and dwellings (except social housing projects) (531111)",
+          "Lessors of social housing projects (531112)",
+          "Lessors of non-residential buildings (except mini-warehouses) (531120)",
+          "Self-storage mini-warehouses (531130)",
+          "Lessors of other real estate property (531190)",
+          "Real estate agents (531211)",
+          "Offices of real estate brokers (531212)",
+          "Real estate property managers (531310)",
+          "Offices of real estate appraisers (531320)",
+          "Other activities related to real estate (531390)"
+        ]
+      },
+      {
+        "name": "Rental and leasing services",
+        "children": [
+          "Passenger car rental (532111)",
+          "Passenger car leasing (532112)",
+          "Truck, utility trailer and recreational vehicle (RV) rental and leasing (532120)",
+          "Consumer electronics and appliance rental (532210)",
+          "All other consumer goods rental (532280)",
+          "General rental centres (532310)",
+          "Construction, transportation, mining, and forestry machinery and equipment rental and leasing (532410)",
+          "Office machinery and equipment rental and leasing (532420)",
+          "Other commercial and industrial machinery and equipment rental and leasing (532490)"
+        ]
+      },
+      {
+        "name": "Lessors of non-financial intangible assets (except copyrighted works)",
+        "children": [
+          "Lessors of non-financial intangible assets (except copyrighted works) (533110)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Professional, scientific and technical services",
+    "children": [
+      {
+        "name": "Professional, scientific and technical services",
+        "children": [
+          "Offices of lawyers (541110)",
+          "Offices of notaries (541120)",
+          "Other legal services (541190)",
+          "Offices of accountants (541212)",
+          "Tax preparation services (541213)",
+          "Bookkeeping, payroll and related services (541215)",
+          "Architectural services (541310)",
+          "Landscape architectural services (541320)",
+          "Engineering services (541330)",
+          "Drafting services (541340)",
+          "Building inspection services (541350)",
+          "Geophysical surveying and mapping services (541360)",
+          "Surveying and mapping (except geophysical) services (541370)",
+          "Testing laboratories (541380)",
+          "Interior design services (541410)",
+          "Industrial design services (541420)",
+          "Graphic design services (541430)",
+          "Other specialized design services (541490)",
+          "Computer systems design and related services (except video game design and development) (541514)",
+          "Video game design and development services (541515)",
+          "Administrative management and general management consulting services (541611)",
+          "Human resources consulting services (541612)",
+          "Other management consulting services (541619)",
+          "Environmental consulting services (541620)",
+          "Other scientific and technical consulting services (541690)",
+          "Research and development in the physical, engineering and life sciences (541710)",
+          "Research and development in the social sciences and humanities (541720)",
+          "Advertising agencies (541810)",
+          "Public relations services (541820)",
+          "Media buying agencies (541830)",
+          "Media representatives (541840)",
+          "Display advertising (541850)",
+          "Direct mail advertising (541860)",
+          "Advertising material distribution services (541870)",
+          "Specialty advertising distributors (541891)",
+          "All other services related to advertising (541899)",
+          "Marketing research and public opinion polling (541910)",
+          "Photographic services (541920)",
+          "Translation and interpretation services (541930)",
+          "Veterinary services (541940)",
+          "All other professional, scientific and technical services (541990)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Management of companies and enterprises",
+    "children": [
+      {
+        "name": "Management of companies and enterprises",
+        "children": [
+          "Holding companies (551113)",
+          "Corporate, regional and subsidiary management offices and companies (551114)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Administrative and support, waste management and remediation services",
+    "children": [
+      {
+        "name": "Administrative and support services",
+        "children": [
+          "Office administrative services (561110)",
+          "Facilities support services (561210)",
+          "Employment placement agencies and executive search services (561310)",
+          "Temporary help services (561320)",
+          "Professional employer organizations (561330)",
+          "Document preparation services (561410)",
+          "Telephone call centres (561420)",
+          "Business service centres (561430)",
+          "Collection agencies (561440)",
+          "Credit bureaus (561450)",
+          "Other business support services (561490)",
+          "Travel agencies (561510)",
+          "Tour operators (561520)",
+          "Other travel arrangement and reservation services (561590)",
+          "Investigation services (561611)",
+          "Security guard and patrol services (561612)",
+          "Armoured car services (561613)",
+          "Security systems services (except locksmiths) (561621)",
+          "Locksmiths (561622)",
+          "Exterminating and pest control services (561710)",
+          "Window cleaning services (561721)",
+          "Janitorial services (except window cleaning) (561722)",
+          "Landscaping services (561730)",
+          "Carpet and upholstery cleaning services (561740)",
+          "Duct and chimney cleaning services (561791)",
+          "All other services to buildings and dwellings (561799)",
+          "Packaging and labelling services (561910)",
+          "Convention and trade show organizers (561920)",
+          "All other support services (561990)"
+        ]
+      },
+      {
+        "name": "Waste management and remediation services",
+        "children": [
+          "Waste collection (562110)",
+          "Waste treatment and disposal (562210)",
+          "Remediation services (562910)",
+          "Material recovery facilities (562920)",
+          "All other waste management services (562990)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Educational services",
+    "children": [
+      {
+        "name": "Educational services",
+        "children": [
+          "Elementary and secondary schools (611110)",
+          "Community colleges and C.E.G.E.P.s (611210)",
+          "Universities (611310)",
+          "Business and secretarial schools (611410)",
+          "Computer training (611420)",
+          "Professional and management development training (611430)",
+          "Technical and trade schools (611510)",
+          "Fine arts schools (611610)",
+          "Athletic instruction (611620)",
+          "Language schools (611630)",
+          "All other schools and instruction (611690)",
+          "Educational support services (611710)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Health care and social assistance",
+    "children": [
+      {
+        "name": "Ambulatory health care services",
+        "children": [
+          "Offices of physicians (621110)",
+          "Offices of dentists (621210)",
+          "Offices of chiropractors (621310)",
+          "Offices of optometrists (621320)",
+          "Offices of mental health practitioners (except physicians) (621330)",
+          "Offices of physical, occupational, and speech therapists and audiologists (621340)",
+          "Offices of all other health practitioners (621390)",
+          "Family planning centres (621410)",
+          "Out-patient mental health and substance use centres (621420)",
+          "Community health centres (621494)",
+          "All other out-patient care centres (621499)",
+          "Medical and diagnostic laboratories (621510)",
+          "Home health care services (621610)",
+          "Ambulance (except air ambulance) services (621911)",
+          "Air ambulance services (621912)",
+          "All other ambulatory health care services (621990)"
+        ]
+      },
+      {
+        "name": "Hospitals",
+        "children": [
+          "General (except paediatric) hospitals (622111)",
+          "Paediatric hospitals (622112)",
+          "Psychiatric and substance use hospitals (622210)",
+          "Specialty hospitals (except psychiatric and substance use) (622310)"
+        ]
+      },
+      {
+        "name": "Nursing and residential care facilities",
+        "children": [
+          "Nursing care facilities (623110)",
+          "Residential facilities for persons with a developmental disability (623210)",
+          "Residential facilities for persons with a mental health or substance use condition (623221)",
+          "Homes for persons with a psychiatric disability (623222)",
+          "Community care facilities for the elderly (623310)",
+          "Transition homes for victims and survivors of abuse and domestic violence (623991)",
+          "Homes for children with a mental health condition or disability (623992)",
+          "Homes for persons with a physical disability (623993)",
+          "All other residential care facilities (623999)"
+        ]
+      },
+      {
+        "name": "Social assistance",
+        "children": [
+          "Child and youth services (624110)",
+          "Services for the elderly and persons with a disability (624120)",
+          "Other individual and family services (624190)",
+          "Community food services (624210)",
+          "Community housing services (624220)",
+          "Emergency and other relief services (624230)",
+          "Vocational rehabilitation services (624310)",
+          "Child day-care services (624410)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Arts, entertainment and recreation",
+    "children": [
+      {
+        "name": "Performing arts, spectator sports and related industries",
+        "children": [
+          "Theatre (except musical) companies (711111)",
+          "Musical theatre and opera companies (711112)",
+          "Dance companies (711120)",
+          "Musical groups and artists (711130)",
+          "Other performing arts companies (711190)",
+          "Horse race tracks (711213)",
+          "Other racing facilities and related activities (711214)",
+          "Independent athletes performing before a paying audience (711215)",
+          "Sports teams and clubs performing before a paying audience (711217)",
+          "Live theatres and other performing arts presenters with facilities (711311)",
+          "Sports stadiums and other presenters with facilities (711319)",
+          "Performing arts promoters (presenters) without facilities (711321)",
+          "Festivals without facilities (711322)",
+          "Sports presenters and other presenters without facilities (711329)",
+          "Agents and managers for artists, entertainers and other public figures (711411)",
+          "Sports agents and managers (711412)",
+          "Independent visual artists and artisans (711511)",
+          "Independent actors, comedians and performers (711512)",
+          "Independent writers and authors (711513)"
+        ]
+      },
+      {
+        "name": "Heritage institutions",
+        "children": [
+          "Non-commercial art museums and galleries (712111)",
+          "History and science museums (712115)",
+          "Other museums (712119)",
+          "Historic and heritage sites (712120)",
+          "Zoos and botanical gardens (712130)",
+          "Nature parks and other similar institutions (712190)"
+        ]
+      },
+      {
+        "name": "Amusement, gambling and recreation industries",
+        "children": [
+          "Amusement and theme parks (713110)",
+          "Amusement arcades (713120)",
+          "Casinos (except casino hotels) (713210)",
+          "Lotteries (713291)",
+          "All other gambling industries (713299)",
+          "Golf courses and country clubs (713910)",
+          "Skiing facilities (713920)",
+          "Marinas (713930)",
+          "Fitness and recreational sports centres (713940)",
+          "Bowling centres (713950)",
+          "Sports clubs, teams and leagues performing before a non-paying audience (713991)",
+          "Other sport facilities (713992)",
+          "All other amusement and recreation industries (713999)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Accommodation and food services",
+    "children": [
+      {
+        "name": "Accommodation services",
+        "children": [
+          "Hotels (721111)",
+          "Motor hotels (721112)",
+          "Resorts (721113)",
+          "Motels (721114)",
+          "Casino hotels (721120)",
+          "Bed and breakfast (721191)",
+          "Housekeeping cottages and cabins (721192)",
+          "All other traveller accommodation (721198)",
+          "Recreational vehicle (RV) parks and campgrounds (721211)",
+          "Hunting and fishing camps (721212)",
+          "Recreational (except hunting and fishing) and vacation camps (721213)",
+          "Rooming and boarding houses (721310)"
+        ]
+      },
+      {
+        "name": "Food services and drinking places",
+        "children": [
+          "Food service contractors (722310)",
+          "Caterers (722320)",
+          "Mobile food services (722330)",
+          "Drinking places (alcoholic beverages) (722410)",
+          "Full-service restaurants (722511)",
+          "Limited-service eating places (722512)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Other services (except public administration)",
+    "children": [
+      {
+        "name": "Repair and maintenance",
+        "children": [
+          "General automotive repair (811111)",
+          "Specialized automotive repair (811113)",
+          "Automotive body, paint and interior repair and maintenance (811121)",
+          "Automotive glass replacement shops (811122)",
+          "Car washes (811192)",
+          "All other automotive repair and maintenance (811199)",
+          "Electronic and precision equipment repair and maintenance (811210)",
+          "Commercial and industrial machinery and equipment (except automotive and electronic) repair and maintenance (811310)",
+          "Home and garden equipment repair and maintenance (811411)",
+          "Appliance repair and maintenance (811412)",
+          "Reupholstery and furniture repair (811420)",
+          "Footwear and leather goods repair (811430)",
+          "Other personal and household goods repair and maintenance (811490)"
+        ]
+      },
+      {
+        "name": "Personal and laundry services",
+        "children": [
+          "Barber shops (812114)",
+          "Beauty salons (812115)",
+          "Unisex hair salons (812116)",
+          "Other personal care services (812190)",
+          "Funeral homes (812210)",
+          "Cemeteries and crematoria (812220)",
+          "Coin-operated laundries and dry cleaners (812310)",
+          "Dry cleaning and laundry services (except coin-operated) (812320)",
+          "Linen and uniform supply (812330)",
+          "Pet care (except veterinary) services (812910)",
+          "Photo finishing laboratories (except one-hour) (812921)",
+          "One-hour photo finishing (812922)",
+          "Parking lots and garages (812930)",
+          "All other personal services (812990)"
+        ]
+      },
+      {
+        "name": "Religious, grant-making, civic, and professional and similar organizations",
+        "children": [
+          "Religious organizations (813110)",
+          "Grant-making and giving services (813210)",
+          "Social advocacy organizations (813310)",
+          "Civic and social organizations (813410)",
+          "Business associations (813910)",
+          "Professional organizations (813920)",
+          "Labour organizations (813930)",
+          "Political organizations (813940)",
+          "Other membership organizations (813990)"
+        ]
+      },
+      {
+        "name": "Private households",
+        "children": [
+          "Private households (814110)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Public administration",
+    "children": [
+      {
+        "name": "Federal government public administration",
+        "children": [
+          "Defence services (911110)",
+          "Federal courts of law (911210)",
+          "Federal correctional services (911220)",
+          "Federal police services (911230)",
+          "Federal regulatory services (911240)",
+          "Other federal protective services (911290)",
+          "Federal labour and employment services (911310)",
+          "Immigration services (911320)",
+          "Other federal labour, employment and immigration services (911390)",
+          "Foreign affairs (911410)",
+          "International assistance (911420)",
+          "Other federal government public administration (911910)"
+        ]
+      },
+      {
+        "name": "Provincial and territorial public administration",
+        "children": [
+          "Provincial courts of law (912110)",
+          "Provincial correctional services (912120)",
+          "Provincial police services (912130)",
+          "Provincial fire-fighting services (912140)",
+          "Provincial regulatory services (912150)",
+          "Other provincial protective services (912190)",
+          "Provincial labour and employment services (912210)",
+          "Other provincial and territorial public administration (912910)"
+        ]
+      },
+      {
+        "name": "Local, municipal and regional public administration",
+        "children": [
+          "Municipal courts of law (913110)",
+          "Municipal correctional services (913120)",
+          "Municipal police services (913130)",
+          "Municipal fire-fighting services (913140)",
+          "Municipal regulatory services (913150)",
+          "Other municipal protective services (913190)",
+          "Other local, municipal and regional public administration (913910)"
+        ]
+      },
+      {
+        "name": "Indigenous public administration",
+        "children": [
+          "First Nations public administration (914111)",
+          "Métis public administration (914112)",
+          "Inuit public administration (914113)"
+        ]
+      },
+      {
+        "name": "International and other extra-territorial public administration",
+        "children": [
+          "International and other extra-territorial public administration (919110)"
+        ]
+      }
+    ]
+  }
+]

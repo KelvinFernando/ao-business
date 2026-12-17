@@ -1,3 +1,4 @@
+import { activityErrors } from '../flow/activities'
 import { useEffect, useState } from 'react'
 import { Radio, RadioGroup } from '@ui-sdk/react/radio'
 import { Navigate, useLocation } from 'react-router-dom'
@@ -141,6 +142,7 @@ export function ReviewScreen({ dependency = false }: { dependency?: boolean }) {
   // Old links to the embedded agreement (#sign) now open the sign step.
   if (location.hash === '#sign') return <Navigate to="/09-6-agreement" replace/>
   if (reviewLocked(state)) return <ReviewLocked/>
+  if (Object.keys(activityErrors(state.data)).length) return <Navigate to="/04-4-industry?v=edit-review&checkActivities=1" replace/>
   return <>
     <PageHeader eyebrow="Review and submit · Part 1 of 2" title="Review your answers" lead="Check your answers. To fix something, select Edit. You’ll come straight back here."/>
     <ReviewCards/>
@@ -155,6 +157,7 @@ export function SignScreen({ failed = false }: { failed?: boolean }) {
   const name = state.people.find((person) => person.primary)
   useEffect(() => { if (blank && name) { set('agreementChecks', [true, true, true]); set('signature', `${name.firstName} ${name.lastName}`) } }, [blank, name, set])
   if (reviewLocked(state)) return <ReviewLocked/>
+  if (Object.keys(activityErrors(state.data)).length) return <Navigate to="/04-4-industry?v=edit-review&checkActivities=1" replace/>
   return <SignAndSubmitForm failed={failed}/>
 }
 
@@ -165,7 +168,7 @@ export function EditBusinessScreen() {
     legalBusinessName:text(state.data.legalBusinessName),
     operatingName:text(state.data.operatingName),
     structure:'Corporation (Québec)',
-    industry:'Restaurants (full service)',
+    industry:'Full-service restaurants (722511)',
     businessAddress:'1250 boul. Saint-Martin O, Laval QC H7S 1M9',
   })
   const update=(key:keyof typeof form,value:string)=>setForm(current=>({...current,[key]:value}))

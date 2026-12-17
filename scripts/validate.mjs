@@ -148,7 +148,7 @@ const pickOption = async (trigger, option) => { await page.locator(trigger).clic
 await pickOption('#industrySector', 'Accommodation and food services')
 if (!(await page.locator('#industryLeaf').isDisabled())) failures.push('industry: Industry select is not disabled after its parent changed')
 await pickOption('#industrySubsector', 'Food services and drinking places')
-await pickOption('#industryLeaf', 'Restaurants (full service)')
+await pickOption('#industryLeaf', 'Full-service restaurants (722511)')
 if (await page.getByRole('dialog').count() !== 1) failures.push('review edit: change-impact dialog did not open')
 await clickButton('Save and answer now')
 // M2: dialog buttons play the 150ms exit before their action runs, so wait for the navigation.

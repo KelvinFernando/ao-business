@@ -1,3 +1,4 @@
+import { activitiesOf } from '../flow/activities'
 import { useState, type ReactNode } from 'react'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
@@ -157,14 +158,6 @@ const longDate = (day = '', month = '', year = '') => {
 }
 const dateFromText = (value: string) => { const [day, month, year] = value.split(' '); return year ? longDate(day, month, year) : value }
 
-// 04-4 stores activity rows as state.data.activities; row 0 is the main activity, named by the chosen industry.
-type Activity = { name: string; percent: number }
-function activitiesOf(data: Record<string, unknown>): Activity[] {
-  const rows = Array.isArray(data.activities) ? data.activities as { name?: string; percent?: string | number }[] : []
-  if (!rows.length) return [{ name: text(data.industry), percent: 0 }]
-  return rows.map((row, index) => ({ name: index === 0 ? text(data.industry) : text(row.name), percent: Number(row.percent) || 0 }))
-}
-
 const REVIEW_SECTION_IDS = ['business', 'people', 'signing', 'you', 'identity', 'tax'] as const
 type ReviewSectionId = (typeof REVIEW_SECTION_IDS)[number]
 
@@ -238,7 +231,8 @@ export function ReviewCards() {
   const formattedRevenue = rawRevenue ? (rawRevenue.startsWith('$') ? rawRevenue : `$${rawRevenue}`) : 'Not answered'
   const accountUses = array(state.data.accountUses)
   const fundSources = array(state.data.fundSources).map((source) => source === 'Other' && text(state.data.otherFunds).trim() ? `Other (${text(state.data.otherFunds).trim()})` : source)
-  const [main, ...others] = activitiesOf(state.data)
+  const [main, second] = activitiesOf(state.data)
+  const mainName = text(state.data.industry) || text(state.data.description)
   const taxCountries = state.taxCountries.map((country) => country.country).filter(Boolean)
   const pep = text(state.data.pep)
   const daySigners = text(state.data.daySigners)
@@ -273,7 +267,8 @@ export function ReviewCards() {
         <div className="review-card-head"><h3 id="review-activities">Business activities</h3><EditLink className="review-card-edit" aria-label="Edit Business activities" onClick={edit('04-4-industry')}/></div>
         <DefinitionGrid items={[
           ['What the business does', text(state.data.description), true],
-          ['Main activity', `${main.name} (${main.percent}%)`], ['Other activities', others.length ? others.map((activity) => `${activity.name} (${activity.percent}%)`).join(', ') : 'No'],
+          ['Main activity', main.percent ? `${mainName} — ${main.percent}%` : mainName],
+          ['Second activity', !second ? 'No' : second.naicsCode && main.percent ? `${second.name} — ${second.percent}%` : 'Needs confirmation'],
         ]}/>
       </div>
     </ReviewCard>

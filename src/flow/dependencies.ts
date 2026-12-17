@@ -89,4 +89,4 @@ export const dependencyMatrix: Record<ChangeId, DependencyRule> = {
 }
 
 export const impactsForChange = (change: ChangeId) => dependencyMatrix[change].impacts
-export const isCashIntensiveIndustry = (industry: string) => industry === 'Restaurants (full service)'
+export const isCashIntensiveIndustry = (industry: string) => industry === 'Full-service restaurants (722511)'

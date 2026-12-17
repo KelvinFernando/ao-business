@@ -153,7 +153,7 @@ test('04-4 shows monthly cash inline on first fill without hijacking flow', asyn
   await user.click(screen.getByRole('combobox', { name: 'Subsector' }))
   await user.click(screen.getByRole('option', { name: 'Food services and drinking places' }))
   await user.click(screen.getByRole('combobox', { name: 'Industry' }))
-  await user.click(screen.getByRole('option', { name: 'Restaurants (full service)' }))
+  await user.click(screen.getByRole('option', { name: 'Full-service restaurants (722511)' }))
   await settle()
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
