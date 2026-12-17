@@ -12,7 +12,7 @@ for (const sector of industryTree) {
 }
 export const industryPath = (leaf: string): IndustryPick =>
   industryPaths.get(leaf) ?? { sector: '', subsector: '', industry: '' }
-export const industryLeaves = [...industryPaths.keys()].sort()
+const industryLeaves = [...industryPaths.keys()]
 
 // Keep existing prototype sessions when the old choice identifies one Canadian industry.
 const previousNames = new Map(industryLeaves.map(label => [label.slice(0, -9), label]))

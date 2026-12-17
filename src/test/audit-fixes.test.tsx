@@ -148,11 +148,11 @@ test('05-1 sole proprietorship shows 1-tap fast track with live applicant name a
 test('04-4 shows monthly cash inline on first fill without hijacking flow', async () => {
   const user = userEvent.setup()
   const view = await open('04-4-industry')
-  await user.click(screen.getByRole('combobox', { name: 'Sector' }))
+  await user.click(screen.getByRole('combobox', { name: 'Sector for main activity' }))
   await user.click(screen.getByRole('option', { name: 'Accommodation and food services' }))
-  await user.click(screen.getByRole('combobox', { name: 'Subsector' }))
+  await user.click(screen.getByRole('combobox', { name: 'Subsector for main activity' }))
   await user.click(screen.getByRole('option', { name: 'Food services and drinking places' }))
-  await user.click(screen.getByRole('combobox', { name: 'Industry' }))
+  await user.click(screen.getByRole('combobox', { name: 'Industry for main activity' }))
   await user.click(screen.getByRole('option', { name: 'Full-service restaurants (722511)' }))
   await settle()
 

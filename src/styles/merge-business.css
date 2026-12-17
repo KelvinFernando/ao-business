@@ -9,6 +9,7 @@
 /* Legend to subcopy sits tight; legend without subcopy keeps normal gap (D1, CD-16). */
 .industry-selects > legend { margin-bottom: var(--spacing-s-xxsmall); }
 .industry-selects > .industry-subcopy { margin-bottom: var(--spacing-s-xsmall); }
+.industry-selects .select [data-slot='select-value'] { white-space: normal; overflow-wrap: anywhere; }
 .industry-selects .field[data-disabled] .field-label { color: var(--color-text-muted); }
 .industry-selects .select[data-disabled] { background-color: var(--color-disabled-bg); border-color: var(--color-disabled-border); color: var(--color-disabled-text); cursor: not-allowed; }
 .industry-result { font-variant-numeric: tabular-nums; }
@@ -20,9 +21,6 @@
 .activity-split { display: grid; gap: var(--spacing-s-small); margin: 0; padding: var(--spacing-s-normal); border-radius: var(--radius-input); background: var(--color-grey050); }
 .activity-split > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--spacing-s-normal); }
 .activity-split dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold); }
-.activities-card .input-trailing .input { width: 100%; padding-right: 48px; }
-.activities-card .input:not(:focus) { text-overflow: ellipsis; }
-.activities-card .input-trailing-slot { color: var(--color-text-muted); }
 
 /* 04-5 documents (P4, P11): what happens next. */
 .document-slot { display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); }
