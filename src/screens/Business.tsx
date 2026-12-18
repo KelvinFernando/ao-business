@@ -298,6 +298,16 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
     set('otherActivities', value)
     if (value === 'Yes' && previousSecond) updateSecond(previousSecond.name, previousSecond.percent)
   }
+  const clearSecondConflict = (industry: string) => {
+    const savedSecond = second ?? previousSecond
+    if (!industry || savedSecond?.name !== industry) return
+    const path = industryPath(savedSecond.name)
+    const subsector = subsectorsFor(path.sector, industry).some(node => node.name === path.subsector)
+      ? path.subsector : ''
+    setSecondPick({ ...path, subsector, industry: '' })
+    if (second) updateSecond('', second.percent)
+    else setPreviousSecond({ name: '', percent: savedSecond.percent })
+  }
   const taxAlreadyComplete=state.sections.tax.status==='complete'
   const showInlineCash=isCashIntensiveIndustry(pick.industry)&&!taxAlreadyComplete&&!impact&&variant!=='impact'
   const chooseIndustry = (next: IndustryPick) => {
@@ -305,10 +315,19 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
     if (!next.industry) return
     if (next.industry !== text(state.data.industry) && isCashIntensiveIndustry(next.industry) && taxAlreadyComplete) {
       setPendingIndustry(next.industry)
-    } else set('industry', next.industry)
+    } else {
+      set('industry', next.industry)
+      clearSecondConflict(next.industry)
+    }
   }
   const keepOld=()=>{setPendingIndustry(null);setPick(industryPath(text(state.data.industry)))}
-  const saveImpact=()=>{if(!pendingImpact)return;applyChange('industry','industry',pendingImpact);setPendingIndustry(null);go('07-1-tax-residency',editingReview?'edit-review':'default')}
+  const saveImpact=()=>{
+    if(!pendingImpact)return
+    applyChange('industry','industry',pendingImpact)
+    clearSecondConflict(pendingImpact)
+    setPendingIndustry(null)
+    go('07-1-tax-residency',editingReview?'edit-review':'default')
+  }
   const errors: Record<string,string>={}; const summary: Record<string,string>={}
   if(showDescription&&description.trim()!==''&&!pick.industry){/* Described in their own words: the selects are no longer required. */}
   else if(!pick.sector) errors.industrySector='Choose a sector.'
