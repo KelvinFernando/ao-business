@@ -30,6 +30,13 @@ const chooseSecond = async (user: ReturnType<typeof userEvent.setup>, level: str
   await user.click(secondField(level))
   await user.click(screen.getByRole('option', { name }))
 }
+const mainField = (level: string) => screen.getByRole('combobox', { name: `${level} for main activity` })
+const chooseMain = async (user: ReturnType<typeof userEvent.setup>, sector: string, subsector: string, industry: string) => {
+  for (const [level, name] of [['Sector', sector], ['Subsector', subsector], ['Industry', industry]]) {
+    await user.click(mainField(level))
+    await user.click(screen.getByRole('option', { name }))
+  }
+}
 const share = () => screen.getByLabelText(/What percentage of the business/)
 const proceed = () => screen.getByRole('button', { name: 'Continue' })
 const savedRows = () => JSON.parse(sessionStorage.getItem(STATE_KEY)!).data.activities
@@ -108,6 +115,113 @@ test('the three dropdowns restore the selected industry and the calculated split
   expect(secondField('Subsector')).toHaveTextContent(professional)
   expect(secondField('Industry')).toHaveTextContent('Video game design and development services (541515)')
   expect(share()).toHaveValue('35')
+})
+
+test('changing the main industry to the second clears its saved selection and allows recovery', async () => {
+  const user = userEvent.setup()
+  sessionStorage.setItem(STATE_KEY, JSON.stringify(createDemoPreset('fresh')))
+  await open('04-4-industry')
+  const duplicate = 'Limited-service eating places (722512)'
+  const replacement = 'Caterers (722320)'
+  expect(mainField('Industry')).toHaveTextContent('311811')
+  expect(secondField('Industry')).toHaveTextContent(duplicate)
+  expect(share()).toHaveValue('20')
+
+  await chooseMain(user, 'Accommodation and food services', 'Food services and drinking places', duplicate)
+  expect(mainField('Industry')).toHaveTextContent(duplicate)
+  expect(secondField('Subsector')).toHaveTextContent('Food services and drinking places')
+  expect(secondField('Industry')).toHaveTextContent('Choose an industry')
+  expect(secondField('Industry')).toBeEnabled()
+  expect(share()).toHaveValue('20')
+  expect(document.querySelector('.activity-split')).not.toBeInTheDocument()
+  expect(savedRows()).toEqual([{ name: '', percent: '80' }, { name: '', percent: '20' }])
+
+  await user.click(proceed())
+  expect(currentRouteId()).toBe('04-4-industry')
+  await user.click(screen.getByRole('link', { name: /Choose a second activity from the NAICS list/ }))
+  expect(secondField('Industry')).toHaveFocus()
+  await user.click(secondField('Industry'))
+  expect(screen.queryByRole('option', { name: duplicate })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('option', { name: replacement }))
+  expect(savedRows()).toEqual([
+    { name: '', percent: '80' },
+    { name: replacement, naicsCode: '722320', percent: '20' },
+  ])
+  expect(document.querySelector('.error-summary')).not.toBeInTheDocument()
+  expect(document.querySelector('.activity-split')).toHaveTextContent('80%')
+  expect(document.querySelector('.activity-split')).toHaveTextContent('20%')
+
+  await user.click(proceed())
+  await settle()
+  expect(currentRouteId()).toBe('04-5-documents')
+  await jump('04-4-industry')
+  expect(mainField('Industry')).toHaveTextContent(duplicate)
+  expect(secondField('Industry')).toHaveTextContent(replacement)
+  expect(share()).toHaveValue('20')
+})
+
+test('a conflict in a single-industry subsector clears the subsector and does not resurrect on main change', async () => {
+  const user = userEvent.setup()
+  const state = createDemoPreset('fresh')
+  const postal = 'Postal service (491110)'
+  state.data.activities = [{ name: '', percent: '80' }, { name: postal, percent: '20' }]
+  sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
+  await open('04-4-industry')
+  expect(secondField('Industry')).toHaveTextContent(postal)
+
+  await chooseMain(user, 'Transportation and warehousing', 'Postal service', postal)
+  expect(secondField('Sector')).toHaveTextContent('Transportation and warehousing')
+  expect(secondField('Subsector')).toHaveTextContent('Choose a subsector')
+  expect(secondField('Industry')).toBeDisabled()
+  expect(savedRows()[1]).toEqual({ name: '', percent: '20' })
+  await user.click(proceed())
+  await user.click(screen.getByRole('link', { name: /Choose a subsector for the second activity/ }))
+  expect(secondField('Subsector')).toHaveFocus()
+
+  await chooseMain(user, 'Manufacturing', 'Food manufacturing', 'Bakeries, manufacture of products for retail sale (311811)')
+  expect(secondField('Subsector')).toHaveTextContent('Choose a subsector')
+  expect(secondField('Industry')).toBeDisabled()
+  expect(savedRows()[1]).toEqual({ name: '', percent: '20' })
+  await chooseSecond(user, 'Subsector', 'Postal service')
+  await chooseSecond(user, 'Industry', postal)
+  expect(savedRows()[1]).toEqual({ name: postal, naicsCode: '491110', percent: '20' })
+  await user.click(proceed())
+  await settle()
+  expect(currentRouteId()).toBe('04-5-documents')
+})
+
+test('a main change while second activity is off invalidates the cached second without losing its share', async () => {
+  const user = userEvent.setup()
+  await open('04-4-industry')
+  const duplicate = 'Limited-service eating places (722512)'
+  await user.click(answer('No'))
+  await chooseMain(user, 'Accommodation and food services', 'Food services and drinking places', duplicate)
+  expect(savedRows()).toEqual([{ name: '', percent: '100' }])
+  await user.click(answer('Yes'))
+  expect(secondField('Industry')).toHaveTextContent('Choose an industry')
+  expect(share()).toHaveValue('20')
+  expect(savedRows()).toEqual([{ name: '', percent: '80' }, { name: '', percent: '20' }])
+})
+
+test('a pending cash-intensive main change clears the second only when confirmed', async () => {
+  const user = userEvent.setup()
+  const state = createDemoPreset('ready')
+  const restaurant = 'Full-service restaurants (722511)'
+  state.data.activities = [{ name: '', percent: '80' }, { name: restaurant, percent: '20' }]
+  sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
+  await open('04-4-industry')
+
+  await chooseMain(user, 'Accommodation and food services', 'Food services and drinking places', restaurant)
+  await user.click(screen.getByRole('button', { name: 'Keep my old answer' }))
+  expect(mainField('Industry')).toHaveTextContent('311811')
+  expect(secondField('Industry')).toHaveTextContent(restaurant)
+  expect(savedRows()[1]).toEqual({ name: restaurant, naicsCode: '722511', percent: '20' })
+
+  await chooseMain(user, 'Accommodation and food services', 'Food services and drinking places', restaurant)
+  await user.click(screen.getByRole('button', { name: 'Save and answer now' }))
+  await settle()
+  expect(currentRouteId()).toBe('07-1-tax-residency')
+  expect(savedRows()).toEqual([{ name: '', percent: '80' }, { name: '', percent: '20' }])
 })
 
 test('both activities must have a positive share', async () => {
