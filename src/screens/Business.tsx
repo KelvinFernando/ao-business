@@ -1,15 +1,15 @@
 import { industryTree, industryPath, type IndustryPick } from '../flow/industries'
 import { activitiesOf, activityErrors, activityPair, type Activity } from '../flow/activities'
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button as UiButton } from '@ui-sdk/react/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
 import { Field as UiField, FieldError, FieldLabel } from '@ui-sdk/react/field'
-import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/react/number-input'
+import { Combobox, ComboboxTrigger, ComboboxContent, ComboboxInput, ComboboxList, ComboboxItem, ComboboxEmpty } from '@ui-sdk/react/combobox'
 import { Radio, RadioGroup } from '@ui-sdk/react/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { useLocation } from 'react-router-dom'
 import { AlertCircle, Check, ChevronDown, FileUp, LockKeyhole, Mail, Plus, Search, Trash2, X } from 'lucide-react'
-import { ActionBar, Alert, Badge, Card, Checkbox, ChoiceTiles, DateField, DialogButton, EditLink, ErrorSummary, Field, FileRow, LinkButton, Modal, MonthYearField, SelectField, StructuredAddressFields, TextareaField, UploadDrop, YesNo, type AddressSuggestion } from '../components/ui'
+import { ActionBar, Alert, Badge, Card, Checkbox, ChoiceTiles, DateField, DialogButton, EditLink, ErrorSummary, Field, FileRow, LinkButton, Modal, MonthYearField, SelectField, StructuredAddressFields, UploadDrop, YesNo, type AddressSuggestion } from '../components/ui'
 import { isIdentityLocked, pronounsOf, text, useApp, type Person } from '../state/AppState'
 import { MAX_OWNERS } from '../config/placeholders'
 import { registrationsOf, type Registration } from '../flow/registrations'
@@ -260,10 +260,38 @@ function IndustryDropdowns({ pick, onChange, shown, exclude }: {
       onChange={name => {
         if (name !== pick.subsector) onChange({ ...pick, subsector: name, industry: '' })
       }}/>
-    <DependentSelect id={prefix + 'Leaf'} label={label('Industry')} placeholder="Choose an industry"
+    <IndustrySearch id={prefix + 'Leaf'} label={label('Industry')}
       value={pick.industry === exclude ? '' : pick.industry} options={industries} disabled={!subsector} error={shown(prefix + 'Leaf')}
       onChange={industry => onChange({ ...pick, industry })}/>
   </>
+}
+
+function IndustrySearch({ id, label, value, onChange, options, disabled, error }: {
+  id: string; label: ReactNode; value: string; onChange: (value: string) => void
+  options: string[]; disabled: boolean; error?: string
+}) {
+  const [button, setButton] = useState<HTMLButtonElement | null>(null)
+  const [query, setQuery] = useState('')
+  const placeholder = 'Search or select your business activity'
+  return <div className="field w480" data-disabled={disabled || undefined}>
+    <label className="field-label" htmlFor={id}>{label}</label>
+    {error && <div id={id + 'Error'} className="field-error"><AlertCircle size={16} aria-hidden="true"/>{error}</div>}
+    <Combobox items={options} disabled={disabled} value={value || null} onValueChange={next => next && onChange(next)}
+      query={query} onQueryChange={setQuery} onOpenChange={open => open && setQuery('')}
+      onOpenChangeComplete={open => !open && button?.focus()}>
+      <ComboboxTrigger ref={setButton} data-placeholder={!value || undefined} id={id} className={`select ${error ? 'error' : ''}`}
+        aria-invalid={!!error} aria-describedby={error ? id + 'Error' : undefined}>
+        <span data-slot="select-value" title={value}>{value || placeholder}</span><ChevronDown size={20} aria-hidden="true"/>
+      </ComboboxTrigger>
+      <ComboboxContent anchor={button} className="select-list industry-results">
+        <ComboboxInput autoFocus aria-label="Search by industry or NAICS code" placeholder={placeholder} className="input"/>
+        <ComboboxEmpty className="helper" role="status">No matching activities in this subsector.</ComboboxEmpty>
+        <ComboboxList>{options.map(option => <ComboboxItem key={option} value={option} label={option} className="select-option">
+          {option}<Check size={18} aria-hidden="true" className="select-option-check"/>
+        </ComboboxItem>)}</ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  </div>
 }
 
 /* SelectField with a disabled state: Subsector and Industry wait for their parent. */
@@ -287,7 +315,7 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
   const [pendingIndustry, setPendingIndustry] = useState<string | null>(null)
   const pendingImpact = impact || variant === 'impact' ? 'Full-service restaurants (722511)' : pendingIndustry
   const [pick,setPick]=useState<IndustryPick>(()=>industryPath(text(state.data.industry)))
-  const description=text(state.data.description); const [showDescription,setShowDescription]=useState(!text(state.data.industry) && !!description.trim())
+  const lastIndustry = useRef(pick.industry)
   const [main, second] = activitiesOf(state.data)
   const [secondPick, setSecondPick] = useState(() => industryPath(second?.name ?? ''))
   const [previousSecond, setPreviousSecond] = useState<Activity>()
@@ -302,16 +330,21 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
   const showInlineCash=isCashIntensiveIndustry(pick.industry)&&!taxAlreadyComplete&&!impact&&variant!=='impact'
   const chooseIndustry = (next: IndustryPick) => {
     setPick(next)
-    if (!next.industry) return
-    if (next.industry !== text(state.data.industry) && isCashIntensiveIndustry(next.industry) && taxAlreadyComplete) {
+    if (!next.industry) {
+      set('industry', '')
+      return
+    }
+    if (next.industry !== lastIndustry.current && isCashIntensiveIndustry(next.industry) && taxAlreadyComplete) {
       setPendingIndustry(next.industry)
-    } else set('industry', next.industry)
+    } else {
+      lastIndustry.current = next.industry
+      set('industry', next.industry)
+    }
   }
-  const keepOld=()=>{setPendingIndustry(null);setPick(industryPath(text(state.data.industry)))}
+  const keepOld=()=>{setPendingIndustry(null);set('industry',lastIndustry.current);setPick(industryPath(lastIndustry.current))}
   const saveImpact=()=>{if(!pendingImpact)return;applyChange('industry','industry',pendingImpact);setPendingIndustry(null);go('07-1-tax-residency',editingReview?'edit-review':'default')}
   const errors: Record<string,string>={}; const summary: Record<string,string>={}
-  if(showDescription&&description.trim()!==''&&!pick.industry){/* Described in their own words: the selects are no longer required. */}
-  else if(!pick.sector) errors.industrySector='Choose a sector.'
+  if(!pick.sector) errors.industrySector='Choose a sector.'
   else if(!pick.subsector) errors.industrySubsector='Choose a subsector.'
   else if(!pick.industry) errors.industryLeaf='Choose an industry.'
   if(showInlineCash&&!text(state.data.monthlyCash)){errors.monthlyCash='Choose how much cash the business handles in a typical month.';summary.monthlyCash='Monthly cash'}
@@ -329,7 +362,6 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
   const next = () => {
     setAttempted(true)
     if (Object.keys(errors).length) return
-    if (!pick.industry) set('industry', '')
     if (editingReview) return go('09-1-review')
     setSection('business', { status: 'in_progress', progress: { done: 3, total: 4 } })
     go('04-5-documents')
@@ -345,13 +377,16 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
       {shown('monthlyCash')&&<ErrorLine>{errors.monthlyCash}</ErrorLine>}
       <ChoiceTiles columns={3} name="monthlyCash" label={CASH_QUESTION} value={text(state.data.monthlyCash)} onChange={v=>set('monthlyCash',v)} options={['Less than $5,000','$5,000 to $9,999','$10,000 or more']}/>
     </div>}
-    <div className="industry-assistance"><div className="industry-assistance-option"><p className="small">Can’t find the right industry? <LinkButton aria-expanded={showDescription} aria-controls="businessDescription" onClick={()=>{const open=!showDescription;setShowDescription(open);if(open)requestAnimationFrame(()=>document.getElementById('businessDescriptionInput')?.focus())}}>Describe it in your own words</LinkButton></p></div>{showDescription&&<div id="businessDescription" className="industry-description"><TextareaField id="businessDescriptionInput" label="Describe what the business does" value={description} onChange={v=>set('description',v)} helper="In your own words: what you sell or offer, and to whom."/></div>}</div></Card>
+    </Card>
     <Card title="Business activities" className="activities-card">
       <fieldset className="field full" id="otherActivities" tabIndex={-1}>
         <legend className="field-label">{secondQuestion}</legend>
         <p className="helper">You can list up to two activities, including the main industry above.</p>
         <YesNo name="otherActivities" label={secondQuestion} value={otherActivities} onChange={chooseOthers} error={shown('otherActivities')}/>
       </fieldset>
+      {otherActivities === 'No' && pick.industry && <dl className="activity-split">
+        <div><dt>{pick.industry}</dt><dd>100%</dd></div>
+      </dl>}
       {second && <>
         <fieldset className="industry-selects">
           <legend className="field-label">Second activity</legend>
@@ -364,17 +399,16 @@ export function IndustryScreen({ impact = false }: { impact?: boolean }) {
         <div className="field full">
           <label className="field-label" htmlFor="secondShare">What percentage of the business comes from the second activity?</label>
           {shown('secondShare') && <div id="shareError"><ErrorLine>{errors.secondShare}</ErrorLine></div>}
-          <NumberInput value={second.percent === '' ? null : Number(second.percent)} required
-            onValueChange={value => updateSecond(second.name, value === null ? '' : String(value))}>
-            <NumberInputGroup className={`activity-percent ${shown('secondShare') ? 'error' : ''}`}>
-              <NumberInputControl id="secondShare" inputMode="numeric" aria-invalid={!!shown('secondShare')}
-                aria-describedby={shown('secondShare') ? 'shareError' : main.percent ? undefined : 'shareHelp'}/>
-              <span aria-hidden="true">%</span>
-            </NumberInputGroup>
-          </NumberInput>
-          {!main.percent && !shown('secondShare') && <p id="shareHelp" className="helper">Enter a whole number from 1 to 99. We’ll calculate the rest.</p>}
+          <div className={`activity-percent ${shown('secondShare') ? 'error' : ''}`}>
+            <input id="secondShare" inputMode="decimal" required value={second.percent}
+              onChange={event => updateSecond(second.name, event.target.value)}
+              aria-invalid={!!shown('secondShare')}
+              aria-describedby={shown('secondShare') ? 'shareError' : main.percent ? undefined : 'shareHelp'}/>
+            <span aria-hidden="true">%</span>
+          </div>
+          {!main.percent && !shown('secondShare') && <p id="shareHelp" className="helper">Enter a percentage from 0 to 100. We’ll calculate the rest.</p>}
         </div>
-        {second.naicsCode && second.name !== pick.industry && main.percent && <dl className="activity-split">
+        {pick.industry && second.naicsCode && second.name !== pick.industry && main.percent && <dl className="activity-split">
           <div><dt>{pick.industry || 'Main activity'}</dt><dd>{main.percent}%</dd></div>
           <div><dt>{second.name}</dt><dd>{second.percent}%</dd></div>
         </dl>}

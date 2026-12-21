@@ -26,6 +26,21 @@ function Header({ save, language, bordered = true }: { save: boolean; language: 
   </header>
 }
 
+function CancelApplication() {
+  const { reset } = useApp()
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return <>
+    <LinkButton onClick={() => setOpen(true)}>Cancel application</LinkButton>
+    {open && <Modal title="Cancel application?" onClose={close} footer={<>
+      <DialogButton variant="secondary" onClick={close}>Keep application</DialogButton>
+      <DialogButton onClick={reset}>Cancel application</DialogButton>
+    </>}>
+      <p>This will cancel your application and clear your saved progress.</p>
+    </Modal>}
+  </>
+}
+
 function Footer() {
   const { showToast } = useApp()
   return <footer className="site-footer"><nav className="footer-links" aria-label="Legal"><a href="about:blank" target="_blank" rel="noopener">Terms of use</a><a href="about:blank" target="_blank" rel="noopener">Privacy</a><a href="about:blank" target="_blank" rel="noopener">Security</a><a href="about:blank" target="_blank" rel="noopener">Accessibility</a><LinkButton lang="fr" data-agent-hidden onClick={() => showToast('French version not included in this prototype')}>Français</LinkButton></nav><span className="copyright">© National Bank of Canada. All rights reserved.</span></footer>
@@ -316,6 +331,8 @@ export function Shell({ screen, children }: { screen: ScreenDef; children: React
       </div></aside>}
       {showSidebar && !isSigner && <MobileProgress screen={screen} entries={entries} count={count}/>}
       {/* Keyed per shell kind: a pre → flow switch mounts a fresh column, so no padding tween can fire on arrival. */}
-      {isPre ? <div key="column-pre" className={`preflow-column w${screen.width ?? 640} ${screen.shell === 'status' ? 'status-column' : ''} screen-${screen.id}`}>{children}</div> : isPrepare ? children : <div key="column-flow" className="main-column"><div className={`content-column in-flow w${screen.width ?? 736} screen-${screen.id}`}>{children}</div></div>}
+      {isPre ? <div key="column-pre" className={`preflow-column w${screen.width ?? 640} ${screen.shell === 'status' ? 'status-column' : ''} screen-${screen.id}`}>{children}</div> : isPrepare ? children : <div key="column-flow" className="main-column"><div className={`content-column in-flow w${screen.width ?? 736} screen-${screen.id}`}>{children}
+        {screen.shell === 'flow' && screen.id !== '05-2-person' && !state.submitted && <CancelApplication/>}
+      </div></div>}
     </main><Footer/><p ref={liveRef} className="sr-only" aria-live="polite" data-rail-live=""/>{(overlay === 'help' || forcedHelp) && <HelpPanel onClose={() => forcedHelp ? history.back() : setOverlay(null)}/>}{(overlay === 'leave' || forcedLeave) && <LeaveDialog section={entries.find((entry) => entry.current)?.label ?? BEFORE_LABEL} onClose={() => forcedLeave ? history.back() : setOverlay(null)}/>}</div>
 }

@@ -232,7 +232,7 @@ export function ReviewCards() {
   const accountUses = array(state.data.accountUses)
   const fundSources = array(state.data.fundSources).map((source) => source === 'Other' && text(state.data.otherFunds).trim() ? `Other (${text(state.data.otherFunds).trim()})` : source)
   const [main, second] = activitiesOf(state.data)
-  const mainName = text(state.data.industry) || text(state.data.description)
+  const mainName = text(state.data.industry)
   const taxCountries = state.taxCountries.map((country) => country.country).filter(Boolean)
   const pep = text(state.data.pep)
   const daySigners = text(state.data.daySigners)
@@ -266,7 +266,6 @@ export function ReviewCards() {
       <div className="review-subsection">
         <div className="review-card-head"><h3 id="review-activities">Business activities</h3><EditLink className="review-card-edit" aria-label="Edit Business activities" onClick={edit('04-4-industry')}/></div>
         <DefinitionGrid items={[
-          ['What the business does', text(state.data.description), true],
           ['Main activity', main.percent ? `${mainName} — ${main.percent}%` : mainName],
           ['Second activity', !second ? 'No' : second.naicsCode && main.percent ? `${second.name} — ${second.percent}%` : 'Needs confirmation'],
         ]}/>

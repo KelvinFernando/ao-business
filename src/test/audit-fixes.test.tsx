@@ -152,7 +152,7 @@ test('04-4 shows monthly cash inline on first fill without hijacking flow', asyn
   await user.click(screen.getByRole('option', { name: 'Accommodation and food services' }))
   await user.click(screen.getByRole('combobox', { name: 'Subsector for main activity' }))
   await user.click(screen.getByRole('option', { name: 'Food services and drinking places' }))
-  await user.click(screen.getByRole('combobox', { name: 'Industry for main activity' }))
+  await user.click(screen.getByRole('button', { name: 'Industry for main activity' }))
   await user.click(screen.getByRole('option', { name: 'Full-service restaurants (722511)' }))
   await settle()
 
