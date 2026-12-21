@@ -1,5 +1,12 @@
-import { Toast as UiToast, ToastRegion, ToastTitle } from '@ui-sdk/react/toast'
-
+import { Toast as UiToast, ToastRegion, ToastTitle } from '@ui-sdk/solid/toast'
 export function Toasts() {
-  return <ToastRegion side="top" align="center" maxVisible={1} className="toast-region">{() => <UiToast className="toast"><ToastTitle/></UiToast>}</ToastRegion>
+  return (
+    <ToastRegion side="top" align="center" maxVisible={1} class="toast-region">
+      {() => (
+        <UiToast class="toast">
+          <ToastTitle />
+        </UiToast>
+      )}
+    </ToastRegion>
+  )
 }

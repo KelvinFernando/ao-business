@@ -1,5 +1,6 @@
 // Run with node polish.mjs. Fixtures exist only in this development server.
 import { createServer } from 'vite'
+import { readFile } from 'node:fs/promises'
 const controls =
   '<nav aria-label="Test data" style="position:fixed;z-index:2147483647;bottom:max(8px,env(safe-area-inset-bottom));left:8px;background:white;color:black;border:1px solid #999;border-radius:8px;font:14px system-ui;padding:8px"><a style="color:#143b86" href="?data=demo">Demo data</a> / <a style="color:#143b86" href="?data=worst#/09-1-review">Worst case</a></nav>'
 const fixtures = {
@@ -13,16 +14,6 @@ const server = await createServer({
       name: 'polish-fixtures',
       enforce: 'pre',
       transform(source, id) {
-        if (id.endsWith('/src/devtools/PrototypeBadge.tsx'))
-          return (
-            `
-        import { RuntimeLoader } from '@rive-app/webgl2'
-        import wasm from '@rive-app/webgl2/rive.wasm?url'
-        import fallback from '@rive-app/webgl2/rive_fallback.wasm?url'
-        RuntimeLoader.setWasmUrl(wasm)
-        RuntimeLoader.setWasmFallbackUrl(fallback)
-      ` + source
-          )
         if (id.endsWith('/src/main.tsx'))
           return (
             source +
@@ -30,7 +21,10 @@ const server = await createServer({
             JSON.stringify(controls.replace('<nav ', '<nav data-fixtures ')) +
             ');'
           )
+      },
+      async load(id) {
         if (!id.endsWith('/src/state/AppState.tsx')) return
+        let source = await readFile(id, 'utf8')
         // Separate the two sessions so returning to demo data restores its exact state.
         source = source.replace(
           "export const STATE_KEY = 'dco-demo-state-v7'",

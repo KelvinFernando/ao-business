@@ -1,10 +1,4 @@
 import './agent'
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+import { render } from '@solidjs/web'
+import App from './App'
+render(() => <App />, document.getElementById('root')!)

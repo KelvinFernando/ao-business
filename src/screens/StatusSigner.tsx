@@ -1,200 +1,1329 @@
-import { useEffect, useId, useState } from 'react'
-import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@ui-sdk/react/accordion'
-import { Button as UiButton } from '@ui-sdk/react/button'
-import { ArrowRight, CalendarDays, Check, ChevronDown, CircleCheck, Clock3, FileText, Info, Landmark, LockKeyhole, Mail, Phone, X } from 'lucide-react'
-import { ActionBar, Alert, Badge, Button, Card, Checkbox, DateField, EditLink, ErrorSummary, Field, FileRow, LinkButton, MonthYearField, SelectField, StatusTracker, StructuredAddressFields, YesNo, type AddressSuggestion } from '../components/ui'
+import { createMemo } from 'solid-js'
+import { useEffect, useId, useState } from '../runtime'
+import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@ui-sdk/solid/accordion'
+import { Button as UiButton } from '@ui-sdk/solid/button'
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  CircleCheck,
+  Clock3,
+  FileText,
+  Info,
+  Landmark,
+  LockKeyhole,
+  Mail,
+  Phone,
+  X,
+} from '@lucide/solid'
+import {
+  ActionBar,
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  DateField,
+  EditLink,
+  ErrorSummary,
+  Field,
+  FileRow,
+  LinkButton,
+  MonthYearField,
+  SelectField,
+  StatusTracker,
+  StructuredAddressFields,
+  YesNo,
+  type AddressSuggestion,
+} from '../components/ui'
 import { addDays, formatLongDate, formatTime, submittedAt } from '../components/dates'
 import { bool, pronounsOf, text, useApp } from '../state/AppState'
-import { ADVISOR_HOURS, APPLICANT_CAN_CORRECT_SIGNER_CONTACT, APPLICATION_KEPT_DAYS, DOCUMENT_DUE_DAYS, INVITEE_CAN_EDIT_ENTERED_DETAILS, PACKAGE_NAMES, PACKAGE_PRICES, PHONE, REMINDER_WAIT_HOURS, REVIEW_TIME, SIGNER_INVITE_SENT, SIGNER_LINK_DAYS, UPLOAD_LIMIT } from '../config/placeholders'
+import {
+  ADVISOR_HOURS,
+  APPLICANT_CAN_CORRECT_SIGNER_CONTACT,
+  APPLICATION_KEPT_DAYS,
+  DOCUMENT_DUE_DAYS,
+  INVITEE_CAN_EDIT_ENTERED_DETAILS,
+  PACKAGE_NAMES,
+  PACKAGE_PRICES,
+  PHONE,
+  REMINDER_WAIT_HOURS,
+  REVIEW_TIME,
+  SIGNER_INVITE_SENT,
+  SIGNER_LINK_DAYS,
+  UPLOAD_LIMIT,
+} from '../config/placeholders'
 import { DefinitionGrid, PageHeader, SigningAuthorityLater } from './shared'
-import { applicationSectionOrder, BEFORE_LABEL, REVIEW_LABEL, REVIEW_LOCKED_REASON, routeForSection, sectionConfigs } from '../flow/sections'
+import {
+  applicationSectionOrder,
+  BEFORE_LABEL,
+  REVIEW_LABEL,
+  REVIEW_LOCKED_REASON,
+  routeForSection,
+  sectionConfigs,
+} from '../flow/sections'
 import logo from '../assets/nbc-logo.svg'
 
 /* Board S: the sub line carries the business, reference and last update. Sample times stand in until real ones exist. */
-const updatedToday=(hours:number,minutes:number)=>{const at=new Date();at.setHours(hours,minutes,0,0);return `Updated today at ${formatTime(at)}`}
-function StatusHeading({title,meta}:{title:string;meta:string}){const{state}=useApp();return <PageHeader eyebrow="Application status" title={title} lead={<span className="muted" aria-live="polite">{state.legalName} · Reference {state.reference} · {meta}</span>}/>}
-function StatusFoot({showInfo=true}:{showInfo?:boolean}){const{showToast}=useApp();return <div className="status-foot">{showInfo&&<p className="small muted">You can no longer change your answers online. If something is wrong, call us at <span className="phone">{PHONE}</span> and give your reference number.</p>}<LinkButton onClick={()=>showToast('Application PDF download started')}>Download a copy of your application (PDF)</LinkButton></div>}
-function Questions({type='review'}:{type?:'review'|'document'|'declined'}){const items=type==='document'?[['Why do you need this document?','We’re required to confirm some information before we can open a business account. The message from our team above explains what this document confirms.'],['What if I miss the deadline?','Contact us before the deadline and we’ll explain your options.'],['Can someone else send it for me?','The person we asked must send the document.']]:type==='declined'?[['Why wasn’t my application approved?','{What reasons we can share, and how — copy pending Compliance}. An advisor can go over your options with you.'],['When can I apply again?','{Answer pending}'],['What happens to my information?','We keep it according to our privacy policy.']]:[['How long does the review take?',`Usually ${REVIEW_TIME} after everyone has signed. It can take longer if we need more information — if so, we’ll email you and show what’s needed here.`],['Will you contact me?','We’ll email you at each stage and if we need more information.'],['Can I change my application?','Call us and give your reference number.']];return <Card title="Common questions"><Accordion multiple defaultValue={[items[0][0]]} aria-label="Common questions" className="disclosure-list">{items.map(([q,a])=><AccordionItem key={q} value={q} className="disclosure"><AccordionHeader><AccordionTrigger className="disclosure-trigger">{q}<ChevronDown size={16} aria-hidden="true"/></AccordionTrigger></AccordionHeader><AccordionPanel className="disclosure-body">{a}</AccordionPanel></AccordionItem>)}</Accordion><div className="panel"><strong>Still need help?</strong><p className="small">Call us at <span className="phone">{PHONE}</span> or send a secure message in online banking.</p></div></Card>}
-
-export function WaitingStatusScreen({ reminder=false }: { reminder?:boolean }) {
-  const {go,state,set}=useApp(); const [editing,setEditing]=useState(false); const [resent,setResent]=useState(false); const [attempted,setAttempted]=useState(false)
-  const lucEmail=text(state.data.lucEmail); const lucMobile=text(state.data.lucMobile); const he=pronounsOf(state.people.find(person=>person.id==='luc'))
-  const [emailDraft,setEmailDraft]=useState(lucEmail); const [mobileDraft,setMobileDraft]=useState(lucMobile)
-  const emailError=!/^\S+@\S+\.\S+$/.test(emailDraft)?'Enter a valid email address.':undefined
-  const mobileError=mobileDraft.replace(/\D/g,'').length!==10?'Enter a valid 10-digit mobile phone number.':undefined
-  const saveContact=()=>{setAttempted(true);if(emailError||mobileError)return;set('lucEmail',emailDraft);set('lucMobile',mobileDraft);setEditing(false);setResent(true);setAttempted(false)}
-  const cancelEdit=()=>{setEditing(false);setEmailDraft(lucEmail);setMobileDraft(lucMobile);setAttempted(false)}
-  const sent=submittedAt(state.submitted); const expires=new Date(sent.getTime()+SIGNER_LINK_DAYS*86400000)
-  const note=resent?`We sent a new invitation to Luc Gagnon at ${lucEmail}. The link in the first email no longer works.`:reminder?`Reminder sent to Luc Gagnon at ${lucEmail}. You can send another in ${REMINDER_WAIT_HOURS} hours.`:''
-  return <><StatusHeading title="We’re waiting for Luc Gagnon" meta={updatedToday(14,5)}/><Card className="status-card waiting"><Badge tone="warning">Waiting for another signer</Badge><div className="status-card-heading"><h2>Luc Gagnon needs to verify {he.possessive} identity and sign</h2><p>We emailed Luc on {formatLongDate(sent)} at {lucEmail}. The link expires on {formatLongDate(expires)}. We start our review as soon as Luc has signed.</p><p className="small muted">There’s nothing you need to do right now.</p></div><p className="status-sent-line small" role="status">{note&&<><CircleCheck size={18} aria-hidden="true"/><span>{note}</span></>}</p>{editing?<div className="signer-contact-edit"><p className="conditional-label">Pending fraud and security approval</p><strong>Update Luc’s contact details</strong><p className="small muted">We’ll send Luc a new invitation. The link in the first email will stop working.</p><Field id="lucEmailFix" label="Luc’s email" type="email" value={emailDraft} onChange={setEmailDraft} width="full" error={attempted?emailError:undefined}/><Field id="lucMobileFix" label="Luc’s mobile phone" type="tel" prefix="+1" inputMode="tel" value={mobileDraft} onChange={setMobileDraft} width="w320" helper="Luc will get a code here to open the secure link." helperPosition="after" error={attempted?mobileError:undefined}/><div className="row"><Button onClick={saveContact}>Save and send a new invitation</Button><LinkButton onClick={cancelEdit}>Cancel</LinkButton></div></div>:<div className="waiting-actions"><Button variant="secondary" disabled={reminder} onClick={()=>go('10-1b-reminder-sent','reminder')}>{reminder?'Reminder sent':'Send Luc a reminder'}</Button>{APPLICANT_CAN_CORRECT_SIGNER_CONTACT?<p className="small muted">Wrong email or mobile number? <LinkButton onClick={()=>setEditing(true)}>Update Luc’s contact details</LinkButton></p>:<p className="small muted">Wrong email address? Call us at {PHONE}</p>}</div>}</Card><StatusTracker mode="waiting"/><StatusFoot/></>
+const updatedToday = (hours: number, minutes: number) => {
+  const at = new Date()
+  at.setHours(hours, minutes, 0, 0)
+  return `Updated today at ${formatTime(at)}`
 }
-
-export function ActionStatusScreen({ variant='default' }: { variant?:'default'|'uploading'|'failed' }) {
-  const {go,showToast}=useApp()
-  useEffect(()=>{if(variant!=='uploading')return;const timer=window.setTimeout(()=>go('10-3-under-review'),1500);return()=>window.clearTimeout(timer)},[go,variant])
-  return <><StatusHeading title="We need one more document" meta={updatedToday(9,30)}/><Card className="status-card action"><Badge tone="warning">! Action required from you</Badge><h2>Send us {'{document requested}'}</h2><p>Why we need it: our team needs this document to finish reviewing your application. Review is paused until we receive it.</p><div className="panel"><strong>Message from our team</strong><p>{'{Reviewer’s explanation of what’s needed and why.}'}</p></div>{variant==='failed'&&<><Alert tone="error" title="We couldn’t accept {file name}.pdf">{'{Reason, e.g. part of the document is cut off or the image is blurry}. Nothing was sent. Please try again with a clearer copy.'}</Alert><strong>What we need to see</strong><div className="form-row"><div className="panel error"><X color="var(--color-error)"/>Cut off, blurry or dark</div><div className="panel success"><Check color="var(--color-success)"/>Whole page, flat and in focus</div></div></>}<div><strong>Documents we accept</strong><p><FileText size={16}/> {'{Accepted document 1}'} · {'{Accepted document 2}'} · {'{Accepted document 3}'}</p></div><div className="summary-row"><CalendarDays/><span><strong>Send it by {formatLongDate(addDays(DOCUMENT_DUE_DAYS))}</strong><br/><span className="small muted">If we don’t receive it by then, {'{what happens}'}.</span></span></div><strong>{variant==='failed'?'Before you upload again, check that:':'Before you upload, check that:'}</strong><ul className="check-list small">{['All four corners are visible','It’s clear, not blurry, and nothing is covered','It’s current and not expired',`It’s a PDF, JPG or PNG, up to ${UPLOAD_LIMIT}`].map(x=><li key={x}><Check size={16}/>{x}</li>)}</ul>{variant==='uploading'?<><FileRow name="{file name}.pdf" state="uploading" progress={60} onRemove={()=>go('10-2-action-required')}/><p className="small muted">Keep this page open until the upload finishes.</p></>:<div className="row"><Button onClick={()=>go('10-2b-uploading','uploading')}>{variant==='failed'?'Try again':'Upload document'}</Button><Button variant="secondary" onClick={()=>go('10-3-under-review')}>Upload later</Button></div>}<p className="small muted">Not ready? Choose Upload later to go back to your status page. We’ll keep this request here until {formatLongDate(addDays(DOCUMENT_DUE_DAYS))}. Questions? Call us at 1 888 XXX-XXXX or send a secure message in online banking.</p></Card><StatusTracker mode="action"/><Questions type="document"/><StatusFoot/><UiButton className="sr-only" data-agent-hidden tabIndex={-1} aria-hidden="true" onClick={()=>showToast('Upload document')}>Upload</UiButton></>
+function StatusHeading(inputProps: { title: string; meta: string }) {
+  const _App = useApp()
+  return (
+    <PageHeader
+      eyebrow="Application status"
+      title={inputProps.title}
+      lead={
+        <span class="muted" aria-live="polite">
+          {_App.state.legalName} · Reference {_App.state.reference} · {inputProps.meta}
+        </span>
+      }
+    />
+  )
 }
-
+function StatusFoot(inputProps: { showInfo?: boolean }) {
+  const _App2 = useApp()
+  const { showToast } = _App2
+  return (
+    <div class="status-foot">
+      {(inputProps.showInfo ?? true) && (
+        <p class="small muted">
+          You can no longer change your answers online. If something is wrong, call us at{' '}
+          <span class="phone">{PHONE}</span> and give your reference number.
+        </p>
+      )}
+      <LinkButton onClick={() => showToast('Application PDF download started')}>
+        Download a copy of your application (PDF)
+      </LinkButton>
+    </div>
+  )
+}
+function Questions(inputProps: { type?: 'review' | 'document' | 'declined' }) {
+  const items = () =>
+    (inputProps.type ?? 'review') === 'document'
+      ? [
+          [
+            'Why do you need this document?',
+            'We’re required to confirm some information before we can open a business account. The message from our team above explains what this document confirms.',
+          ],
+          ['What if I miss the deadline?', 'Contact us before the deadline and we’ll explain your options.'],
+          ['Can someone else send it for me?', 'The person we asked must send the document.'],
+        ]
+      : (inputProps.type ?? 'review') === 'declined'
+        ? [
+            [
+              'Why wasn’t my application approved?',
+              '{What reasons we can share, and how — copy pending Compliance}. An advisor can go over your options with you.',
+            ],
+            ['When can I apply again?', '{Answer pending}'],
+            ['What happens to my information?', 'We keep it according to our privacy policy.'],
+          ]
+        : [
+            [
+              'How long does the review take?',
+              `Usually ${REVIEW_TIME} after everyone has signed. It can take longer if we need more information — if so, we’ll email you and show what’s needed here.`,
+            ],
+            ['Will you contact me?', 'We’ll email you at each stage and if we need more information.'],
+            ['Can I change my application?', 'Call us and give your reference number.'],
+          ]
+  return (
+    <Card title="Common questions">
+      <Accordion multiple defaultValue={[items()[0][0]]} aria-label="Common questions" class="disclosure-list">
+        {items().map(([q, a]) => (
+          <AccordionItem value={q} class="disclosure">
+            <AccordionHeader>
+              <AccordionTrigger class="disclosure-trigger">
+                {q}
+                <ChevronDown size={16} aria-hidden="true" />
+              </AccordionTrigger>
+            </AccordionHeader>
+            <AccordionPanel class="disclosure-body">{a}</AccordionPanel>
+          </AccordionItem>
+        ))}
+      </Accordion>
+      <div class="panel">
+        <strong>Still need help?</strong>
+        <p class="small">
+          Call us at <span class="phone">{PHONE}</span> or send a secure message in online banking.
+        </p>
+      </div>
+    </Card>
+  )
+}
+export function WaitingStatusScreen(inputProps: { reminder?: boolean }) {
+  const _App3 = useApp()
+  const { go, set } = _App3
+  const [editing, setEditing] = useState(false)
+  const [resent, setResent] = useState(false)
+  const [attempted, setAttempted] = useState(false)
+  const lucEmail = () => text(_App3.state.data.lucEmail)
+  const lucMobile = () => text(_App3.state.data.lucMobile)
+  const he = () => pronounsOf(_App3.state.people.find((person) => person.id === 'luc'))
+  const [emailDraft, setEmailDraft] = useState(lucEmail())
+  const [mobileDraft, setMobileDraft] = useState(lucMobile())
+  const emailError = () => (!/^\S+@\S+\.\S+$/.test(emailDraft()) ? 'Enter a valid email address.' : undefined)
+  const mobileError = () =>
+    mobileDraft().replace(/\D/g, '').length !== 10 ? 'Enter a valid 10-digit mobile phone number.' : undefined
+  const saveContact = () => {
+    setAttempted(true)
+    if (emailError() || mobileError()) return
+    set('lucEmail', emailDraft())
+    set('lucMobile', mobileDraft())
+    setEditing(false)
+    setResent(true)
+    setAttempted(false)
+  }
+  const cancelEdit = () => {
+    setEditing(false)
+    setEmailDraft(lucEmail())
+    setMobileDraft(lucMobile())
+    setAttempted(false)
+  }
+  const sent = () => submittedAt(_App3.state.submitted)
+  const expires = new Date(sent().getTime() + SIGNER_LINK_DAYS * 86400000)
+  const note = () =>
+    resent()
+      ? `We sent a new invitation to Luc Gagnon at ${lucEmail()}. The link in the first email no longer works.`
+      : (inputProps.reminder ?? false)
+        ? `Reminder sent to Luc Gagnon at ${lucEmail()}. You can send another in ${REMINDER_WAIT_HOURS} hours.`
+        : ''
+  return (
+    <>
+      <StatusHeading title="We’re waiting for Luc Gagnon" meta={updatedToday(14, 5)} />
+      <Card class="status-card waiting">
+        <Badge tone="warning">Waiting for another signer</Badge>
+        <div class="status-card-heading">
+          <h2>Luc Gagnon needs to verify {he().possessive} identity and sign</h2>
+          <p>
+            We emailed Luc on {formatLongDate(sent())} at {lucEmail()}. The link expires on {formatLongDate(expires)}.
+            We start our review as soon as Luc has signed.
+          </p>
+          <p class="small muted">There’s nothing you need to do right now.</p>
+        </div>
+        <p class="status-sent-line small" role="status">
+          {note() && (
+            <>
+              <CircleCheck size={18} aria-hidden="true" />
+              <span>{note()}</span>
+            </>
+          )}
+        </p>
+        {editing() ? (
+          <div class="signer-contact-edit">
+            <p class="conditional-label">Pending fraud and security approval</p>
+            <strong>Update Luc’s contact details</strong>
+            <p class="small muted">We’ll send Luc a new invitation. The link in the first email will stop working.</p>
+            <Field
+              id="lucEmailFix"
+              label="Luc’s email"
+              type="email"
+              value={emailDraft()}
+              onChange={setEmailDraft}
+              width="full"
+              error={attempted() ? emailError() : undefined}
+            />
+            <Field
+              id="lucMobileFix"
+              label="Luc’s mobile phone"
+              type="tel"
+              prefix="+1"
+              inputmode="tel"
+              value={mobileDraft()}
+              onChange={setMobileDraft}
+              width="w320"
+              helper="Luc will get a code here to open the secure link."
+              helperPosition="after"
+              error={attempted() ? mobileError() : undefined}
+            />
+            <div class="row">
+              <Button onClick={saveContact}>Save and send a new invitation</Button>
+              <LinkButton onClick={cancelEdit}>Cancel</LinkButton>
+            </div>
+          </div>
+        ) : (
+          <div class="waiting-actions">
+            <Button
+              variant="secondary"
+              disabled={inputProps.reminder ?? false}
+              onClick={() => go('10-1b-reminder-sent', 'reminder')}
+            >
+              {(inputProps.reminder ?? false) ? 'Reminder sent' : 'Send Luc a reminder'}
+            </Button>
+            {APPLICANT_CAN_CORRECT_SIGNER_CONTACT ? (
+              <p class="small muted">
+                Wrong email or mobile number?{' '}
+                <LinkButton onClick={() => setEditing(true)}>Update Luc’s contact details</LinkButton>
+              </p>
+            ) : (
+              <p class="small muted">Wrong email address? Call us at {PHONE}</p>
+            )}
+          </div>
+        )}
+      </Card>
+      <StatusTracker mode="waiting" />
+      <StatusFoot />
+    </>
+  )
+}
+export function ActionStatusScreen(inputProps: { variant?: 'default' | 'uploading' | 'failed' }) {
+  const _App4 = useApp()
+  const { go, showToast } = _App4
+  useEffect(
+    () => {
+      if ((inputProps.variant ?? 'default') !== 'uploading') return
+      const timer = window.setTimeout(() => go('10-3-under-review'), 1500)
+      return () => window.clearTimeout(timer)
+    },
+    () => [go, inputProps.variant ?? 'default'],
+  )
+  return (
+    <>
+      <StatusHeading title="We need one more document" meta={updatedToday(9, 30)} />
+      <Card class="status-card action">
+        <Badge tone="warning">! Action required from you</Badge>
+        <h2>Send us {'{document requested}'}</h2>
+        <p>
+          Why we need it: our team needs this document to finish reviewing your application. Review is paused until we
+          receive it.
+        </p>
+        <div class="panel">
+          <strong>Message from our team</strong>
+          <p>{'{Reviewer’s explanation of what’s needed and why.}'}</p>
+        </div>
+        {(inputProps.variant ?? 'default') === 'failed' && (
+          <>
+            <Alert tone="error" title="We couldn’t accept {file name}.pdf">
+              {
+                '{Reason, e.g. part of the document is cut off or the image is blurry}. Nothing was sent. Please try again with a clearer copy.'
+              }
+            </Alert>
+            <strong>What we need to see</strong>
+            <div class="form-row">
+              <div class="panel error">
+                <X color="var(--color-error)" />
+                Cut off, blurry or dark
+              </div>
+              <div class="panel success">
+                <Check color="var(--color-success)" />
+                Whole page, flat and in focus
+              </div>
+            </div>
+          </>
+        )}
+        <div>
+          <strong>Documents we accept</strong>
+          <p>
+            <FileText size={16} /> {'{Accepted document 1}'} · {'{Accepted document 2}'} · {'{Accepted document 3}'}
+          </p>
+        </div>
+        <div class="summary-row">
+          <CalendarDays />
+          <span>
+            <strong>Send it by {formatLongDate(addDays(DOCUMENT_DUE_DAYS))}</strong>
+            <br />
+            <span class="small muted">If we don’t receive it by then, {'{what happens}'}.</span>
+          </span>
+        </div>
+        <strong>
+          {(inputProps.variant ?? 'default') === 'failed'
+            ? 'Before you upload again, check that:'
+            : 'Before you upload, check that:'}
+        </strong>
+        <ul class="check-list small">
+          {[
+            'All four corners are visible',
+            'It’s clear, not blurry, and nothing is covered',
+            'It’s current and not expired',
+            `It’s a PDF, JPG or PNG, up to ${UPLOAD_LIMIT}`,
+          ].map((x) => (
+            <li>
+              <Check size={16} />
+              {x}
+            </li>
+          ))}
+        </ul>
+        {(inputProps.variant ?? 'default') === 'uploading' ? (
+          <>
+            <FileRow
+              name="{file name}.pdf"
+              state="uploading"
+              progress={60}
+              onRemove={() => go('10-2-action-required')}
+            />
+            <p class="small muted">Keep this page open until the upload finishes.</p>
+          </>
+        ) : (
+          <div class="row">
+            <Button onClick={() => go('10-2b-uploading', 'uploading')}>
+              {(inputProps.variant ?? 'default') === 'failed' ? 'Try again' : 'Upload document'}
+            </Button>
+            <Button variant="secondary" onClick={() => go('10-3-under-review')}>
+              Upload later
+            </Button>
+          </div>
+        )}
+        <p class="small muted">
+          Not ready? Choose Upload later to go back to your status page. We’ll keep this request here until{' '}
+          {formatLongDate(addDays(DOCUMENT_DUE_DAYS))}. Questions? Call us at 1 888 XXX-XXXX or send a secure message in
+          online banking.
+        </p>
+      </Card>
+      <StatusTracker mode="action" />
+      <Questions type="document" />
+      <StatusFoot />
+      <UiButton
+        class="sr-only"
+        data-agent-hidden
+        tabindex={-1}
+        aria-hidden="true"
+        onClick={() => showToast('Upload document')}
+      >
+        Upload
+      </UiButton>
+    </>
+  )
+}
 export function ReviewStatusScreen() {
-  const { state } = useApp()
-  return <><StatusHeading title="We’re reviewing your application" meta={updatedToday(16,10)}/><Card className="status-card"><Badge tone="tint">In progress with us</Badge><h2>Our team is reviewing your application</h2><p>Everyone has signed. Review usually takes {REVIEW_TIME}.</p><div className="summary-row"><Mail/><span><strong>How we’ll keep in touch</strong><br/><span className="small">We’ve emailed a confirmation to {text(state.data.email,'marie@boulangerielaval.ca')}. We’ll email you and update this page at each stage. We’ll only contact you if we need more information.</span></span></div><div className="panel">There’s nothing you need to do right now.</div></Card><StatusTracker mode="review"/><Questions/><StatusFoot/></>
+  const _App5 = useApp()
+  return (
+    <>
+      <StatusHeading title="We’re reviewing your application" meta={updatedToday(16, 10)} />
+      <Card class="status-card">
+        <Badge tone="tint">In progress with us</Badge>
+        <h2>Our team is reviewing your application</h2>
+        <p>Everyone has signed. Review usually takes {REVIEW_TIME}.</p>
+        <div class="summary-row">
+          <Mail />
+          <span>
+            <strong>How we’ll keep in touch</strong>
+            <br />
+            <span class="small">
+              We’ve emailed a confirmation to {text(_App5.state.data.email, 'marie@boulangerielaval.ca')}. We’ll email
+              you and update this page at each stage. We’ll only contact you if we need more information.
+            </span>
+          </span>
+        </div>
+        <div class="panel">There’s nothing you need to do right now.</div>
+      </Card>
+      <StatusTracker mode="review" />
+      <Questions />
+      <StatusFoot />
+    </>
+  )
 }
-
 export function ApprovedStatusScreen() {
-  const {showToast,state}=useApp(); const [opened]=useState(()=>new Date()) // demo: the account opens on the day this page is shown
-  const applicant=state.people.find(person=>person.primary)
-  const applicantFirst=applicant?.firstName||text(state.data.firstName,'Marie')
-  return <><StatusHeading title="Your business account is open" meta="Approved today"/><Card className="status-card success"><Badge tone="success"><Check size={14}/>Approved</Badge><DefinitionGrid items={[["Account","Transit XXXXX · Account •••• {last 4}"],["Package",`${PACKAGE_NAMES.digital} · ${PACKAGE_PRICES.digital} a month`],["Opened",formatLongDate(opened)]]}/><h2>Start using your account</h2><p><strong>Set up business online banking</strong><br/><span className="small muted">We emailed {applicantFirst} a link to create {pronounsOf(applicant).possessive} sign-in.</span></p><SigningAuthorityLater/><div className="row"><Button onClick={()=>showToast('Online banking enrolment opened')}>Set up online banking</Button><a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a></div></Card><StatusTracker mode="approved" compact/><Alert>We also emailed these details to {text(state.data.email,'marie@boulangerielaval.ca')}. Luc Gagnon was told the account is open, without any account numbers.</Alert><StatusFoot showInfo={false}/></>
+  const _App6 = useApp()
+  const { showToast } = _App6
+  const [opened] = useState(() => new Date()) // demo: the account opens on the day this page is shown
+  const applicant = () => _App6.state.people.find((person) => person.primary)
+  const applicantFirst = () => applicant()?.firstName || text(_App6.state.data.firstName, 'Marie')
+  return (
+    <>
+      <StatusHeading title="Your business account is open" meta="Approved today" />
+      <Card class="status-card success">
+        <Badge tone="success">
+          <Check size={14} />
+          Approved
+        </Badge>
+        <DefinitionGrid
+          items={[
+            ['Account', 'Transit XXXXX · Account •••• {last 4}'],
+            ['Package', `${PACKAGE_NAMES.digital} · ${PACKAGE_PRICES.digital} a month`],
+            ['Opened', formatLongDate(opened())],
+          ]}
+        />
+        <h2>Start using your account</h2>
+        <p>
+          <strong>Set up business online banking</strong>
+          <br />
+          <span class="small muted">
+            We emailed {applicantFirst()} a link to create {pronounsOf(applicant()).possessive} sign-in.
+          </span>
+        </p>
+        <SigningAuthorityLater />
+        <div class="row">
+          <Button onClick={() => showToast('Online banking enrolment opened')}>Set up online banking</Button>
+          <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
+        </div>
+      </Card>
+      <StatusTracker mode="approved" compact />
+      <Alert>
+        We also emailed these details to {text(_App6.state.data.email, 'marie@boulangerielaval.ca')}. Luc Gagnon was
+        told the account is open, without any account numbers.
+      </Alert>
+      <StatusFoot showInfo={false} />
+    </>
+  )
 }
-
 export function DeclinedStatusScreen() {
-  const { state } = useApp()
-  return <><StatusHeading title="We weren’t able to approve your application" meta={updatedToday(14,5)}/><Card className="status-card neutral"><Badge>Decision made</Badge><h2>What this means</h2><p>We reviewed your application for {state.legalName} and we’re not able to open a business account at this time. We also sent this decision to {text(state.data.email,'marie@boulangerielaval.ca')}.</p><p className="small muted">{'{What reasons we can share, and how — copy pending Compliance}'}</p><div className="panel"><strong>What you can do next</strong><p><Phone size={16}/> <strong>Talk to an advisor</strong><br/>Call us at 1 888 XXX-XXXX and give your reference number. An advisor can talk with you about your options.</p><p><Landmark size={16}/> <strong>Meet with us at a branch</strong><br/><a href="about:blank" target="_blank" rel="noopener">Book a meeting</a></p><p><strong>Explore other NBC business products</strong><br/><a href="https://www.nbc.ca/en/business.html">See other ways we can help your business</a></p></div><p className="small muted"><Info size={14}/> We’ve let Luc Gagnon know we couldn’t open the account, without sharing any details. {'{Wording pending Compliance}'}</p></Card><StatusTracker mode="declined"/><Questions type="declined"/><StatusFoot showInfo={false}/></>
+  const _App7 = useApp()
+  return (
+    <>
+      <StatusHeading title="We weren’t able to approve your application" meta={updatedToday(14, 5)} />
+      <Card class="status-card neutral">
+        <Badge>Decision made</Badge>
+        <h2>What this means</h2>
+        <p>
+          We reviewed your application for {_App7.state.legalName} and we’re not able to open a business account at this
+          time. We also sent this decision to {text(_App7.state.data.email, 'marie@boulangerielaval.ca')}.
+        </p>
+        <p class="small muted">{'{What reasons we can share, and how — copy pending Compliance}'}</p>
+        <div class="panel">
+          <strong>What you can do next</strong>
+          <p>
+            <Phone size={16} /> <strong>Talk to an advisor</strong>
+            <br />
+            Call us at 1 888 XXX-XXXX and give your reference number. An advisor can talk with you about your options.
+          </p>
+          <p>
+            <Landmark size={16} /> <strong>Meet with us at a branch</strong>
+            <br />
+            <a href="about:blank" target="_blank" rel="noopener">
+              Book a meeting
+            </a>
+          </p>
+          <p>
+            <strong>Explore other NBC business products</strong>
+            <br />
+            <a href="https://www.nbc.ca/en/business.html">See other ways we can help your business</a>
+          </p>
+        </div>
+        <p class="small muted">
+          <Info size={14} /> We’ve let Luc Gagnon know we couldn’t open the account, without sharing any details.{' '}
+          {'{Wording pending Compliance}'}
+        </p>
+      </Card>
+      <StatusTracker mode="declined" />
+      <Questions type="declined" />
+      <StatusFoot showInfo={false} />
+    </>
+  )
 }
-
 export function InvitationEmailScreen() {
-  const { go, state } = useApp()
+  const _App8 = useApp()
+  const { go } = _App8
   const steps = [
     ['Consent', 'Allow us to collect, use and verify your information.'],
     ['Confirm your details', 'Check what Marie entered and add the details only you can give.'],
     ['Verify your identity', 'Use valid government-issued photo ID, like a driver’s licence or passport.'],
     ['Review and sign', 'Accept the account agreement electronically.'],
   ]
-  return <div className="email-canvas"><div className="email-meta"><span>From: National Bank &lt;no-reply@nbc.ca&gt;</span><span>Subject: Complete your part of the business account application for Boulangerie Laval inc.</span></div><article className="email-card"><header className="site-header bordered"><img src={logo} alt="National Bank" style={{ width: 126 }}/></header><div className="email-content"><p className="eyebrow">BUSINESS ACCOUNT APPLICATION</p><h1 tabIndex={-1}>You’re invited to complete your part of the application</h1><p>Hi Luc,</p><p>Marie Tremblay identified you as an authorized signer for Boulangerie Laval inc. To finish opening the account, we need you to complete your part. It takes about 9 minutes.</p><Button style={{ alignSelf: 'flex-start' }} onClick={() => go('11-2-verify-code')}>Continue my application<ArrowRight size={16}/></Button><p className="small muted">This secure link takes you to your personalized application. It expires on {formatLongDate(addDays(SIGNER_LINK_DAYS, new Date(SIGNER_INVITE_SENT)))}.</p><p className="small">Not expecting this? <LinkButton onClick={() => go('11-1b-not-expecting')}>I don’t recognize this request</LinkButton></p><Card className="bordered compact" title="Application details"><DefinitionGrid items={[["Business name", "Boulangerie Laval inc."], ["Reference", state.reference], ["Your role", "Authorized signer"], ["Invite sent on", formatLongDate(new Date(SIGNER_INVITE_SENT))]]}/></Card><div><h2>What you’ll need to do</h2><ol className="number-list" style={{ marginTop: 16 }}>{steps.map(([title, body], index) => <li key={title}><span className="number-circle">{index + 1}</span><span><strong>{title}</strong><br/><span className="small muted">{body}</span></span></li>)}</ol></div><div className="panel page"><strong>Have these ready</strong><p>• Valid government-issued photo ID, like a driver’s licence or passport<br/>• A smartphone with a camera<br/>• Your date of birth, home address and occupation</p></div><p className="small muted">Your personal information stays private. Marie will only see that you completed your part.</p></div><footer className="email-footer"><span>National Bank of Canada</span><span>Do not reply to this email. Call 1 888 XXX-XXXX if you need help.</span></footer></article></div>
+  return (
+    <div class="email-canvas">
+      <div class="email-meta">
+        <span>From: National Bank &lt;no-reply@nbc.ca&gt;</span>
+        <span>Subject: Complete your part of the business account application for Boulangerie Laval inc.</span>
+      </div>
+      <article class="email-card">
+        <header class="site-header bordered">
+          <img
+            src={logo}
+            alt="National Bank"
+            style={{
+              width: '126px',
+            }}
+          />
+        </header>
+        <div class="email-content">
+          <p class="eyebrow">BUSINESS ACCOUNT APPLICATION</p>
+          <h1 tabindex={-1}>You’re invited to complete your part of the application</h1>
+          <p>Hi Luc,</p>
+          <p>
+            Marie Tremblay identified you as an authorized signer for Boulangerie Laval inc. To finish opening the
+            account, we need you to complete your part. It takes about 9 minutes.
+          </p>
+          <Button
+            style={{
+              'align-self': 'flex-start',
+            }}
+            onClick={() => go('11-2-verify-code')}
+          >
+            Continue my application
+            <ArrowRight size={16} />
+          </Button>
+          <p class="small muted">
+            This secure link takes you to your personalized application. It expires on{' '}
+            {formatLongDate(addDays(SIGNER_LINK_DAYS, new Date(SIGNER_INVITE_SENT)))}.
+          </p>
+          <p class="small">
+            Not expecting this?{' '}
+            <LinkButton onClick={() => go('11-1b-not-expecting')}>I don’t recognize this request</LinkButton>
+          </p>
+          <Card class="bordered compact" title="Application details">
+            <DefinitionGrid
+              items={[
+                ['Business name', 'Boulangerie Laval inc.'],
+                ['Reference', _App8.state.reference],
+                ['Your role', 'Authorized signer'],
+                ['Invite sent on', formatLongDate(new Date(SIGNER_INVITE_SENT))],
+              ]}
+            />
+          </Card>
+          <div>
+            <h2>What you’ll need to do</h2>
+            <ol
+              class="number-list"
+              style={{
+                'margin-top': '16px',
+              }}
+            >
+              {steps.map(([title, body], index) => (
+                <li>
+                  <span class="number-circle">{index + 1}</span>
+                  <span>
+                    <strong>{title}</strong>
+                    <br />
+                    <span class="small muted">{body}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div class="panel page">
+            <strong>Have these ready</strong>
+            <p>
+              • Valid government-issued photo ID, like a driver’s licence or passport
+              <br />• A smartphone with a camera
+              <br />• Your date of birth, home address and occupation
+            </p>
+          </div>
+          <p class="small muted">
+            Your personal information stays private. Marie will only see that you completed your part.
+          </p>
+        </div>
+        <footer class="email-footer">
+          <span>National Bank of Canada</span>
+          <span>Do not reply to this email. Call 1 888 XXX-XXXX if you need help.</span>
+        </footer>
+      </article>
+    </div>
+  )
 }
-
 export function NotExpectingScreen() {
-  const {state,set,go}=useApp(); const [done,setDone]=useState(false); const she=pronounsOf(state.people.find(person=>person.primary))
-  if(done)return <><span className="icon-circle success large"><Check/></span><PageHeader title="We’ve let Marie Tremblay know" lead="You can close this page."/><Alert tone="success">If you also reported it, our fraud team may contact you. Questions? Call 1 888 XXX-XXXX.</Alert></>
-  return <><PageHeader eyebrow="Not expecting this?" title="Let Marie know you don’t recognize it" lead={`Marie Tremblay invited you to sign for Boulangerie Laval inc. If you don’t know Marie or this business, you don’t need to sign anything. We’ll tell ${she.object} you didn’t recognize the request.`}/><Card><Checkbox checked={bool(state.data.fraudReport)} onChange={v=>set('fraudReport',v)} label="Also report this to National Bank’s fraud team (optional)" helper="Choose this if you think someone is using your name without permission. Our team may contact you at l••@boulangerielaval.ca."/><Button onClick={()=>setDone(true)}>Let Marie know you don’t recognize it</Button><LinkButton onClick={()=>go('11-1-invitation-email')}>Go back</LinkButton></Card></>
+  const _App9 = useApp()
+  const { set, go } = _App9
+  const [done, setDone] = useState(false)
+  const she = () => pronounsOf(_App9.state.people.find((person) => person.primary))
+  return (
+    <>
+      {done() ? (
+        <>
+          <span class="icon-circle success large">
+            <Check />
+          </span>
+          <PageHeader title="We’ve let Marie Tremblay know" lead="You can close this page." />
+          <Alert tone="success">
+            If you also reported it, our fraud team may contact you. Questions? Call 1 888 XXX-XXXX.
+          </Alert>
+        </>
+      ) : (
+        <>
+          <PageHeader
+            eyebrow="Not expecting this?"
+            title="Let Marie know you don’t recognize it"
+            lead={`Marie Tremblay invited you to sign for Boulangerie Laval inc. If you don’t know Marie or this business, you don’t need to sign anything. We’ll tell ${she().object} you didn’t recognize the request.`}
+          />
+          <Card>
+            <Checkbox
+              checked={bool(_App9.state.data.fraudReport)}
+              onChange={(v) => set('fraudReport', v)}
+              label="Also report this to National Bank’s fraud team (optional)"
+              helper="Choose this if you think someone is using your name without permission. Our team may contact you at l••@boulangerielaval.ca."
+            />
+            <Button onClick={() => setDone(true)}>Let Marie know you don’t recognize it</Button>
+            <LinkButton onClick={() => go('11-1-invitation-email')}>Go back</LinkButton>
+          </Card>
+        </>
+      )}
+    </>
+  )
 }
-
 export function ExpiredLinkScreen() {
-  const {showToast}=useApp(); const [sent,setSent]=useState(false)
-  return <><PageHeader eyebrow="Invited by Marie Tremblay for Boulangerie Laval inc." title="This link has expired" lead={`For your security, signing links expire after ${SIGNER_LINK_DAYS} days. Marie can send you a new one.`}/>{sent?<Alert tone="success" title="We’ve asked Marie to send a new link">You’ll get an email when it’s ready. You can close this page.</Alert>:<><Button style={{alignSelf:'flex-start'}} onClick={()=>{setSent(true);showToast('Resend request sent to Marie')}}>Ask Marie to resend</Button><p className="small muted">We’ll ask Marie to send a new link to l••@boulangerielaval.ca.</p></>}<Card><span className="icon-circle"><Phone/></span><h2>Can’t reach Marie?</h2><p>Call a business advisor at 1 888 XXX‑XXXX. We can resend the link after we confirm who you are.</p></Card></>
+  const _App0 = useApp()
+  const { showToast } = _App0
+  const [sent, setSent] = useState(false)
+  return (
+    <>
+      <PageHeader
+        eyebrow="Invited by Marie Tremblay for Boulangerie Laval inc."
+        title="This link has expired"
+        lead={`For your security, signing links expire after ${SIGNER_LINK_DAYS} days. Marie can send you a new one.`}
+      />
+      {sent() ? (
+        <Alert tone="success" title="We’ve asked Marie to send a new link">
+          You’ll get an email when it’s ready. You can close this page.
+        </Alert>
+      ) : (
+        <>
+          <Button
+            style={{
+              'align-self': 'flex-start',
+            }}
+            onClick={() => {
+              setSent(true)
+              showToast('Resend request sent to Marie')
+            }}
+          >
+            Ask Marie to resend
+          </Button>
+          <p class="small muted">We’ll ask Marie to send a new link to l••@boulangerielaval.ca.</p>
+        </>
+      )}
+      <Card>
+        <span class="icon-circle">
+          <Phone />
+        </span>
+        <h2>Can’t reach Marie?</h2>
+        <p>Call a business advisor at 1 888 XXX‑XXXX. We can resend the link after we confirm who you are.</p>
+      </Card>
+    </>
+  )
 }
-
-const opener=(subject:string)=>`${subject.charAt(0).toUpperCase()}${subject.slice(1)}${subject==='they'?'’re':'’s'}`
-
+const opener = (subject: string) =>
+  `${subject.charAt(0).toUpperCase()}${subject.slice(1)}${subject === 'they' ? '’re' : '’s'}`
 export function SignerOverviewScreen() {
-  const { go, state, showToast } = useApp()
-  const luc = state.people.find((person) => person.id === 'luc')
-  const applicant = state.people.find((person) => person.primary)
-  const applicantName = applicant ? `${applicant.firstName} ${applicant.lastName}` : 'Marie Tremblay'
-  const applicantFirst = applicant?.firstName ?? 'Marie'
-  const steps = [
+  const _App1 = useApp()
+  const { go, showToast } = _App1
+  const luc = () => _App1.state.people.find((person) => person.id === 'luc')
+  const applicant = () => _App1.state.people.find((person) => person.primary)
+  const applicantName = () => (applicant() ? `${applicant()!.firstName} ${applicant()!.lastName}` : 'Marie Tremblay')
+  const applicantFirst = () => applicant()?.firstName ?? 'Marie'
+  const steps = () => [
     ['Consent', 'How we use your information and check your identity. About 1 min.'],
-    ['Confirm your details', `Check what ${applicantFirst} entered, then add your date of birth, home address and occupation. About 3 min.`],
+    [
+      'Confirm your details',
+      `Check what ${applicantFirst()} entered, then add your date of birth, home address and occupation. About 3 min.`,
+    ],
     ['Verify your identity', 'Take a photo of your ID and a selfie with your phone. About 3 min.'],
     ['Review and sign', 'Check your details, then sign the account agreement. About 2 min.'],
   ]
-  return <>
-    <PageHeader title={`${applicantName} asked you to sign for ${state.legalName}`} lead={`${opener(pronounsOf(applicant).subject)} opening a business account and listed you as an owner and authorized signer. Your part takes about 9 minutes.`}/>
-    <Card title={`What ${applicantFirst} entered about you`} className="signer-entered-card"><DefinitionGrid items={[["Role", luc?.title ?? text(state.data.lucTitle)], ["Ownership", `${luc?.ownership ?? 0}%`], ["Can sign for the business", luc?.signer ? 'Yes' : 'No']]}/><LinkButton onClick={() => showToast(INVITEE_CAN_EDIT_ENTERED_DETAILS ? `Contact ${applicantFirst} before you start. You can also correct these details in step 2.` : `Contact ${applicantFirst} before you start.`)}>Something’s wrong? Tell {applicantFirst} before you start</LinkButton></Card>
-    <Card title="What you’ll do" className="signer-steps"><ol className="number-list">{steps.map(([title, body], index) => <li key={title}><span className="number-circle">{index + 1}</span><div><strong>{title}</strong><p className="small muted">{body}</p></div></li>)}</ol></Card>
-    <Card title="What you’ll need" subtitle="Have these ready before you start." className="signer-needs"><div className="form-row"><div><strong>Personal information</strong><ul><li>Residential address</li><li>Contact information</li><li>Employment information</li></ul></div><div><strong>Identification</strong><ul><li>You’ll need valid government-issued photo ID, like a driver’s licence or passport.</li><li>You may be asked to take a selfie</li></ul></div></div></Card>
-    <p className="small muted signer-privacy-line"><LockKeyhole size={16} aria-hidden="true"/><span>Your personal information stays private. {applicantFirst} won’t see your date of birth, address or ID — only that you’ve completed your part.</span></p>
-    <div className="row signer-start-row"><Button onClick={() => go('11-4-signer-consent')}>Start</Button><LinkButton onClick={() => go('11-1b-not-expecting')}>I don’t recognize this request</LinkButton></div>
-  </>
+  return (
+    <>
+      <PageHeader
+        title={`${applicantName()} asked you to sign for ${_App1.state.legalName}`}
+        lead={`${opener(pronounsOf(applicant()).subject)} opening a business account and listed you as an owner and authorized signer. Your part takes about 9 minutes.`}
+      />
+      <Card title={`What ${applicantFirst()} entered about you`} class="signer-entered-card">
+        <DefinitionGrid
+          items={[
+            ['Role', luc()?.title ?? text(_App1.state.data.lucTitle)],
+            ['Ownership', `${luc()?.ownership ?? 0}%`],
+            ['Can sign for the business', luc()?.signer ? 'Yes' : 'No'],
+          ]}
+        />
+        <LinkButton
+          onClick={() =>
+            showToast(
+              INVITEE_CAN_EDIT_ENTERED_DETAILS
+                ? `Contact ${applicantFirst()} before you start. You can also correct these details in step 2.`
+                : `Contact ${applicantFirst()} before you start.`,
+            )
+          }
+        >
+          Something’s wrong? Tell {applicantFirst()} before you start
+        </LinkButton>
+      </Card>
+      <Card title="What you’ll do" class="signer-steps">
+        <ol class="number-list">
+          {steps().map(([title, body], index) => (
+            <li>
+              <span class="number-circle">{index + 1}</span>
+              <div>
+                <strong>{title}</strong>
+                <p class="small muted">{body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <Card title="What you’ll need" subtitle="Have these ready before you start." class="signer-needs">
+        <div class="form-row">
+          <div>
+            <strong>Personal information</strong>
+            <ul>
+              <li>Residential address</li>
+              <li>Contact information</li>
+              <li>Employment information</li>
+            </ul>
+          </div>
+          <div>
+            <strong>Identification</strong>
+            <ul>
+              <li>You’ll need valid government-issued photo ID, like a driver’s licence or passport.</li>
+              <li>You may be asked to take a selfie</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+      <p class="small muted signer-privacy-line">
+        <LockKeyhole size={16} aria-hidden="true" />
+        <span>
+          Your personal information stays private. {applicantFirst()} won’t see your date of birth, address or ID — only
+          that you’ve completed your part.
+        </span>
+      </p>
+      <div class="row signer-start-row">
+        <Button onClick={() => go('11-4-signer-consent')}>Start</Button>
+        <LinkButton onClick={() => go('11-1b-not-expecting')}>I don’t recognize this request</LinkButton>
+      </div>
+    </>
+  )
 }
-
 const signerHomeOptions: AddressSuggestion[] = [
-  { street: '4820 rue Fabre', city: 'Montréal', province: 'Quebec', postal: 'H2J 3V8' },
-  { street: '4820 avenue du Parc', city: 'Montréal', province: 'Quebec', postal: 'H2V 4E6' },
-  { street: '1250 boul. Saint-Martin O', city: 'Laval', province: 'Quebec', postal: 'H7S 1M9' },
+  {
+    street: '4820 rue Fabre',
+    city: 'Montréal',
+    province: 'Quebec',
+    postal: 'H2J 3V8',
+  },
+  {
+    street: '4820 avenue du Parc',
+    city: 'Montréal',
+    province: 'Quebec',
+    postal: 'H2V 4E6',
+  },
+  {
+    street: '1250 boul. Saint-Martin O',
+    city: 'Laval',
+    province: 'Quebec',
+    postal: 'H7S 1M9',
+  },
 ]
-
 export function SignerPersonalInfoScreen() {
-  const { state, set, go } = useApp()
+  const _App10 = useApp()
+  const { set, go } = _App10
   const [attempted, setAttempted] = useState(false)
   const [editing, setEditing] = useState(false)
   const [postalTouched, setPostalTouched] = useState(false)
-  const luc = state.people.find((person) => person.id === 'luc')
-  const street = text(state.data.signerHomeStreet)
-  const city = text(state.data.signerHomeCity)
-  const province = text(state.data.signerHomeProvince)
-  const postal = text(state.data.signerHomePostal)
-  const moveMonth = text(state.data.signerHomeMoveMonth)
-  const moveYear = text(state.data.signerHomeMoveYear)
-  const syncSignerHome = (s: string, c: string, p: string, pc: string) => set('signerHomeAddress', [s, c, p, pc].filter(Boolean).join(', '))
-  const updateSignerPart = (part: 'signerHomeStreet' | 'signerHomeCity' | 'signerHomeProvince' | 'signerHomePostal', value: string) => {
+  const luc = () => _App10.state.people.find((person) => person.id === 'luc')
+  const street = () => text(_App10.state.data.signerHomeStreet)
+  const city = () => text(_App10.state.data.signerHomeCity)
+  const province = () => text(_App10.state.data.signerHomeProvince)
+  const postal = () => text(_App10.state.data.signerHomePostal)
+  const moveMonth = () => text(_App10.state.data.signerHomeMoveMonth)
+  const moveYear = () => text(_App10.state.data.signerHomeMoveYear)
+  const syncSignerHome = (s: string, c: string, p: string, pc: string) =>
+    set('signerHomeAddress', [s, c, p, pc].filter(Boolean).join(', '))
+  const updateSignerPart = (
+    part: 'signerHomeStreet' | 'signerHomeCity' | 'signerHomeProvince' | 'signerHomePostal',
+    value: string,
+  ) => {
     set(part, value)
-    syncSignerHome(part === 'signerHomeStreet' ? value : street, part === 'signerHomeCity' ? value : city, part === 'signerHomeProvince' ? value : province, part === 'signerHomePostal' ? value : postal)
+    syncSignerHome(
+      part === 'signerHomeStreet' ? value : street(),
+      part === 'signerHomeCity' ? value : city(),
+      part === 'signerHomeProvince' ? value : province(),
+      part === 'signerHomePostal' ? value : postal(),
+    )
   }
   const chooseSignerHome = (option: AddressSuggestion) => {
-    set('signerHomeStreet', option.street); set('signerHomeCity', option.city); set('signerHomeProvince', option.province); set('signerHomePostal', option.postal)
+    set('signerHomeStreet', option.street)
+    set('signerHomeCity', option.city)
+    set('signerHomeProvince', option.province)
+    set('signerHomePostal', option.postal)
     syncSignerHome(option.street, option.city, option.province, option.postal)
   }
-  const badPostal = !/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(postal)
-  const errors: Record<string, string> = {}
-  if (!text(state.data.signerDobDay).trim()) errors.signerDobDay = 'Enter your date of birth.'
-  if (!street.trim()) errors['signer-home-street'] = 'Enter your street address.'
-  if (!city.trim()) errors['signer-home-city'] = 'Enter your city.'
-  if (!province.trim()) errors['signer-home-province'] = 'Choose a province or territory.'
-  if (badPostal) errors['signer-home-postal'] = 'Enter a postal code in the format A1A 1A1'
-  if (!moveMonth || !/^\d{4}$/.test(moveYear.trim())) errors.signerHomeMoveDate = 'Enter the month and year you moved to this location.'
-  if (!text(state.data.signerOccupation).trim()) errors.signerOccupation = 'Enter your occupation.'
-  if (!text(state.data.signerEmployment).trim()) errors.signerEmployment = 'Choose your employment status.'
-  if (!bool(state.data.signerConfirm)) errors.signerConfirm = 'Confirm that the information on this page is accurate and complete.'
-  const postalError = (postalTouched || attempted) && badPostal ? 'Enter a postal code in the format A1A 1A1' : undefined
-  const next = () => { setAttempted(true); if (Object.keys(errors).length) return; go('11-6-signer-identity') }
-  return <>
-    {attempted && Object.keys(errors).length > 0 && <ErrorSummary title="There’s information to fix" items={Object.entries(errors).map(([id, label]) => ({ id, label }))}/>}
-    <PageHeader eyebrow="Step 2 of 4" title="Confirm your details, Luc" lead="Marie Tremblay entered these for you. Correct anything that doesn’t match your ID."/>
-    <Card><div className="row-between"><div><h2>Entered by Marie</h2><p className="small muted">Check these match your ID.</p></div>{INVITEE_CAN_EDIT_ENTERED_DETAILS && (editing ? <LinkButton onClick={() => setEditing(false)}>Done</LinkButton> : <EditLink aria-label="Edit entered details" onClick={() => setEditing(true)}/>)}</div>{editing ? <div className="stack-sm"><div className="form-row"><Field label="First name" value={text(state.data.signerFirstName)} onChange={(value) => set('signerFirstName', value)}/><Field label="Last name" value={text(state.data.signerLastName)} onChange={(value) => set('signerLastName', value)}/></div><Field label="Role" value={text(state.data.lucTitle)} onChange={(value) => set('lucTitle', value)}/><Field label="Email" type="email" value={text(state.data.lucEmail)} onChange={(value) => set('lucEmail', value)}/><Field label="Mobile" type="tel" prefix="+1" value={luc?.mobile ?? ''} readOnly trailing={<Badge tone="success"><Check size={14}/>Verified by code</Badge>}/></div> : <DefinitionGrid items={[["Name", `${text(state.data.signerFirstName)} ${text(state.data.signerLastName)}`], ["Role", `${text(state.data.lucTitle)} · Owner ${luc?.ownership ?? 40}% · Authorized signer`], ["Email", <>{text(state.data.lucEmail)} <Badge tone="success"><Check size={14}/>Verified</Badge></>], ["Mobile", <>{luc?.mobile} <Badge tone="success"><Check size={14}/>Verified by code</Badge></>]]}/>}<p className="helper">Email and mobile are read-only because you confirmed them with a code. To change them, contact Marie or call us.</p></Card>
-    <div className="consent-intro"><h2>Only you can add these</h2><p>Marie won’t see your date of birth, home address or occupation.</p></div>
-    <Card title="Date of birth"><div id="signerDobDay" tabIndex={-1}><DateField label="Date of birth" day={text(state.data.signerDobDay)} month={text(state.data.signerDobMonth, 'March')} year={text(state.data.signerDobYear)} onDay={(value) => set('signerDobDay', value)} onMonth={(value) => set('signerDobMonth', value)} onYear={(value) => set('signerDobYear', value)}/></div></Card>
-    <Card title="Home address" subtitle="Fill in the address where you live.">
-      <StructuredAddressFields
-        idPrefix="signer-home"
-        street={street}
-        unit={text(state.data.signerHomeUnit)}
-        city={city}
-        province={province}
-        postal={postal}
-        onStreetChange={(value) => updateSignerPart('signerHomeStreet', value)}
-        onUnitChange={(value) => set('signerHomeUnit', value)}
-        onCityChange={(value) => updateSignerPart('signerHomeCity', value)}
-        onProvinceChange={(value) => updateSignerPart('signerHomeProvince', value)}
-        onPostalChange={(value) => updateSignerPart('signerHomePostal', value)}
-        onSelectSuggestion={chooseSignerHome}
-        suggestions={signerHomeOptions}
-        unitLabel="Unit, suite or apartment (optional)"
-        guidance={<p className="helper">Make sure this matches the address on your ID exactly. Unfortunately, PO boxes aren’t accepted for this step.</p>}
-        errors={{ street: attempted ? errors['signer-home-street'] : undefined, city: attempted ? errors['signer-home-city'] : undefined, province: attempted ? errors['signer-home-province'] : undefined, postal: postalError }}
-        onPostalBlur={() => setPostalTouched(true)}
+  const badPostal = () => !/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(postal())
+  const validation = createMemo(() => {
+    const errors: Record<string, string> = {}
+    if (!text(_App10.state.data.signerDobDay).trim()) errors.signerDobDay = 'Enter your date of birth.'
+    if (!street().trim()) errors['signer-home-street'] = 'Enter your street address.'
+    if (!city().trim()) errors['signer-home-city'] = 'Enter your city.'
+    if (!province().trim()) errors['signer-home-province'] = 'Choose a province or territory.'
+    if (badPostal()) errors['signer-home-postal'] = 'Enter a postal code in the format A1A 1A1'
+    if (!moveMonth() || !/^\d{4}$/.test(moveYear().trim()))
+      errors.signerHomeMoveDate = 'Enter the month and year you moved to this location.'
+    if (!text(_App10.state.data.signerOccupation).trim()) errors.signerOccupation = 'Enter your occupation.'
+    if (!text(_App10.state.data.signerEmployment).trim()) errors.signerEmployment = 'Choose your employment status.'
+    if (!bool(_App10.state.data.signerConfirm))
+      errors.signerConfirm = 'Confirm that the information on this page is accurate and complete.'
+    return { errors }
+  })
+  const postalError = () =>
+    (postalTouched() || attempted()) && badPostal() ? 'Enter a postal code in the format A1A 1A1' : undefined
+  const next = () => {
+    setAttempted(true)
+    if (Object.keys(validation().errors).length) return
+    go('11-6-signer-identity')
+  }
+  return (
+    <>
+      {attempted() && Object.keys(validation().errors).length > 0 && (
+        <ErrorSummary
+          title="There’s information to fix"
+          items={Object.entries(validation().errors).map(([id, label]) => ({
+            id,
+            label,
+          }))}
+        />
+      )}
+      <PageHeader
+        eyebrow="Step 2 of 4"
+        title="Confirm your details, Luc"
+        lead="Marie Tremblay entered these for you. Correct anything that doesn’t match your ID."
       />
-      <div id="signerHomeMoveDate" tabIndex={-1} className="date-question"><MonthYearField label="When did you move to this location?" month={moveMonth} year={moveYear} onMonth={(value) => set('signerHomeMoveMonth', value)} onYear={(value) => set('signerHomeMoveYear', value)} error={attempted ? errors.signerHomeMoveDate : undefined}/></div>
-      <hr className="divider"/>
-      <div className="address-choice">
-        <p className="field-label">Is your mailing address the same as your home address?</p>
-        <YesNo label="Is your mailing address the same as your home address?" name="signerHomeMailingSame" value={text(state.data.signerHomeMailingSame, 'Yes')} onChange={(value) => set('signerHomeMailingSame', value)}/>
-        {text(state.data.signerHomeMailingSame) === 'No' && <Field label="Mailing address" value={text(state.data.signerMailingAddress)} onChange={(value) => set('signerMailingAddress', value)}/>}
+      <Card>
+        <div class="row-between">
+          <div>
+            <h2>Entered by Marie</h2>
+            <p class="small muted">Check these match your ID.</p>
+          </div>
+          {INVITEE_CAN_EDIT_ENTERED_DETAILS &&
+            (editing() ? (
+              <LinkButton onClick={() => setEditing(false)}>Done</LinkButton>
+            ) : (
+              <EditLink aria-label="Edit entered details" onClick={() => setEditing(true)} />
+            ))}
+        </div>
+        {editing() ? (
+          <div class="stack-sm">
+            <div class="form-row">
+              <Field
+                label="First name"
+                value={text(_App10.state.data.signerFirstName)}
+                onChange={(value) => set('signerFirstName', value)}
+              />
+              <Field
+                label="Last name"
+                value={text(_App10.state.data.signerLastName)}
+                onChange={(value) => set('signerLastName', value)}
+              />
+            </div>
+            <Field label="Role" value={text(_App10.state.data.lucTitle)} onChange={(value) => set('lucTitle', value)} />
+            <Field
+              label="Email"
+              type="email"
+              value={text(_App10.state.data.lucEmail)}
+              onChange={(value) => set('lucEmail', value)}
+            />
+            <Field
+              label="Mobile"
+              type="tel"
+              prefix="+1"
+              value={luc()?.mobile ?? ''}
+              readonly
+              trailing={
+                <Badge tone="success">
+                  <Check size={14} />
+                  Verified by code
+                </Badge>
+              }
+            />
+          </div>
+        ) : (
+          <DefinitionGrid
+            items={[
+              ['Name', `${text(_App10.state.data.signerFirstName)} ${text(_App10.state.data.signerLastName)}`],
+              ['Role', `${text(_App10.state.data.lucTitle)} · Owner ${luc()?.ownership ?? 40}% · Authorized signer`],
+              [
+                'Email',
+                <>
+                  {text(_App10.state.data.lucEmail)}{' '}
+                  <Badge tone="success">
+                    <Check size={14} />
+                    Verified
+                  </Badge>
+                </>,
+              ],
+              [
+                'Mobile',
+                <>
+                  {luc()?.mobile}{' '}
+                  <Badge tone="success">
+                    <Check size={14} />
+                    Verified by code
+                  </Badge>
+                </>,
+              ],
+            ]}
+          />
+        )}
+        <p class="helper">
+          Email and mobile are read-only because you confirmed them with a code. To change them, contact Marie or call
+          us.
+        </p>
+      </Card>
+      <div class="consent-intro">
+        <h2>Only you can add these</h2>
+        <p>Marie won’t see your date of birth, home address or occupation.</p>
       </div>
-    </Card>
-    <Card title="Your occupation" subtitle="We’re required by law to ask about your occupation."><SelectField id="signerOccupation" label="Occupation" value={text(state.data.signerOccupation)} onChange={(value) => set('signerOccupation', value)} options={['Business owner', 'Operations manager', 'Manager', 'Professional', 'Employee', 'Other']} placeholder="Select an occupation" error={attempted ? errors.signerOccupation : undefined}/><div id="signerEmployment"><p className="field-label">Employment status</p><YesNo label="Employment status" name="signerEmployment" value={text(state.data.signerEmployment)} onChange={(value) => set('signerEmployment', value)} options={['Employed', 'Self-employed']} error={attempted ? errors.signerEmployment : undefined}/></div><MonthYearField label="When did you start this occupation?" month={text(state.data.signerOccupationMonth, 'June')} year={text(state.data.signerOccupationYear, '2016')} onMonth={(value) => set('signerOccupationMonth', value)} onYear={(value) => set('signerOccupationYear', value)}/></Card>
-    <Card title="Preferred language" subtitle="Which language do you prefer for communications?"><YesNo name="signerPreferredLanguage" label="Preferred language" options={['English', 'Français']} value={text(state.data.signerPreferredLanguage, 'English')} onChange={(value) => set('signerPreferredLanguage', value)}/></Card>
-    <Card title="Confirm your information"><Alert>We’ll use the information on this page to process the application. Once you continue, changing it may require help from an advisor.</Alert><Checkbox id="signerConfirm" checked={bool(state.data.signerConfirm)} onChange={(value) => set('signerConfirm', value)} label="I confirm that the information on this page is accurate and complete." error={attempted ? errors.signerConfirm : undefined}/></Card>
-    <ActionBar back="11-4-signer-consent" continueLabel="Continue to identity check" onContinue={next}/>
-  </>
+      <Card title="Date of birth">
+        <div id="signerDobDay" tabindex={-1}>
+          <DateField
+            label="Date of birth"
+            day={text(_App10.state.data.signerDobDay)}
+            month={text(_App10.state.data.signerDobMonth, 'March')}
+            year={text(_App10.state.data.signerDobYear)}
+            onDay={(value) => set('signerDobDay', value)}
+            onMonth={(value) => set('signerDobMonth', value)}
+            onYear={(value) => set('signerDobYear', value)}
+          />
+        </div>
+      </Card>
+      <Card title="Home address" subtitle="Fill in the address where you live.">
+        <StructuredAddressFields
+          idPrefix="signer-home"
+          street={street()}
+          unit={text(_App10.state.data.signerHomeUnit)}
+          city={city()}
+          province={province()}
+          postal={postal()}
+          onStreetChange={(value) => updateSignerPart('signerHomeStreet', value)}
+          onUnitChange={(value) => set('signerHomeUnit', value)}
+          onCityChange={(value) => updateSignerPart('signerHomeCity', value)}
+          onProvinceChange={(value) => updateSignerPart('signerHomeProvince', value)}
+          onPostalChange={(value) => updateSignerPart('signerHomePostal', value)}
+          onSelectSuggestion={chooseSignerHome}
+          suggestions={signerHomeOptions}
+          unitLabel="Unit, suite or apartment (optional)"
+          guidance={
+            <p class="helper">
+              Make sure this matches the address on your ID exactly. Unfortunately, PO boxes aren’t accepted for this
+              step.
+            </p>
+          }
+          errors={{
+            street: attempted() ? validation().errors['signer-home-street'] : undefined,
+            city: attempted() ? validation().errors['signer-home-city'] : undefined,
+            province: attempted() ? validation().errors['signer-home-province'] : undefined,
+            postal: postalError(),
+          }}
+          onPostalBlur={() => setPostalTouched(true)}
+        />
+        <div id="signerHomeMoveDate" tabindex={-1} class="date-question">
+          <MonthYearField
+            label="When did you move to this location?"
+            month={moveMonth()}
+            year={moveYear()}
+            onMonth={(value) => set('signerHomeMoveMonth', value)}
+            onYear={(value) => set('signerHomeMoveYear', value)}
+            error={attempted() ? validation().errors.signerHomeMoveDate : undefined}
+          />
+        </div>
+        <hr class="divider" />
+        <div class="address-choice">
+          <p class="field-label">Is your mailing address the same as your home address?</p>
+          <YesNo
+            label="Is your mailing address the same as your home address?"
+            name="signerHomeMailingSame"
+            value={text(_App10.state.data.signerHomeMailingSame, 'Yes')}
+            onChange={(value) => set('signerHomeMailingSame', value)}
+          />
+          {text(_App10.state.data.signerHomeMailingSame) === 'No' && (
+            <Field
+              label="Mailing address"
+              value={text(_App10.state.data.signerMailingAddress)}
+              onChange={(value) => set('signerMailingAddress', value)}
+            />
+          )}
+        </div>
+      </Card>
+      <Card title="Your occupation" subtitle="We’re required by law to ask about your occupation.">
+        <SelectField
+          id="signerOccupation"
+          label="Occupation"
+          value={text(_App10.state.data.signerOccupation)}
+          onChange={(value) => set('signerOccupation', value)}
+          options={['Business owner', 'Operations manager', 'Manager', 'Professional', 'Employee', 'Other']}
+          placeholder="Select an occupation"
+          error={attempted() ? validation().errors.signerOccupation : undefined}
+        />
+        <div id="signerEmployment">
+          <p class="field-label">Employment status</p>
+          <YesNo
+            label="Employment status"
+            name="signerEmployment"
+            value={text(_App10.state.data.signerEmployment)}
+            onChange={(value) => set('signerEmployment', value)}
+            options={['Employed', 'Self-employed']}
+            error={attempted() ? validation().errors.signerEmployment : undefined}
+          />
+        </div>
+        <MonthYearField
+          label="When did you start this occupation?"
+          month={text(_App10.state.data.signerOccupationMonth, 'June')}
+          year={text(_App10.state.data.signerOccupationYear, '2016')}
+          onMonth={(value) => set('signerOccupationMonth', value)}
+          onYear={(value) => set('signerOccupationYear', value)}
+        />
+      </Card>
+      <Card title="Preferred language" subtitle="Which language do you prefer for communications?">
+        <YesNo
+          name="signerPreferredLanguage"
+          label="Preferred language"
+          options={['English', 'Français']}
+          value={text(_App10.state.data.signerPreferredLanguage, 'English')}
+          onChange={(value) => set('signerPreferredLanguage', value)}
+        />
+      </Card>
+      <Card title="Confirm your information">
+        <Alert>
+          We’ll use the information on this page to process the application. Once you continue, changing it may require
+          help from an advisor.
+        </Alert>
+        <Checkbox
+          id="signerConfirm"
+          checked={bool(_App10.state.data.signerConfirm)}
+          onChange={(value) => set('signerConfirm', value)}
+          label="I confirm that the information on this page is accurate and complete."
+          error={attempted() ? validation().errors.signerConfirm : undefined}
+        />
+      </Card>
+      <ActionBar back="11-4-signer-consent" continueLabel="Continue to identity check" onContinue={next} />
+    </>
+  )
 }
-
 export function SignerDoneScreen() {
-  const {showToast,go,state}=useApp()
-  const sent=submittedAt(state.submitted); const [signedAt]=useState(()=>new Date()) // Luc signs on this visit, so the signed date is today
-  return <><span className="icon-circle success large"><Check size={32}/></span><PageHeader title="You’re all set, Luc" lead="Thanks for signing for Boulangerie Laval inc. We’ve emailed you a copy of the signed documents."/><Alert tone="success" title="There’s nothing else you need to do.">We’ll email you if National Bank needs anything. <LinkButton onClick={()=>go('10-3-under-review')}>View application status</LinkButton></Alert><Card className="application-summary"><span className="muted">Business account application</span><div className="row-between"><h2>Boulangerie Laval inc.</h2><Badge tone="tint">In progress with us</Badge></div><p>Everyone has completed their part. We’ve started reviewing the application.</p><DefinitionGrid items={[["Reference",state.reference],["You signed on",`${formatLongDate(signedAt)}, ${formatTime(signedAt)}`],["Product",PACKAGE_NAMES.digital]]}/></Card><StatusTracker mode="review" title="What happens next" viewer="signer"/><Card title="Owners and signers" subtitle="Everyone who needed to complete their part of the application."><table className="data-table"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Details</th></tr></thead><tbody><tr><td>Marie Tremblay</td><td>Owner and signer (primary applicant)</td><td><span className="signer-status-complete"><Check size={16}/>Completed</span></td><td>Completed on {formatLongDate(sent)}</td></tr><tr><td>Luc Gagnon (you)</td><td>Owner and signer</td><td><span className="signer-status-complete"><Check size={16}/>Completed</span></td><td>Completed on {formatLongDate(signedAt)}</td></tr></tbody></table><p className="small muted">You can see who has completed their part, but not their personal information.</p></Card><Card title="We’ll be in touch">Marie Tremblay will get updates by email. If we need something from you, we’ll email luc@boulangerielaval.ca.<div className="panel"><strong>Need help?</strong><p>Call us at {PHONE}, Monday to Friday, {ADVISOR_HOURS} (Eastern time).</p></div></Card><Alert>Your personal information stays private. Marie can see that you’ve signed, but not your date of birth, home address or ID.</Alert><div className="row"><Button variant="secondary" onClick={()=>showToast('Signed documents download started')}>Download signed documents</Button></div></>
+  const _App11 = useApp()
+  const { showToast, go } = _App11
+  const sent = () => submittedAt(_App11.state.submitted)
+  const [signedAt] = useState(() => new Date()) // Luc signs on this visit, so the signed date is today
+  return (
+    <>
+      <span class="icon-circle success large">
+        <Check size={32} />
+      </span>
+      <PageHeader
+        title="You’re all set, Luc"
+        lead="Thanks for signing for Boulangerie Laval inc. We’ve emailed you a copy of the signed documents."
+      />
+      <Alert tone="success" title="There’s nothing else you need to do.">
+        We’ll email you if National Bank needs anything.{' '}
+        <LinkButton onClick={() => go('10-3-under-review')}>View application status</LinkButton>
+      </Alert>
+      <Card class="application-summary">
+        <span class="muted">Business account application</span>
+        <div class="row-between">
+          <h2>Boulangerie Laval inc.</h2>
+          <Badge tone="tint">In progress with us</Badge>
+        </div>
+        <p>Everyone has completed their part. We’ve started reviewing the application.</p>
+        <DefinitionGrid
+          items={[
+            ['Reference', _App11.state.reference],
+            ['You signed on', `${formatLongDate(signedAt())}, ${formatTime(signedAt())}`],
+            ['Product', PACKAGE_NAMES.digital],
+          ]}
+        />
+      </Card>
+      <StatusTracker mode="review" title="What happens next" viewer="signer" />
+      <Card title="Owners and signers" subtitle="Everyone who needed to complete their part of the application.">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Marie Tremblay</td>
+              <td>Owner and signer (primary applicant)</td>
+              <td>
+                <span class="signer-status-complete">
+                  <Check size={16} />
+                  Completed
+                </span>
+              </td>
+              <td>Completed on {formatLongDate(sent())}</td>
+            </tr>
+            <tr>
+              <td>Luc Gagnon (you)</td>
+              <td>Owner and signer</td>
+              <td>
+                <span class="signer-status-complete">
+                  <Check size={16} />
+                  Completed
+                </span>
+              </td>
+              <td>Completed on {formatLongDate(signedAt())}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="small muted">You can see who has completed their part, but not their personal information.</p>
+      </Card>
+      <Card title="We’ll be in touch">
+        Marie Tremblay will get updates by email. If we need something from you, we’ll email luc@boulangerielaval.ca.
+        <div class="panel">
+          <strong>Need help?</strong>
+          <p>
+            Call us at {PHONE}, Monday to Friday, {ADVISOR_HOURS} (Eastern time).
+          </p>
+        </div>
+      </Card>
+      <Alert>
+        Your personal information stays private. Marie can see that you’ve signed, but not your date of birth, home
+        address or ID.
+      </Alert>
+      <div class="row">
+        <Button variant="secondary" onClick={() => showToast('Signed documents download started')}>
+          Download signed documents
+        </Button>
+      </div>
+    </>
+  )
 }
-
 export function SavedScreen() {
-  const {go,state}=useApp()
-  const last4=text(state.data.mobile,'5550142').replace(/\D/g,'').slice(-4)||'0142'
-  return <><span className="icon-circle success large"><Check size={32}/></span><PageHeader title="Your application is saved" lead={`You can come back and finish it any time before ${formatLongDate(addDays(APPLICATION_KEPT_DAYS))}. Nothing has been submitted to the bank yet.`}/><Card title="How to pick up where you left off"><ol className="number-list">{[['Check your email',`We sent a link to ${text(state.data.email,'marie@boulangerielaval.ca')}. It may take a few minutes to arrive.`],['Confirm it’s you',`We’ll send a one-time code to the mobile number ending in ${last4}.`],['Continue your application','Your saved answers are here.']].map(([a,b],i)=><li key={a}><span className="number-circle">{i+1}</span><span><strong>{a}</strong><br/><span className="small muted">{b}</span></span></li>)}</ol></Card><ProgressCard/><NotContactedYet/><div className="row"><Button onClick={()=>go('12-9-resume-welcome-back')}>Continue my application</Button><a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a></div></>
+  const _App12 = useApp()
+  const { go } = _App12
+  const last4 = () => text(_App12.state.data.mobile, '5550142').replace(/\D/g, '').slice(-4) || '0142'
+  return (
+    <>
+      <span class="icon-circle success large">
+        <Check size={32} />
+      </span>
+      <PageHeader
+        title="Your application is saved"
+        lead={`You can come back and finish it any time before ${formatLongDate(addDays(APPLICATION_KEPT_DAYS))}. Nothing has been submitted to the bank yet.`}
+      />
+      <Card title="How to pick up where you left off">
+        <ol class="number-list">
+          {[
+            [
+              'Check your email',
+              `We sent a link to ${text(_App12.state.data.email, 'marie@boulangerielaval.ca')}. It may take a few minutes to arrive.`,
+            ],
+            ['Confirm it’s you', `We’ll send a one-time code to the mobile number ending in ${last4()}.`],
+            ['Continue your application', 'Your saved answers are here.'],
+          ].map(([a, b], i) => (
+            <li>
+              <span class="number-circle">{i + 1}</span>
+              <span>
+                <strong>{a}</strong>
+                <br />
+                <span class="small muted">{b}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <ProgressCard />
+      <NotContactedYet />
+      <div class="row">
+        <Button onClick={() => go('12-9-resume-welcome-back')}>Continue my application</Button>
+        <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
+      </div>
+    </>
+  )
 }
-function NotContactedYet(){const{state}=useApp();return <Alert>We haven’t contacted Luc Gagnon yet. We’ll only email {pronounsOf(state.people.find(person=>person.id==='luc')).object} after you submit the application.</Alert>}
-function ProgressCard(){const id=useId();const {state}=useApp();return <Card><span id={`${id}-kind`} className="muted">Business account application</span><div className="row-between"><h2 id={`${id}-name`}>{state.legalName}</h2><Badge tone="warning">Application in progress</Badge></div><div className="file-progress" role="progressbar" aria-labelledby={`${id}-kind ${id}-name`} aria-valuenow={29} aria-valuemin={0} aria-valuemax={100}><div style={{'--progress': .29} as React.CSSProperties}/></div><p className="small muted">Last saved today at 10:47 · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}</p></Card>}
-
+function NotContactedYet() {
+  const _App13 = useApp()
+  return (
+    <Alert>
+      We haven’t contacted Luc Gagnon yet. We’ll only email{' '}
+      {pronounsOf(_App13.state.people.find((person) => person.id === 'luc')).object} after you submit the application.
+    </Alert>
+  )
+}
+function ProgressCard() {
+  const id = useId()
+  const _App14 = useApp()
+  return (
+    <Card>
+      <span id={`${id}-kind`} class="muted">
+        Business account application
+      </span>
+      <div class="row-between">
+        <h2 id={`${id}-name`}>{_App14.state.legalName}</h2>
+        <Badge tone="warning">Application in progress</Badge>
+      </div>
+      <div
+        class="file-progress"
+        role="progressbar"
+        aria-labelledby={`${id}-kind ${id}-name`}
+        aria-valuenow={29}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          style={
+            {
+              '--progress': 0.29,
+            } as import('@solidjs/web').JSX.CSSProperties
+          }
+        />
+      </div>
+      <p class="small muted">Last saved today at 10:47 · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}</p>
+    </Card>
+  )
+}
 export function ResumeScreen() {
-  const {go,state}=useApp(); const steps=[BEFORE_LABEL,...applicationSectionOrder.map((section)=>sectionConfigs[section].label),REVIEW_LABEL]
-  const applicantFirst=state.people.find((person)=>person.primary)?.firstName||text(state.data.firstName,'Marie')
-  return <><PageHeader title={`Welcome back, ${applicantFirst}`} lead={`Your application for ${state.legalName} is saved. Nothing has been submitted to the bank yet.`}/><Card><span className="muted">Business account application</span><div className="row-between"><h2>{state.legalName}</h2><Badge tone="warning">Application in progress</Badge></div><div className="file-progress"><div style={{'--progress': 2/steps.length} as React.CSSProperties}/></div><p className="small muted">Last saved today at {state.lastSavedAt} · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}</p><ol className="status-list">{steps.map((step,i)=><li key={step} className="row-between" style={{padding:'12px 0',borderBottom:'1px solid var(--color-divider)'}}><span>{i<2?<CircleCheck className="text-success" size={20}/>:i===steps.length-1?<LockKeyhole size={18}/>:<Clock3 size={18}/>} {step}</span><span className="small muted">{i<2?'Done':i===2?'You’ll pick up here':i===steps.length-1?REVIEW_LOCKED_REASON:'Not started'}</span></li>)}</ol></Card><NotContactedYet/><Button style={{alignSelf:'flex-start'}} onClick={()=>go(routeForSection(state,'people'))}>Continue where you left off</Button></>
+  const _App15 = useApp()
+  const { go } = _App15
+  const steps = [BEFORE_LABEL, ...applicationSectionOrder.map((section) => sectionConfigs[section].label), REVIEW_LABEL]
+  const applicantFirst = () =>
+    _App15.state.people.find((person) => person.primary)?.firstName || text(_App15.state.data.firstName, 'Marie')
+  return (
+    <>
+      <PageHeader
+        title={`Welcome back, ${applicantFirst()}`}
+        lead={`Your application for ${_App15.state.legalName} is saved. Nothing has been submitted to the bank yet.`}
+      />
+      <Card>
+        <span class="muted">Business account application</span>
+        <div class="row-between">
+          <h2>{_App15.state.legalName}</h2>
+          <Badge tone="warning">Application in progress</Badge>
+        </div>
+        <div class="file-progress">
+          <div
+            style={
+              {
+                '--progress': 2 / steps.length,
+              } as import('@solidjs/web').JSX.CSSProperties
+            }
+          />
+        </div>
+        <p class="small muted">
+          Last saved today at {_App15.state.lastSavedAt} · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}
+        </p>
+        <ol class="status-list">
+          {steps.map((step, i) => (
+            <li
+              class="row-between"
+              style={{
+                padding: '12px 0',
+                'border-bottom': '1px solid var(--color-divider)',
+              }}
+            >
+              <span>
+                {i < 2 ? (
+                  <CircleCheck class="text-success" size={20} />
+                ) : i === steps.length - 1 ? (
+                  <LockKeyhole size={18} />
+                ) : (
+                  <Clock3 size={18} />
+                )}{' '}
+                {step}
+              </span>
+              <span class="small muted">
+                {i < 2
+                  ? 'Done'
+                  : i === 2
+                    ? 'You’ll pick up here'
+                    : i === steps.length - 1
+                      ? REVIEW_LOCKED_REASON
+                      : 'Not started'}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <NotContactedYet />
+      <Button
+        style={{
+          'align-self': 'flex-start',
+        }}
+        onClick={() => go(routeForSection(_App15.state, 'people'))}
+      >
+        Continue where you left off
+      </Button>
+    </>
+  )
 }

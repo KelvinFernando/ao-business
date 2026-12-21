@@ -1,5 +1,5 @@
 {
-  "name": "dco-prototype",
+  "name": "solid-ao-business",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,31 +7,32 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "parity": "node scripts/parity.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "validate": "node scripts/validate.mjs",
+    "compare": "node scripts/compare.mjs"
   },
   "dependencies": {
-    "@rive-app/react-webgl2": "^4.37.1",
-    "@ui-sdk/core": "0.1.0-beta.24",
-    "@ui-sdk/react": "0.1.0-beta.24",
-    "lucide-react": "^1.61.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.4"
+    "@lucide/solid": "1.94.0",
+    "@rive-app/webgl2": "2.45.1",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.6",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/solid": "0.1.0-beta.26",
+    "solid-js": "2.0.6"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^8.0.0",
-    "@testing-library/react": "^16.3.3",
+    "@testing-library/jest-dom": "7.0.1",
     "@testing-library/user-event": "^14.6.14",
     "@types/node": "^24.19.2",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
     "jsdom": "^31.0.1",
     "oxlint": "^1.88.0",
-    "playwright-core": "^1.64.1",
+    "playwright-core": "1.65.2",
     "typescript": "~6.0.3",
-    "vite": "^8.3.4",
+    "vite": "8.4.5",
     "vitest": "^5.1.2"
   }
 }

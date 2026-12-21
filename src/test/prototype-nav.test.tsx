@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from './solid'
 import { describe, expect, test, vi } from 'vitest'
 import App from '../App'
 import { navigableScreens, nextRoute, screenRedirects, screens } from '../flow/registry'
 
-vi.mock('@rive-app/react-webgl2', () => ({
+vi.mock('../devtools/rive', () => ({
   Fit: { Contain: 'contain' },
   Layout: class {},
   useRive: () => ({ RiveComponent: () => null, rive: null }),
@@ -50,8 +50,12 @@ describe('prototype Next / Prev navigation', () => {
   test('clicking Next cycles through every page in the rendered prototype without getting stuck', () => {
     vi.useFakeTimers()
     try {
-      window.history.replaceState({ usr: { prototypeJump: true }, key: '08-1-needs', idx: 0 }, '', '#/08-1-needs?v=default')
-      const view = render(<App />)
+      window.history.replaceState(
+        { usr: { prototypeJump: true }, key: '08-1-needs', idx: 0 },
+        '',
+        '#/08-1-needs?v=default',
+      )
+      const view = render(() => <App />)
 
       expect(currentRouteId()).toBe('08-1-needs')
 
@@ -81,7 +85,7 @@ describe('prototype Next / Prev navigation', () => {
     }
   })
 
-  test('Choose your package is concept-labeled at the end of Prototype controls and skipped by Next', () => {
+  test('Choose your package is concept-labeled at the end of Prototype controls and skipped by Next', async () => {
     const lastScreen = screens[screens.length - 1]
     expect(lastScreen.id).toBe('02-0b-package')
     expect(lastScreen.concept).toBe(true)
@@ -93,11 +97,15 @@ describe('prototype Next / Prev navigation', () => {
       expect(nextRoute(candidate, -1).id).not.toBe('02-0b-package')
     }
 
-    window.history.replaceState({ usr: { prototypeJump: true }, key: '02-0-start', idx: 0 }, '', '#/02-0-start?v=default')
-    const view = render(<App />)
+    window.history.replaceState(
+      { usr: { prototypeJump: true }, key: '02-0-start', idx: 0 },
+      '',
+      '#/02-0-start?v=default',
+    )
+    const view = render(() => <App />)
 
     fireEvent.click(screen.getByRole('button', { name: /Screen jumper/i }))
-    const items = screen.getAllByRole('option')
+    const items = await screen.findAllByRole('option')
     const lastItem = items[items.length - 1]
     expect(lastItem.textContent).toContain('02.0b')
     expect(lastItem.textContent).toContain('Choose your package')
@@ -105,7 +113,7 @@ describe('prototype Next / Prev navigation', () => {
 
     fireEvent.click(lastItem)
     expect(currentRouteId()).toBe('02-0b-package')
-    expect(screen.getByRole('heading', { level: 1, name: 'Choose your package' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose your package' })).toBeTruthy()
 
     view.unmount()
   })

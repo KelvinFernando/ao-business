@@ -1479,7 +1479,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   :is(.choice-tile:not(.yesno .choice-tile), .package-row, .package-option, .add-person, .industry-row):active:not(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]) { scale: .99; }
 }
 
-/* ---------- UI SDK parts (behaviour from @ui-sdk/react; look stays on the app's own classes) ---------- */
+/* ---------- UI SDK parts (behaviour from @ui-sdk/solid; look stays on the app's own classes) ---------- */
 .select { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; background-image: none; padding-right: 12px; }
 .select > svg { flex: 0 0 20px; color: var(--color-grey900); }
 .select[data-placeholder] [data-slot='select-value'] { color: var(--color-grey500); }

@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from './solid'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import App from '../App'
 
-vi.mock('@rive-app/react-webgl2', () => ({
+vi.mock('../devtools/rive', () => ({
   Fit: { Contain: 'contain' },
   Layout: class {},
   useRive: () => ({ RiveComponent: () => null, rive: null }),
@@ -11,11 +11,14 @@ vi.mock('@rive-app/react-webgl2', () => ({
 /* ao-animation-audit W1: a shell switch must never reuse the column or the sidebar node. A reused node keeps its old
    computed style, so a class flip would tween padding or width on a route change (the 02-0 → 02-1 lurch). */
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
 
 function openAt(route: string) {
   window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?v=default`)
-  return render(<App/>)
+  return render(() => <App />)
 }
 
 /* Router navigation from outside the app, like a prototype jump or browser history. */
@@ -41,7 +44,9 @@ describe('shell switches remount, so no layout transition can fire on arrival', 
     const preNode = main().querySelector('.preflow-column')
     expect(preNode).not.toBeNull()
 
-    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Start application' })) })
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Start application' }))
+    })
     await settle()
 
     expect(window.location.hash).toContain('02-1-prequal')
@@ -64,20 +69,28 @@ describe('shell switches remount, so no layout transition can fire on arrival', 
     const sidebar = main().querySelector('aside.sidebar') as HTMLElement
     expect(sidebar.classList.contains('collapsed')).toBe(false)
 
-    act(() => { fireEvent.click(main().querySelector('.seam-handle') as HTMLElement) })
+    act(() => {
+      fireEvent.click(main().querySelector('.seam-handle') as HTMLElement)
+    })
     expect(main().hasAttribute('data-folding')).toBe(true)
     expect(sidebar.classList.contains('collapsed')).toBe(true)
     expect(main().querySelector('aside.sidebar')).toBe(sidebar) // the fold itself keeps the node, so it can tween
 
     /* The sidebar backdrop's transform transitionend ends the fold. */
-    act(() => { sidebar.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'transform' })) })
+    act(() => {
+      sidebar.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'transform' }))
+    })
     expect(main().hasAttribute('data-folding')).toBe(false)
 
     /* A child's transitionend does not. The fallback timer does. */
-    act(() => { fireEvent.click(main().querySelector('.seam-handle') as HTMLElement) })
+    act(() => {
+      fireEvent.click(main().querySelector('.seam-handle') as HTMLElement)
+    })
     expect(main().hasAttribute('data-folding')).toBe(true)
     const child = sidebar.querySelector('.sidebar-inner') as HTMLElement
-    act(() => { child.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'transform' })) })
+    act(() => {
+      child.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName: 'transform' }))
+    })
     expect(main().hasAttribute('data-folding')).toBe(true)
     await settle()
     await settle()

@@ -1,10 +1,9 @@
-import { act, fireEvent, render } from '@testing-library/react'
-import { Profiler } from 'react'
+import { act, fireEvent, render } from './solid'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PrototypeBadge } from '../devtools/PrototypeBadge'
 import source from '../devtools/PrototypeBadge.tsx?raw'
 
-vi.mock('@rive-app/react-webgl2', () => ({
+vi.mock('../devtools/rive', () => ({
   Fit: { Contain: 'contain' },
   Layout: class {},
   useRive: () => ({ RiveComponent: () => null, rive: null }),
@@ -13,17 +12,16 @@ vi.mock('@rive-app/react-webgl2', () => ({
 const FRAME = 16
 
 function mount() {
-  let commits = 0
-  const utils = render(
-    <div className="prototype-bar">
-      <Profiler id="badge" onRender={() => { commits += 1 }}>
-        <PrototypeBadge />
-      </Profiler>
-    </div>,
-  )
+  const observer = new MutationObserver(() => {})
+  const utils = render(() => (
+    <div class="prototype-bar">
+      <PrototypeBadge />
+    </div>
+  ))
   const button = utils.container.querySelector<HTMLButtonElement>('.prototype-badge-button')!
   const motion = utils.container.querySelector<HTMLElement>('.prototype-badge-drag')!
-  return { ...utils, button, motion, commits: () => commits }
+  observer.observe(button.closest('.prototype-badge')!, { attributes: true, attributeFilter: ['class'] })
+  return { ...utils, button, motion, commits: () => observer.takeRecords().length }
 }
 
 const translate = (element: HTMLElement) => {
@@ -35,7 +33,9 @@ const pointer = (x: number, y: number) => ({ pointerId: 1, button: 0, clientX: x
 
 describe('PrototypeBadge', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] })
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'],
+    })
     document.documentElement.style.setProperty('--motion-state', '240ms')
     document.documentElement.style.setProperty('--motion-exit', '150ms')
     HTMLElement.prototype.setPointerCapture = () => {}
@@ -49,7 +49,7 @@ describe('PrototypeBadge', () => {
     document.documentElement.style.removeProperty('--motion-exit')
   })
 
-  it('commits at most 6 React renders across a 1s drag and return', () => {
+  it('commits at most 6 badge class changes across a 1s drag and return', () => {
     const { button, motion, commits } = mount()
     const mounted = commits()
     fireEvent.pointerDown(button, pointer(0, 0))
@@ -62,8 +62,12 @@ describe('PrototypeBadge', () => {
       })
     }
     expect(motion.style.transform).not.toBe('')
-    act(() => { fireEvent.pointerUp(button, pointer(0, 0)) })
-    act(() => { vi.advanceTimersByTime(600) })
+    act(() => {
+      fireEvent.pointerUp(button, pointer(0, 0))
+    })
+    act(() => {
+      vi.advanceTimersByTime(600)
+    })
     expect(motion.style.transform).toBe('')
     expect(button.closest('.prototype-badge')).not.toHaveClass('is-returning')
     expect(commits() - mounted).toBeLessThanOrEqual(6)
@@ -72,23 +76,37 @@ describe('PrototypeBadge', () => {
   it('a grab mid-return starts from the current pose with no snap', () => {
     const { button, motion } = mount()
     fireEvent.pointerDown(button, pointer(0, 0))
-    act(() => { fireEvent.pointerMove(button, pointer(20, 0)) })
-    act(() => { fireEvent.pointerMove(button, pointer(220, -120)) })
+    act(() => {
+      fireEvent.pointerMove(button, pointer(20, 0))
+    })
+    act(() => {
+      fireEvent.pointerMove(button, pointer(220, -120))
+    })
     // Release over the nav's margin so the badge returns instead of falling.
-    act(() => { fireEvent.pointerUp(button, pointer(5, 5)) })
-    act(() => { vi.advanceTimersByTime(80) })
+    act(() => {
+      fireEvent.pointerUp(button, pointer(5, 5))
+    })
+    act(() => {
+      vi.advanceTimersByTime(80)
+    })
     expect(button.closest('.prototype-badge')).toHaveClass('is-returning')
     const before = translate(motion)
     expect(Math.abs(before.x)).toBeGreaterThan(10)
 
-    act(() => { fireEvent.pointerDown(button, pointer(400, 300)) })
-    act(() => { vi.advanceTimersByTime(100) })
+    act(() => {
+      fireEvent.pointerDown(button, pointer(400, 300))
+    })
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
     const grabbed = translate(motion)
     expect(Math.abs(grabbed.x - before.x)).toBeLessThanOrEqual(2)
     expect(Math.abs(grabbed.y - before.y)).toBeLessThanOrEqual(2)
     expect(button.closest('.prototype-badge')).toHaveClass('is-dragging')
 
-    act(() => { fireEvent.pointerMove(button, pointer(401, 300)) })
+    act(() => {
+      fireEvent.pointerMove(button, pointer(401, 300))
+    })
     const moved = translate(motion)
     expect(Math.abs(moved.x - (before.x + 1))).toBeLessThanOrEqual(2)
     expect(Math.abs(moved.y - before.y)).toBeLessThanOrEqual(2)

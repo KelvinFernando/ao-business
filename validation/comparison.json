@@ -1,0 +1,122 @@
+[
+  {
+    "screen": "02-0-start",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "02-1-prequal",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "02-5-about-you",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "01-0-overview",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "04-1-business-details",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "04-4-industry",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "05-1-people-exact",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "06-1-idv-get-ready",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "09-1-review",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "11-6-signer-identity",
+    "width": 1440,
+    "height": 1000,
+    "meanRGB": 0
+  },
+  {
+    "screen": "02-0-start",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "02-1-prequal",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "02-5-about-you",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "01-0-overview",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "04-1-business-details",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "04-4-industry",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "05-1-people-exact",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "06-1-idv-get-ready",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "09-1-review",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  },
+  {
+    "screen": "11-6-signer-identity",
+    "width": 390,
+    "height": 844,
+    "meanRGB": 0.003
+  }
+]

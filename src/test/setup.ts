@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup } from './solid'
 import { afterEach } from 'vitest'
 
 declare global {
@@ -37,3 +37,4 @@ document.head.append(
 )
 
 afterEach(cleanup)
+window.scrollTo = () => {}

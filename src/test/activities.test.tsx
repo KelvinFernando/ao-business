@@ -1,16 +1,20 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from './solid'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import App from '../App'
 import { STATE_KEY, createDemoPreset } from '../state/AppState'
 import { activitiesOf, activityErrors } from '../flow/activities'
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
 const currentRouteId = () => window.location.hash.replace(/^#\//, '').split('?')[0]
 
 async function open(route: string) {
   window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?clean=1`)
-  const view = render(<App/>)
+  const view = render(() => <App />)
+  await screen.findByRole('heading', { level: 1 }, { timeout: 3000 })
   await settle()
   return view
 }
@@ -18,21 +22,35 @@ async function open(route: string) {
 // Same app, same answers: a prototype jump passes the section guard the way the prototype nav does.
 async function jump(route: string) {
   window.history.pushState({ usr: { prototypeJump: true }, key: `${route}-jump`, idx: 1 }, '', `#/${route}?clean=1`)
-  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state })) })
+  act(() => {
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+  })
   await settle()
 }
 
 beforeEach(() => sessionStorage.clear())
 
-const answer = (name: string) => within(screen.getByRole('radiogroup', { name: /second activity/ })).getByRole('radio', { name })
-const secondField = (level: string) => screen.getByRole(level === 'Industry' ? 'button' : 'combobox', { name: `${level} for second activity` })
+const answer = (name: string) =>
+  within(screen.getByRole('radiogroup', { name: /second activity/ })).getByRole('radio', { name })
+const secondField = (level: string) =>
+  screen.getByRole(level === 'Industry' ? 'button' : 'combobox', { name: `${level} for second activity` })
 const chooseSecond = async (user: ReturnType<typeof userEvent.setup>, level: string, name: string) => {
   await user.click(secondField(level))
   await user.click(screen.getByRole('option', { name }))
 }
-const mainField = (level: string) => screen.getByRole(level === 'Industry' ? 'button' : 'combobox', { name: `${level} for main activity` })
-const chooseMain = async (user: ReturnType<typeof userEvent.setup>, sector: string, subsector: string, industry: string) => {
-  for (const [level, name] of [['Sector', sector], ['Subsector', subsector], ['Industry', industry]]) {
+const mainField = (level: string) =>
+  screen.getByRole(level === 'Industry' ? 'button' : 'combobox', { name: `${level} for main activity` })
+const chooseMain = async (
+  user: ReturnType<typeof userEvent.setup>,
+  sector: string,
+  subsector: string,
+  industry: string,
+) => {
+  for (const [level, name] of [
+    ['Sector', sector],
+    ['Subsector', subsector],
+    ['Industry', industry],
+  ]) {
     await user.click(mainField(level))
     await user.click(screen.getByRole('option', { name }))
   }
@@ -134,7 +152,10 @@ test('changing the main industry to the second clears its saved selection and al
   expect(secondField('Industry')).toBeEnabled()
   expect(share()).toHaveValue('20')
   expect(document.querySelector('.activity-split')).not.toBeInTheDocument()
-  expect(savedRows()).toEqual([{ name: '', percent: '80' }, { name: '', percent: '20' }])
+  expect(savedRows()).toEqual([
+    { name: '', percent: '80' },
+    { name: '', percent: '20' },
+  ])
 
   await user.click(proceed())
   expect(currentRouteId()).toBe('04-4-industry')
@@ -164,7 +185,10 @@ test('a conflict in a single-industry subsector clears the subsector and does no
   const user = userEvent.setup()
   const state = createDemoPreset('fresh')
   const postal = 'Postal service (491110)'
-  state.data.activities = [{ name: '', percent: '80' }, { name: postal, percent: '20' }]
+  state.data.activities = [
+    { name: '', percent: '80' },
+    { name: postal, percent: '20' },
+  ]
   sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
   await open('04-4-industry')
   expect(secondField('Industry')).toHaveTextContent(postal)
@@ -178,7 +202,12 @@ test('a conflict in a single-industry subsector clears the subsector and does no
   await user.click(screen.getByRole('link', { name: /Choose a subsector for the second activity/ }))
   expect(secondField('Subsector')).toHaveFocus()
 
-  await chooseMain(user, 'Manufacturing', 'Food manufacturing', 'Bakeries, manufacture of products for retail sale (311811)')
+  await chooseMain(
+    user,
+    'Manufacturing',
+    'Food manufacturing',
+    'Bakeries, manufacture of products for retail sale (311811)',
+  )
   expect(secondField('Subsector')).toHaveTextContent('Choose a subsector')
   expect(secondField('Industry')).toBeDisabled()
   expect(savedRows()[1]).toEqual({ name: '', percent: '20' })
@@ -200,14 +229,20 @@ test('a main change while second activity is off invalidates the cached second w
   await user.click(answer('Yes'))
   expect(secondField('Industry')).toHaveTextContent('Search or select your business activity')
   expect(share()).toHaveValue('20')
-  expect(savedRows()).toEqual([{ name: '', percent: '80' }, { name: '', percent: '20' }])
+  expect(savedRows()).toEqual([
+    { name: '', percent: '80' },
+    { name: '', percent: '20' },
+  ])
 })
 
 test('a pending cash-intensive main change clears the second only when confirmed', async () => {
   const user = userEvent.setup()
   const state = createDemoPreset('ready')
   const restaurant = 'Full-service restaurants (722511)'
-  state.data.activities = [{ name: '', percent: '80' }, { name: restaurant, percent: '20' }]
+  state.data.activities = [
+    { name: '', percent: '80' },
+    { name: restaurant, percent: '20' },
+  ]
   sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
   await open('04-4-industry')
 
@@ -221,7 +256,10 @@ test('a pending cash-intensive main change clears the second only when confirmed
   await user.click(screen.getByRole('button', { name: 'Save and answer now' }))
   await settle()
   expect(currentRouteId()).toBe('07-1-tax-residency')
-  expect(savedRows()).toEqual([{ name: '', percent: '80' }, { name: '', percent: '20' }])
+  expect(savedRows()).toEqual([
+    { name: '', percent: '80' },
+    { name: '', percent: '20' },
+  ])
 })
 
 test('out-of-range percentages block progress', async () => {
@@ -238,7 +276,11 @@ test('out-of-range percentages block progress', async () => {
 
 test('legacy drafts keep at most two activities and require a new split before signing', async () => {
   const state = createDemoPreset('ready')
-  state.data.activities = [{ percent: '70' }, { name: 'Limited-service eating places', percent: '20' }, { percent: '10' }]
+  state.data.activities = [
+    { percent: '70' },
+    { name: 'Limited-service eating places', percent: '20' },
+    { percent: '10' },
+  ]
   sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
   await open('09-6-agreement')
   expect(currentRouteId()).toBe('04-4-industry')
@@ -291,7 +333,13 @@ test('secondary search, decimal shares and both endpoints', async () => {
   await user.type(screen.getByPlaceholderText('Search or select your business activity'), '722511')
   await user.click(screen.getByRole('option', { name: /Full-service restaurants/ }))
   expect(savedRows()[1].naicsCode).toBe('722511')
-  for (const [value, rest] of [['20','80'], ['35','65'], ['99.9','0.1'], ['0','100'], ['100','0']]) {
+  for (const [value, rest] of [
+    ['20', '80'],
+    ['35', '65'],
+    ['99.9', '0.1'],
+    ['0', '100'],
+    ['100', '0'],
+  ]) {
     await user.clear(share())
     expect(document.querySelector('.activity-split')).toBeNull()
     await user.type(share(), value)

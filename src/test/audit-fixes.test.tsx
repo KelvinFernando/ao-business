@@ -1,15 +1,18 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from './solid'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import App from '../App'
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
 const currentRouteId = () => window.location.hash.replace(/^#\//, '').split('?')[0]
 
 async function open(route: string) {
   sessionStorage.clear()
   window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?clean=1`)
-  const view = render(<App/>)
+  const view = render(() => <App />)
   await settle()
   return view
 }
@@ -103,7 +106,9 @@ test('05-3 caps signing requirements at Two signers, pre-checks signers, and blo
   await user.click(screen.getByRole('button', { name: 'Finish Owners and signers' }))
   await settle()
   expect(currentRouteId()).toBe('05-3-signing')
-  expect(document.querySelector('.error-summary')).toHaveTextContent('Day-to-day transactions: select at least 2 signers.')
+  expect(document.querySelector('.error-summary')).toHaveTextContent(
+    'Day-to-day transactions: select at least 2 signers.',
+  )
   view.unmount()
 })
 
@@ -119,12 +124,22 @@ test('04-5 partnership uses Master Business Licence (no Certificate of incorpora
 test('05-1 sole proprietorship shows 1-tap fast track with live applicant name and skips 05-3', async () => {
   const user = userEvent.setup()
   sessionStorage.clear()
-  window.history.replaceState({ usr: { prototypeJump: true }, key: 'overview-midway', idx: 0 }, '', '#/01-0-overview?v=midway&clean=1')
-  const view = render(<App/>)
+  window.history.replaceState(
+    { usr: { prototypeJump: true }, key: 'overview-midway', idx: 0 },
+    '',
+    '#/01-0-overview?v=midway&clean=1',
+  )
+  const view = render(() => <App />)
   await settle()
 
-  window.history.pushState({ usr: { prototypeJump: true }, key: '04-1-sp', idx: 1 }, '', '#/04-1-business-details?clean=1')
-  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state })) })
+  window.history.pushState(
+    { usr: { prototypeJump: true }, key: '04-1-sp', idx: 1 },
+    '',
+    '#/04-1-business-details?clean=1',
+  )
+  act(() => {
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+  })
   await settle()
 
   const legal = screen.getByLabelText('Legal business name')
@@ -134,7 +149,9 @@ test('05-1 sole proprietorship shows 1-tap fast track with live applicant name a
   await settle()
 
   window.history.pushState({ usr: { prototypeJump: true }, key: '05-1-sp', idx: 2 }, '', '#/05-1-people-under?clean=1')
-  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state })) })
+  act(() => {
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+  })
   await settle()
 
   expect(screen.getByRole('heading', { name: 'Confirm you’re the sole owner and signer' })).toBeInTheDocument()
@@ -220,12 +237,18 @@ test('04-3 manual address keeps Own/Rent and move-in date parity with 04-2', asy
 test('09-1 expands all review cards by default, shows registrations cleanly, and locks structure on Edit', async () => {
   const user = userEvent.setup()
   sessionStorage.clear()
-  window.history.replaceState({ usr: { prototypeJump: true }, key: 'overview-ready', idx: 0 }, '', '#/01-0-overview?v=ready&clean=1')
-  const view = render(<App/>)
+  window.history.replaceState(
+    { usr: { prototypeJump: true }, key: 'overview-ready', idx: 0 },
+    '',
+    '#/01-0-overview?v=ready&clean=1',
+  )
+  const view = render(() => <App />)
   await settle()
 
   window.history.pushState({ usr: { prototypeJump: true }, key: '09-1', idx: 1 }, '', '#/09-1-review?clean=1')
-  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state })) })
+  act(() => {
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+  })
   await settle()
 
   // All 6 cards expanded by default -> Collapse all button is shown and BN + NEQ are visible
@@ -238,6 +261,8 @@ test('09-1 expands all review cards by default, shows registrations cleanly, and
   await settle()
   expect(currentRouteId()).toBe('04-1-business-details')
   expect(screen.getByText(/Business structure can’t be changed after setup/i)).toBeInTheDocument()
-  expect(screen.queryByRole('radiogroup', { name: /What ownership structure does your business have/i })).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('radiogroup', { name: /What ownership structure does your business have/i }),
+  ).not.toBeInTheDocument()
   view.unmount()
 })

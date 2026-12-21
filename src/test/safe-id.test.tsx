@@ -1,15 +1,19 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen } from './solid'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import App from '../App'
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
 const currentRouteId = () => window.location.hash.replace(/^#\//, '').split('?')[0]
 
 async function openScreen(route: string, query = 'clean=1') {
   sessionStorage.clear()
   window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?${query}`)
-  const view = render(<App />)
+  const view = render(() => <App />)
+  await screen.findByRole('heading', { level: 1 }, { timeout: 3000 })
   await settle()
   return view
 }
@@ -80,4 +84,14 @@ test('SafeID credit file flow, switch-method modal, and Flinks fallback work in 
   await settle()
   expect(currentRouteId()).toBe('06-4-idv-verified')
   view.unmount()
+})
+
+test('a signer can select photo ID and finish the mobile handoff', async () => {
+  const user = userEvent.setup()
+  await openScreen('11-6-signer-identity')
+  await user.click(screen.getByRole('button', { name: /Take a photo of a piece of ID/i }))
+  await user.click(await screen.findByRole('button', { name: 'Start' }))
+  await user.click(await screen.findByRole('button', { name: 'Send me the link' }))
+  await settle()
+  expect(currentRouteId()).toBe('11-7-signer-agreement')
 })
