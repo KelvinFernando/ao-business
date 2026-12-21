@@ -5,12 +5,22 @@ type Activities = [Activity] | [Activity, Activity]
 
 const singleActivity = (): Activities => [{ name: '', percent: '100' }]
 
+// Subtract at the entered decimal precision so both displayed shares add up exactly.
+function remainingShare(percent: string) {
+  if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(percent)) return ''
+  const [whole, fraction = ''] = percent.split(/[.,]/)
+  const remaining = 100n * 10n ** BigInt(fraction.length) - BigInt(whole + fraction)
+  if (remaining < 0n) return ''
+  const digits = String(remaining).padStart(fraction.length + 1, '0')
+  if (!fraction) return digits
+  return (digits.slice(0, -fraction.length) + '.' + digits.slice(-fraction.length)).replace(/\.?0+$/, '')
+}
+
 export function activityPair(name: string, percent: string): [Activity, Activity] {
   const selected = industryPaths.has(name) ? name : ''
   const code = selected.match(/\((\d{6})\)$/)?.[1]
-  const validShare = /^[1-9]\d?$/.test(percent)
   return [
-    { name: '', percent: validShare ? String(100 - Number(percent)) : '' },
+    { name: '', percent: remainingShare(percent) },
     { name: selected, naicsCode: code, percent },
   ]
 }
@@ -29,9 +39,10 @@ export function activitiesOf(data: Record<string, unknown>): Activities {
 export function activityErrors(data: Record<string, unknown>, main = data.industry) {
   const errors: Record<string, string> = {}
   const [first, second] = activitiesOf(data)
+  if (typeof main !== 'string' || !industryPaths.has(main)) errors.industryLeaf = 'Choose an industry.'
   if (!second) return errors
   if (!second.naicsCode) errors.secondActivity = 'Choose a second activity from the NAICS list.'
   else if (second.name === main) errors.secondActivity = 'Choose a different industry for the second activity.'
-  if (!first.percent) errors.secondShare = 'Enter a whole percentage from 1 to 99.'
+  if (!first.percent) errors.secondShare = 'Enter a percentage from 0 to 100.'
   return errors
 }

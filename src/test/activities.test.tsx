@@ -25,12 +25,12 @@ async function jump(route: string) {
 beforeEach(() => sessionStorage.clear())
 
 const answer = (name: string) => within(screen.getByRole('radiogroup', { name: /second activity/ })).getByRole('radio', { name })
-const secondField = (level: string) => screen.getByRole('combobox', { name: `${level} for second activity` })
+const secondField = (level: string) => screen.getByRole(level === 'Industry' ? 'button' : 'combobox', { name: `${level} for second activity` })
 const chooseSecond = async (user: ReturnType<typeof userEvent.setup>, level: string, name: string) => {
   await user.click(secondField(level))
   await user.click(screen.getByRole('option', { name }))
 }
-const mainField = (level: string) => screen.getByRole('combobox', { name: `${level} for main activity` })
+const mainField = (level: string) => screen.getByRole(level === 'Industry' ? 'button' : 'combobox', { name: `${level} for main activity` })
 const chooseMain = async (user: ReturnType<typeof userEvent.setup>, sector: string, subsector: string, industry: string) => {
   for (const [level, name] of [['Sector', sector], ['Subsector', subsector], ['Industry', industry]]) {
     await user.click(mainField(level))
@@ -65,7 +65,7 @@ test('only two activities fit and switching to No saves one at 100%', async () =
   await user.click(proceed())
   expect(currentRouteId()).toBe('04-4-industry')
   expect(document.querySelector('.error-summary')).toHaveTextContent('Choose a sector for the second activity.')
-  expect(document.querySelector('.error-summary')).toHaveTextContent('Enter a whole percentage from 1 to 99.')
+  expect(document.querySelector('.error-summary')).toHaveTextContent('Enter a percentage from 0 to 100.')
 })
 
 test('changing a second parent clears the saved NAICS code and focuses the next required dropdown', async () => {
@@ -75,7 +75,7 @@ test('changing a second parent clears the saved NAICS code and focuses the next 
   expect(secondField('Subsector')).toHaveTextContent('Choose a subsector')
   expect(secondField('Industry')).toBeDisabled()
   expect(savedRows()[1]).toEqual({ name: '', percent: '20' })
-  expect(screen.getByRole('combobox', { name: 'Industry for main activity' })).toHaveTextContent('311811')
+  expect(screen.getByRole('button', { name: 'Industry for main activity' })).toHaveTextContent('311811')
   await user.click(proceed())
   expect(currentRouteId()).toBe('04-4-industry')
   await user.click(screen.getByRole('link', { name: /Choose a subsector for the second activity/ }))
@@ -86,7 +86,7 @@ test('changing a second parent clears the saved NAICS code and focuses the next 
   await user.click(screen.getByRole('option', { name: /311814/ }))
   expect(savedRows()[1].naicsCode).toBe('311814')
   await chooseSecond(user, 'Subsector', 'Textile mills')
-  expect(secondField('Industry')).toHaveTextContent('Choose an industry')
+  expect(secondField('Industry')).toHaveTextContent('Search or select your business activity')
   expect(savedRows()[1].naicsCode).toBeUndefined()
   await user.click(proceed())
   expect(screen.getByRole('link', { name: /Choose a second activity from the NAICS list/ })).toBeInTheDocument()
@@ -130,7 +130,7 @@ test('changing the main industry to the second clears its saved selection and al
   await chooseMain(user, 'Accommodation and food services', 'Food services and drinking places', duplicate)
   expect(mainField('Industry')).toHaveTextContent(duplicate)
   expect(secondField('Subsector')).toHaveTextContent('Food services and drinking places')
-  expect(secondField('Industry')).toHaveTextContent('Choose an industry')
+  expect(secondField('Industry')).toHaveTextContent('Search or select your business activity')
   expect(secondField('Industry')).toBeEnabled()
   expect(share()).toHaveValue('20')
   expect(document.querySelector('.activity-split')).not.toBeInTheDocument()
@@ -198,7 +198,7 @@ test('a main change while second activity is off invalidates the cached second w
   await chooseMain(user, 'Accommodation and food services', 'Food services and drinking places', duplicate)
   expect(savedRows()).toEqual([{ name: '', percent: '100' }])
   await user.click(answer('Yes'))
-  expect(secondField('Industry')).toHaveTextContent('Choose an industry')
+  expect(secondField('Industry')).toHaveTextContent('Search or select your business activity')
   expect(share()).toHaveValue('20')
   expect(savedRows()).toEqual([{ name: '', percent: '80' }, { name: '', percent: '20' }])
 })
@@ -224,10 +224,10 @@ test('a pending cash-intensive main change clears the second only when confirmed
   expect(savedRows()).toEqual([{ name: '', percent: '80' }, { name: '', percent: '20' }])
 })
 
-test('both activities must have a positive share', async () => {
+test('out-of-range percentages block progress', async () => {
   const user = userEvent.setup()
   await open('04-4-industry')
-  for (const value of ['0', '100']) {
+  for (const value of ['-1', '100.01']) {
     await user.clear(share())
     await user.type(share(), value)
     await user.click(proceed())
@@ -242,7 +242,7 @@ test('legacy drafts keep at most two activities and require a new split before s
   sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
   await open('09-6-agreement')
   expect(currentRouteId()).toBe('04-4-industry')
-  expect(document.querySelector('.error-summary')).toHaveTextContent('Enter a whole percentage from 1 to 99.')
+  expect(document.querySelector('.error-summary')).toHaveTextContent('Enter a percentage from 0 to 100.')
   expect(savedRows()).toHaveLength(2)
   expect(secondField('Industry')).toHaveTextContent('Limited-service eating places (722512)')
   expect(share()).toHaveValue('')
@@ -254,4 +254,82 @@ test('a changed main activity cannot duplicate the second, and invalid labels ca
   data.activities = [{}, { name: 'Fake industry (722512)', naicsCode: '722512', percent: '20' }]
   expect(activitiesOf(data)[1]?.naicsCode).toBeUndefined()
   expect(activityErrors(data).secondActivity).toMatch(/NAICS/)
+})
+
+test('search stays in the selected subsector, supports code and keyboard, and saves a single activity', async () => {
+  const user = userEvent.setup()
+  sessionStorage.setItem(STATE_KEY, JSON.stringify(createDemoPreset('midway')))
+  await open('04-4-industry')
+  const trigger = screen.getByRole('button', { name: 'Industry for main activity' })
+  await user.click(trigger)
+  const input = screen.getByPlaceholderText('Search or select your business activity')
+  expect(input).toHaveFocus()
+  await user.type(input, '722511')
+  expect(screen.getByText(/No matching activities/)).toBeVisible()
+  await user.clear(input)
+  await user.type(input, 'FoOd')
+  expect(screen.getByRole('option', { name: /Dog and cat food/ })).toBeVisible()
+  await user.clear(input)
+  await user.type(input, '311814')
+  await user.keyboard('{ArrowDown}{Enter}')
+  await settle()
+  expect(trigger).toHaveTextContent('311814')
+  await user.click(answer('No'))
+  expect(screen.getByText('100%')).toBeVisible()
+  expect(screen.queryByText(/Describe it/)).toBeNull()
+  await user.click(proceed())
+  await settle()
+  expect(currentRouteId()).toBe('04-5-documents')
+  await jump('04-4-industry')
+  expect(screen.getByRole('button', { name: 'Industry for main activity' })).toHaveTextContent('311814')
+})
+
+test('secondary search, decimal shares and both endpoints', async () => {
+  const user = userEvent.setup()
+  await open('04-4-industry')
+  await user.click(secondField('Industry'))
+  await user.type(screen.getByPlaceholderText('Search or select your business activity'), '722511')
+  await user.click(screen.getByRole('option', { name: /Full-service restaurants/ }))
+  expect(savedRows()[1].naicsCode).toBe('722511')
+  for (const [value, rest] of [['20','80'], ['35','65'], ['99.9','0.1'], ['0','100'], ['100','0']]) {
+    await user.clear(share())
+    expect(document.querySelector('.activity-split')).toBeNull()
+    await user.type(share(), value)
+    expect(screen.getByText(rest + '%')).toBeVisible()
+    expect(screen.getByText(value + '%')).toBeVisible()
+  }
+})
+
+test('keep preserves the draft and cancellation resets it', async () => {
+  const user = userEvent.setup()
+  await open('04-4-industry')
+  await user.click(answer('No'))
+  const cancel = screen.getByRole('button', { name: 'Cancel application' })
+  await user.click(cancel)
+  await user.click(screen.getByRole('button', { name: 'Keep application' }))
+  expect(savedRows()).toHaveLength(1)
+  await user.click(cancel)
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel application' }))
+  await settle()
+  expect(currentRouteId()).toBe('02-0-start')
+  expect(savedRows()).toHaveLength(2)
+})
+
+test('invitation through consent keeps applicant activities and offers no cancellation', async () => {
+  const user = userEvent.setup()
+  await open('11-1-invitation-email')
+  const rows = savedRows()
+  for (const name of ['Continue my application', 'Confirm', 'Start']) {
+    await user.click(screen.getByRole('button', { name }))
+    await settle()
+  }
+  expect(currentRouteId()).toBe('11-4-signer-consent')
+  expect(screen.queryByText('Cancel application')).toBeNull()
+  for (const box of screen.getAllByRole('checkbox')) {
+    if (!box.matches(':checked,[aria-checked=true]')) await user.click(box)
+  }
+  await user.click(screen.getByRole('button', { name: 'Agree and continue' }))
+  await settle()
+  expect(currentRouteId()).toBe('11-5-signer-personal-info')
+  expect(savedRows()).toEqual(rows)
 })

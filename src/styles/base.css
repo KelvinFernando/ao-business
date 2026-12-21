@@ -366,10 +366,6 @@ legend { padding: 0; }
 .screen-04-4-industry .choice-grid.single { --tile-gap: 0px; }
 .screen-04-4-industry .choice-grid.single .choice-tile { padding: 16px; border-width: 0 0 1px; border-radius: 0; }
 .screen-04-4-industry .choice-grid.single .choice-tile:has([data-checked]) { padding: 15px; border: 2px solid var(--color-primary); border-radius: 4px; }
-.screen-04-4-industry .industry-assistance { margin-top: 0; border-top: 1px solid var(--color-divider); }
-.screen-04-4-industry .industry-assistance-option { padding: var(--spacing-s-normal) 0 0; }
-.screen-04-4-industry .industry-assistance-option + .industry-assistance-option { border-top: 1px solid var(--color-divider); }
-.screen-04-4-industry .industry-description { margin-top: var(--spacing-s-normal); padding-top: var(--spacing-s-medium); border-top: 1px solid var(--color-divider); }
 .screen-04-4-industry .field.full > .input[type='number'] { width: 120px; }
 .activity-percent { width: 104px; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border: 1px solid var(--color-border-input); border-radius: 4px; font-variant-numeric: tabular-nums; }
 .activity-percent:has(input:focus-visible) { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
@@ -1709,3 +1705,8 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .copy-icon-swap > svg:last-child, .copy-icon-swap[data-copied] > svg:first-child { scale: .3; filter: blur(3px); }
   .copy-icon-swap[data-copied] > svg:last-child { scale: 1; filter: blur(0px); }
 }
+
+.industry-results { width: var(--anchor-width); }
+.industry-results .input { position: sticky; top: 0; width: 100%; background: var(--color-white); }
+.industry-results .helper { padding: 12px 16px; }
+.industry-results .select-option { scroll-margin-top: 56px; }
