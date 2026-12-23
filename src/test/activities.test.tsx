@@ -1,4 +1,5 @@
-import { act, render, screen, within } from './solid'
+import { act, render, screen, waitFor, within } from './solid'
+import { createAgent } from '@ui-sdk/solid/agent'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import App from '../App'
@@ -348,19 +349,79 @@ test('secondary search, decimal shares and both endpoints', async () => {
   }
 })
 
-test('keep preserves the draft and cancellation resets it', async () => {
+test('header cancellation preserves the draft until confirmed and restores focus on dismissal', async () => {
   const user = userEvent.setup()
   await open('04-4-industry')
   await user.click(answer('No'))
-  const cancel = screen.getByRole('button', { name: 'Cancel application' })
+  const header = within(screen.getByRole('banner'))
+  const cancel = header.getByRole('button', { name: 'Cancel application' })
+  expect(header.getByRole('button', { name: 'Save and finish later' })).toBeVisible()
+  expect(within(screen.getByRole('main')).queryByRole('button', { name: 'Cancel application' })).toBeNull()
+  cancel.focus()
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Keep application' })).toHaveFocus())
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(cancel).toHaveFocus())
   await user.click(cancel)
   await user.click(screen.getByRole('button', { name: 'Keep application' }))
+  await waitFor(() => expect(cancel).toHaveFocus())
   expect(savedRows()).toHaveLength(1)
   await user.click(cancel)
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel application' }))
-  await settle()
-  expect(currentRouteId()).toBe('02-0-start')
+  const historyLength = window.history.length
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, cancel application' }))
+  await waitFor(() => expect(currentRouteId()).toBe('12-3-application-cancelled'))
+  expect(window.history.length).toBe(historyLength)
+  expect(window.location.hash).toContain('clean=1')
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Application cancelled' })).toHaveFocus())
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Cancel application' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Save and finish later' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Need help with a step?' })).toBeNull()
   expect(savedRows()).toHaveLength(2)
+  expect(screen.getByRole('link', { name: 'Go to nbc.ca' })).toHaveAttribute(
+    'href',
+    'https://www.nbc.ca/en/business/accounts.html',
+  )
+  const result = await createAgent().act({ steps: [{ ref: 'Start a new application', action: 'press' }] })
+  expect(result.ok).toBe(true)
+  await waitFor(() => expect(currentRouteId()).toBe('02-0-start'))
+})
+
+test('previewing the cancellation page does not delete a draft', async () => {
+  const draft = createDemoPreset('midway')
+  sessionStorage.setItem(STATE_KEY, JSON.stringify(draft))
+  await open('12-3-application-cancelled')
+  expect(screen.getByRole('heading', { name: 'Application cancelled' })).toBeVisible()
+  expect(savedRows()).toEqual(draft.data.activities)
+})
+
+test('an agent needs approval to clear a draft', async () => {
+  const user = userEvent.setup()
+  await open('04-4-industry')
+  await user.click(screen.getByRole('button', { name: 'Cancel application' }))
+  await screen.findByRole('dialog')
+  const prompts: string[] = []
+  const agent = createAgent({
+    allow: (step) => {
+      if (step.confirm) prompts.push(step.confirm)
+      return !step.confirm
+    },
+  })
+  const result = await agent.act({
+    steps: [{ ref: 'Cancel your application?', action: 'press', args: ['Yes, cancel application'] }],
+  })
+  expect(result.ok).toBe(false)
+  expect(prompts).toEqual(['Cancels the application and clears all saved progress'])
+  expect(currentRouteId()).toBe('04-4-industry')
+})
+
+test('person edits and submitted applications do not offer draft cancellation', async () => {
+  const view = await open('05-2-person')
+  expect(screen.queryByRole('button', { name: 'Cancel application' })).toBeNull()
+  view.unmount()
+  sessionStorage.setItem(STATE_KEY, JSON.stringify({ ...createDemoPreset('ready'), submitted: { at: '12:00' } }))
+  await open('01-0-overview')
+  expect(screen.queryByRole('button', { name: 'Cancel application' })).toBeNull()
 })
 
 test('invitation through consent keeps applicant activities and offers no cancellation', async () => {
@@ -372,7 +433,7 @@ test('invitation through consent keeps applicant activities and offers no cancel
     await settle()
   }
   expect(currentRouteId()).toBe('11-4-signer-consent')
-  expect(screen.queryByText('Cancel application')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Cancel application' })).toBeNull()
   for (const box of screen.getAllByRole('checkbox')) {
     if (!box.matches(':checked,[aria-checked=true]')) await user.click(box)
   }

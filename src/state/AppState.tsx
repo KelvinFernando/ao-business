@@ -882,7 +882,6 @@ const loadState = (initial: DemoState): DemoState => {
 interface AppContextValue {
   state: DemoState
   dateLanguage: 'en' | 'fr'
-  toggleDateLanguage: () => void
   set: (key: string, value: unknown) => void
   setPackage: (value: PackageId) => void
   setStartingPackage: (value: PackageId) => void
@@ -900,6 +899,7 @@ interface AppContextValue {
     },
   ) => void
   saveExit: () => void
+  cancelApplication: () => void
   markSaved: () => void
   discardChanges: () => void
   reset: () => void
@@ -925,15 +925,6 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [presetEpoch, setPresetEpoch] = useState(0)
   const navigate = useNavigate()
-  const [datePreview, setDatePreview] = useState<'en' | 'fr' | undefined>(() => {
-    try {
-      const saved = sessionStorage.getItem('ao-date-language')
-      return saved === 'en' || saved === 'fr' ? saved : undefined
-    } catch {
-      return undefined
-    }
-  })
-  const dateLanguage = () => datePreview() ?? state().language
   useEffect(
     () => {
       stateRef.current = state()
@@ -1033,6 +1024,10 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
       },
     })
   }
+  const routePath = (route: string, variant = 'default') => {
+    const clean = new URLSearchParams(window.location.hash.split('?')[1]).get('clean') === '1'
+    return `/${route}?v=${variant}${clean ? '&clean=1' : ''}`
+  }
   const go = (
     route: string,
     variant = 'default',
@@ -1043,8 +1038,7 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
   ) => {
     markSaved()
     setOverlay(null)
-    const clean = new URLSearchParams(window.location.hash.split('?')[1]).get('clean') === '1'
-    navigate(`/${route}?v=${variant}${clean ? '&clean=1' : ''}`, {
+    navigate(routePath(route, variant), {
       state: options.prototypeJump
         ? {
             prototypeJump: true,
@@ -1063,7 +1057,7 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
 
   // Progress saves automatically, so leaving never asks about unsaved changes. It confirms the save instead.
   const saveExit = () => go('12-2-application-saved')
-  const reset = () => {
+  const clearDraft = () => {
     const next = freshState()
     identityProvider.reset()
     sessionStorage.removeItem(STATE_KEY)
@@ -1074,7 +1068,15 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
       state: next,
     })
     setOverlay(null)
+  }
+  const reset = () => {
+    clearDraft()
     navigate('/02-0-start?v=default')
+  }
+  const cancelApplication = () => {
+    clearDraft()
+    navigate(routePath('12-3-application-cancelled'), { replace: true })
+    window.scrollTo(0, 0)
   }
   const showToast = (message: string) => {
     toast(message, {
@@ -1109,21 +1111,7 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
       return state()
     },
     get dateLanguage() {
-      return dateLanguage()
-    },
-    toggleDateLanguage() {
-      const next = dateLanguage() === 'en' ? 'fr' : 'en'
-      setDatePreview(next)
-      try {
-        sessionStorage.setItem('ao-date-language', next)
-      } catch {
-        // Keep the current preview usable when storage is unavailable.
-      }
-      showToast(
-        next === 'fr'
-          ? 'French date format (DD/MM/YYYY). Prototype text remains in English.'
-          : 'English date format (MM/DD/YYYY).',
-      )
+      return state().language
     },
     set,
     setPackage,
@@ -1135,6 +1123,7 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
     applyPreset,
     go,
     saveExit,
+    cancelApplication,
     markSaved,
     discardChanges,
     reset,

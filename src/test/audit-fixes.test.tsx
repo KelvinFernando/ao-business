@@ -240,7 +240,7 @@ test('04-1 automatically detects businesses operating under 6 months from the st
   // Set start date to ~2 months ago
   const recent = new Date()
   recent.setMonth(recent.getMonth() - 2)
-  const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(recent)
+  const monthName = new Intl.DateTimeFormat('en-US', { month: 'short' }).format(recent)
 
   const dayInput = screen.getByLabelText('When did the business start its operations? day')
   const yearInput = screen.getByLabelText('When did the business start its operations? year')
@@ -332,16 +332,48 @@ test('date formatting respects the active language and preserves the calendar da
   expect(formatDateParts('9', 'April', '2025', 'fr')).toBe('09/04/2025')
 })
 
-test('switching date order preserves calendar values and follows keyboard order', async () => {
+test('business dates reject impossible dates and future starts', async () => {
+  const user = userEvent.setup()
+  const view = await open('04-1-business-details')
+  const year = screen.getByLabelText('When did the business start its operations? year')
+  const fiscalMonth = screen.getByLabelText('When will the business’s fiscal year end? month')
+  expect(fiscalMonth).toHaveTextContent('Dec')
+  await user.click(fiscalMonth)
+  await user.click(await screen.findByRole('option', { name: 'Feb' }))
+  await user.clear(year)
+  await user.type(year, '9999')
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await settle()
+  expect(document.querySelector('#startDate')).toHaveTextContent('today or earlier')
+  expect(document.querySelector('#fiscalYearEnd')).toHaveTextContent('valid month and day')
+  await user.clear(year)
+  await user.type(year, '20')
+  expect(await screen.findAllByText(/four-digit year/)).not.toHaveLength(0)
+  view.unmount()
+})
+
+test('calendar dates check leap years, month lengths and numeric input', async () => {
+  const { calendarDate } = await import('../components/dates')
+  expect(calendarDate('29', 'February', '2024')).toEqual(new Date(2024, 1, 29))
+  expect(calendarDate('29', 'February', '2025')).toBeNull()
+  expect(calendarDate('29', 'February')).not.toBeNull()
+  expect(calendarDate('31', 'April')).toBeNull()
+  expect(calendarDate('00', 'May')).toBeNull()
+  expect(calendarDate('1e', 'May')).toBeNull()
+  expect(calendarDate('1', 'May', '2e03')).toBeNull()
+})
+
+test('French availability notice leaves date order and values unchanged', async () => {
   const user = userEvent.setup()
   const view = await open('04-1-business-details')
   const labels = () => [...document.querySelectorAll('#startDate .date-part > span')].map((el) => el.textContent)
   expect(labels()).toEqual(['Month', 'Day', 'Year'])
   await user.click(screen.getByRole('button', { name: 'Français' }))
   await settle()
-  expect(labels()).toEqual(['Day', 'Month', 'Year'])
+  expect(document.querySelector('.toast')).toHaveTextContent('French version coming soon.')
+  expect(labels()).toEqual(['Month', 'Day', 'Year'])
   expect(screen.getByLabelText('When did the business start its operations? day')).toHaveValue('01')
-  expect(screen.getByLabelText('When did the business start its operations? month')).toHaveTextContent('05')
+  expect(screen.getByLabelText('When did the business start its operations? month')).toHaveTextContent('May')
   view.unmount()
 })
 

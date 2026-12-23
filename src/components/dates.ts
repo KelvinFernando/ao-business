@@ -19,14 +19,21 @@ export const submittedAt = (submitted?: { at: string }) => new Date(submitted?.a
 
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-/** True when a valid calendar date is less than 6 months before `now` (and not in the future). */
-export function isUnderSixMonths(day: string, month: string, year: string, now: Date = new Date()): boolean {
-  const d = Number(day.trim())
-  const y = Number(year.trim())
+// A month/day without a year can include February 29.
+export function calendarDate(day: string, month: string, year = '2000'): Date | null {
+  if (!/^\d{1,2}$/.test(day) || !/^[1-9]\d{3}$/.test(year)) return null
+  const d = Number(day)
+  const y = Number(year)
   const m = MONTH_NAMES.indexOf(month)
-  if (!Number.isInteger(d) || !Number.isInteger(y) || y < 1000 || m < 0) return false
-  const start = new Date(y, m, d)
-  if (start.getFullYear() !== y || start.getMonth() !== m || start.getDate() !== d) return false
+  if (m < 0) return null
+  const date = new Date(y, m, d)
+  return date.getMonth() === m && date.getDate() === d ? date : null
+}
+
+/** True when a valid calendar date is less than 6 months before today. */
+export function isUnderSixMonths(day: string, month: string, year: string, now: Date = new Date()): boolean {
+  const start = calendarDate(day, month, year)
+  if (!start) return false
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   if (start > today) return false
   const sixMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 6, today.getDate())

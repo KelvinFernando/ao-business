@@ -62,7 +62,13 @@ legend { padding: 0; }
 .help-link-icon { display: none; flex: 0 0 auto; }
 .vertical-divider { width: 1px; height: 24px; background: var(--color-grey100); }
 .language-button { border: 0; background: none; padding: 8px 0; color: var(--color-primary); font-weight: 500; }
-.save-header { font-size: var(--type-small-size); line-height: var(--type-small-leading); font-weight: 500; text-decoration: none; }
+.header-action { min-height: 44px; min-width: 44px; justify-content: center; border-radius: 4px; font-size: var(--type-small-size); line-height: var(--type-small-leading); text-decoration: none; }
+.header-action::after { content: none; }
+.cancel-header { color: var(--color-grey700); }
+@media (hover: hover) and (pointer: fine) {
+  .header-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+  button.link.cancel-header:hover { color: var(--color-error); }
+}
 .progress-track { height: 4px; background: var(--color-grey100); }
 /* Progress fills scale on the compositor. Width stays 100%; the TSX passes --progress (0–1) to set the fill. */
 .progress-fill { width: 100%; height: 100%; background: var(--color-primary); transform: scaleX(var(--progress, 1)); transform-origin: left; }
@@ -142,6 +148,16 @@ legend { padding: 0; }
 .preflow-main { flex: 1; display: flex; justify-content: center; padding: 72px 120px 96px; }
 .preflow-column { display: flex; flex-direction: column; gap: 28px; }
 .preflow-column.status-column { gap: 24px; }
+.preflow-column.screen-12-3-application-cancelled {
+  align-self: center;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-s-large);
+}
+.screen-12-3-application-cancelled .lead { text-wrap: balance; }
+.cancelled-actions { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-s-xsmall); }
+.cancelled-actions .link { min-height: 44px; white-space: normal; text-align: center; }
+.cancelled-actions .link::after { content: none; }
 .preflow-column.screen-09-4-submitted,
 .preflow-column.screen-12-2-application-saved,
 .preflow-column.screen-12-9-resume-welcome-back { gap: 32px; }
@@ -298,6 +314,8 @@ legend { padding: 0; }
 /* Fields that share a row or have a set column width keep filling it, as before. */
 :is(.form-row, .address-lookup) > .field { --field-control-width: 100%; }
 .field-label, .field legend { font-size: 16px; line-height: 24px; font-weight: 500; }
+/* A native legend sits outside the fieldset flex layout, so gap skips it. */
+.field > legend { margin-block-end: var(--spacing-s-small); }
 .helper { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
 .input, .select, .textarea { width: 100%; min-height: 48px; border: 1px solid var(--color-border-input); border-radius: var(--radius-input); background: var(--color-white); padding: 8px 16px; font-size: 16px; line-height: 20px; }
 .input::placeholder, .textarea::placeholder { color: var(--color-grey500); }
@@ -695,6 +713,10 @@ legend { padding: 0; }
 .modal-header h2 { font-size: var(--type-heading-lg-size); line-height: var(--type-heading-lg-leading); }
 .modal-body { padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; }
 .modal-footer { padding: 16px 32px; background: var(--color-grey050); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.btn.secondary.confirm-cancel { color: var(--color-error); border-color: currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .btn.secondary.confirm-cancel:hover { background: var(--color-error); color: var(--color-white); border-color: var(--color-error); }
+}
 .icon-button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--color-primary); display: grid; place-items: center; }
 .side-panel { position: fixed; right: 0; top: 0; bottom: 0; width: 440px; background: var(--color-white); box-shadow: -8px 0 32px #2B2D3133; display: flex; flex-direction: column; }
 .side-panel-body { padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; overflow-y: auto; }
@@ -1120,7 +1142,7 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .main-column { padding: 32px 16px 56px; }
   .preflow-main { padding: 40px 24px 96px; }
   .site-header { height: 64px; flex-basis: 64px; gap: 12px; }
-  .language-button, .save-header { min-height: 44px; display: inline-flex; align-items: center; }
+  .language-button { min-height: 44px; display: inline-flex; align-items: center; }
   .modal { max-height: 90dvh; }
   .prepare-body { grid-template-columns: minmax(0, 1fr); min-height: auto; }
   .prepare-side { padding: 40px 24px; border-right: 0; border-bottom: 1px solid var(--color-divider); }
@@ -1306,6 +1328,13 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 @media (max-width: 560px) {
   .brand, .brand img { width: 104px; height: 28px; }
   .otp-box { width: 40px; }
+  .header-actions { gap: 16px; }
+  .header-actions:has(.cancel-header) .action-detail { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+@media (max-width: 375px) {
+  .header-action .action-detail { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .header-actions { gap: 10px; }
 }
 
 /* Touch screens: hover colours must not stick after a tap. */
@@ -1509,8 +1538,8 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 .address-results { margin: 0; width: var(--anchor-width); max-height: min(360px, var(--available-height)); overflow-y: auto; background: var(--color-white); }
 .address-results [data-slot='combobox-list'] { display: flex; flex-direction: column; }
 .address-option { cursor: pointer; }
-.toast-region { margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; inset: 24px 0 auto; display: flex; justify-content: center; pointer-events: none; }
-.toast-region ol { margin: 0; padding: 0; list-style: none; }
+.toast-region { translate: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; inset: 24px 0 auto; display: flex; justify-content: center; pointer-events: none; }
+.toast-region ol { width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 0; list-style: none; }
 /* transform: none undoes the legacy centring on .toast; the library never sets transform itself. The toast follows a
    swipe through --toast-swipe-x/y (direct manipulation, so no transition while dragging). */
 .toast-region .toast { position: static; transform: none; pointer-events: auto; user-select: none; translate: var(--toast-swipe-x, 0px) var(--toast-swipe-y, 0px); transition: opacity var(--motion-fade) var(--ease-enter), translate var(--motion-fade) var(--ease-enter); }

@@ -335,6 +335,32 @@ export function PrequalScreen() {
   )
 }
 
+export function CancelledScreen() {
+  const { go } = useApp()
+  return (
+    <>
+      <span class="icon-circle success large" aria-hidden="true">
+        <Check size={32} />
+      </span>
+      <PageHeader
+        title="Application cancelled"
+        lead={
+          <>
+            <p>We’ve deleted your draft without submitting it.</p>
+            <p>You can safely close this tab.</p>
+          </>
+        }
+      />
+      <div class="cancelled-actions">
+        <Button render={(props) => <a {...props} href="https://www.nbc.ca/en/business/accounts.html" />}>
+          Go to nbc.ca
+        </Button>
+        <LinkButton onClick={() => go('02-0-start')}>Start a new application</LinkButton>
+      </div>
+    </>
+  )
+}
+
 /* SCREEN 4 — Not eligible. Stops the digital route and points to an advisor.
    No “Change my answers”: it would make the eligibility rules easy to game. */
 export function AssistanceScreen() {

@@ -3,6 +3,7 @@ import type { ScreenDef } from '../flow/registry'
 import {
   AboutYouScreen,
   AssistanceScreen,
+  CancelledScreen,
   NotSupportedScreen,
   PackageScreen,
   PhoneScreen,
@@ -185,6 +186,8 @@ export function ScreenRenderer(inputProps: { screen: ScreenDef }) {
       return <PersonScreen />
     case '12-2-application-saved':
       return <SavedScreen />
+    case '12-3-application-cancelled':
+      return <CancelledScreen />
     case '12-7-help-panel':
       return <BusinessDetailsScreen />
     case '12-9-resume-welcome-back':

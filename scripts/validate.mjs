@@ -23,6 +23,21 @@ await mkdir(validationDir, { recursive: true })
 const failures = []
 page.setDefaultTimeout(5000)
 await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }))
+// Native legends sit outside flex layout. Check the rendered gap, including wrapped questions.
+async function checkFieldSpacing(route) {
+  const crowded = await page.locator('main .field-label').evaluateAll((labels) =>
+    labels.flatMap((label) => {
+      const next = label.nextElementSibling
+      if (!next || !label.offsetHeight || !next.offsetHeight) return []
+      const a = label.getBoundingClientRect()
+      const b = next.getBoundingClientRect()
+      if (b.left >= a.right || b.top < a.top || b.top - a.bottom >= 4) return []
+      return [label.textContent.trim()]
+    }),
+  )
+  for (const label of crowded)
+    failures.push(`${route}: missing space after "${label}" at ${page.viewportSize().width}px`)
+}
 let finished = false
 process.on('exit', () => {
   if (!finished) console.log(JSON.stringify({ crashedAt: page.url(), failures, errors: [...new Set(errors)] }, null, 2))
@@ -41,6 +56,7 @@ for (const route of routes) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   )
+  await checkFieldSpacing(route)
   if (overflow) failures.push(`${route}: horizontal overflow`)
 }
 for (const route of [
@@ -537,6 +553,7 @@ await page.setViewportSize({ width: 390, height: 844 })
 for (const route of routes) {
   await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
   await page.waitForTimeout(60)
+  await checkFieldSpacing(route)
   if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth))
     failures.push(`X: ${route} overflows at 390px`)
 }

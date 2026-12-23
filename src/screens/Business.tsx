@@ -47,7 +47,7 @@ import { registrationsOf, type Registration } from '../flow/registrations'
 import { REVIEW_LABEL, routeForSection, sectionConfigs } from '../flow/sections'
 import { documentsFor, structureNoun } from '../flow/documents'
 import { PageHeader, SigningAuthorityLater } from './shared'
-import { formatDateParts, isUnderSixMonths } from '../components/dates'
+import { calendarDate, formatDateParts, isUnderSixMonths } from '../components/dates'
 import { ChangeImpactDialog } from './ChangeImpactDialog'
 import { CASH_QUESTION, isCashIntensiveIndustry } from '../flow/dependencies'
 const businessPart = (n: number) => `${sectionConfigs.business.label} · Part ${n} of 4`
@@ -167,10 +167,17 @@ export function BusinessDetailsScreen(inputProps: { editing?: boolean }) {
     if (structure() === 'Partnership' && !text(_App2.state.data.partnershipType))
       errors.partnershipType = 'Choose the type of partnership.'
     Object.assign(errors, registrationErrors(_App2.state.data))
-    if (!start().startDay.trim() || !start().startMonth || !start().startYear.trim())
+    const { startDay, startMonth, startYear } = start()
+    const { fiscalDay, fiscalMonth } = fiscal()
+    const started = calendarDate(startDay, startMonth, startYear)
+    if (!startDay.trim() || !startMonth || !startYear.trim())
       errors.startDate = 'Enter the date the business started its operations.'
-    if (!fiscal().fiscalDay.trim() || !fiscal().fiscalMonth)
+    else if (!started) errors.startDate = 'Enter a valid business start date with a four-digit year.'
+    else if (started > new Date()) errors.startDate = 'The business start date must be today or earlier.'
+    if (!fiscalDay.trim() || !fiscalMonth)
       errors.fiscalYearEnd = 'Enter the date the business’s fiscal year ends.'
+    else if (!calendarDate(fiscalDay, fiscalMonth))
+      errors.fiscalYearEnd = 'Enter a valid month and day for the fiscal year end.'
     if (!(Number(_App2.state.data.employees) >= 1))
       errors.employees = 'Enter the number of people who work for the business.'
     if (!text(_App2.state.data.revenue).trim()) errors.revenue = 'Enter the business’s expected annual revenue.'
@@ -321,8 +328,8 @@ export function BusinessDetailsScreen(inputProps: { editing?: boolean }) {
             onDay={(v) => setStart('startDay', v)}
             onMonth={(v) => setStart('startMonth', v)}
             onYear={(v) => setStart('startYear', v)}
+            error={attempted() ? validation().errors.startDate : undefined}
           />
-          {attempted() && validation().errors.startDate && <ErrorLine>{validation().errors.startDate}</ErrorLine>}
         </div>
         {isUnderSixMonths(start().startDay, start().startMonth, start().startYear) && (
           <Alert title="Operating under 6 months">
@@ -337,10 +344,8 @@ export function BusinessDetailsScreen(inputProps: { editing?: boolean }) {
             yearOptional
             onDay={(v) => setFiscal('fiscalDay', v)}
             onMonth={(v) => setFiscal('fiscalMonth', v)}
+            error={attempted() ? validation().errors.fiscalYearEnd : undefined}
           />
-          {attempted() && validation().errors.fiscalYearEnd && (
-            <ErrorLine>{validation().errors.fiscalYearEnd}</ErrorLine>
-          )}
           <p class="helper">
             If you haven’t chosen a specific date, keep the default of {_App2.dateLanguage === 'fr' ? '31/12' : '12/31'}
             .

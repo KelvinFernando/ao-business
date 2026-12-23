@@ -485,7 +485,10 @@ export function SelectField(inputProps: {
     </UiField>
   )
 }
+const monthItems = MONTH_NAMES.map((value) => ({ value, label: value.slice(0, 3) }))
+
 function SelectList(inputProps: {
+  'aria-invalid'?: 'true'
   id?: string
   class: string
   value: string
@@ -498,25 +501,19 @@ function SelectList(inputProps: {
   const props = () => omit(inputProps, 'id', 'class', 'value', 'onChange', 'options', 'placeholder')
   return (
     <Select
-      items={inputProps.options}
+      items={inputProps.options === MONTH_NAMES ? monthItems : inputProps.options}
       value={inputProps.value || null}
       onValueChange={(next) => inputProps.onChange(next ?? '')}
       placeholder={inputProps.placeholder}
     >
       <SelectTrigger id={inputProps.id} class={inputProps.class} {...props()}>
-        <SelectValue>
-          {(state) =>
-            inputProps.options === MONTH_NAMES && inputProps.value
-              ? String(MONTH_NAMES.indexOf(inputProps.value) + 1).padStart(2, '0')
-              : state.label
-          }
-        </SelectValue>
+        <SelectValue />
         <ChevronDown size={20} aria-hidden="true" />
       </SelectTrigger>
       <SelectContent class="select-list">
-        {inputProps.options.map((option) => (
+        {inputProps.options.map((option, index) => (
           <SelectItem value={option} class="select-option">
-            {option}
+            {inputProps.options === MONTH_NAMES ? monthItems[index].label : option}
             <Check size={18} aria-hidden="true" class="select-option-check" />
           </SelectItem>
         ))}
@@ -773,13 +770,16 @@ export function DateField(inputProps: {
   onMonth: (value: string) => void
   onYear?: (value: string) => void
   yearOptional?: boolean
+  error?: string
 }) {
+  const errorId = useId()
   const app = useApp()
   const day = () => (
     <div class="date-part">
       <span aria-hidden="true">Day</span>
       <Input
         class="input"
+        aria-invalid={inputProps.error ? 'true' : undefined}
         aria-label={`${inputProps.label} day`}
         inputmode="numeric"
         maxlength={2}
@@ -797,6 +797,7 @@ export function DateField(inputProps: {
       <span aria-hidden="true">Month</span>
       <SelectList
         class="select"
+        aria-invalid={inputProps.error ? 'true' : undefined}
         aria-label={`${inputProps.label} month`}
         value={inputProps.month}
         onChange={inputProps.onMonth}
@@ -805,7 +806,7 @@ export function DateField(inputProps: {
     </div>
   )
   return (
-    <FieldSet class="field full date-field">
+    <FieldSet class="field full date-field" aria-describedby={inputProps.error ? errorId : undefined}>
       <FieldLegend class="field-label">{inputProps.label}</FieldLegend>
       <div class="date-row">
         {app.dateLanguage === 'fr' ? day() : month()}
@@ -815,6 +816,7 @@ export function DateField(inputProps: {
             <span aria-hidden="true">Year</span>
             <Input
               class="input"
+              aria-invalid={inputProps.error ? 'true' : undefined}
               aria-label={`${inputProps.label} year`}
               inputmode="numeric"
               maxlength={4}
@@ -824,6 +826,12 @@ export function DateField(inputProps: {
           </div>
         )}
       </div>
+      {inputProps.error && (
+        <div class="field-error" id={errorId}>
+          <AlertCircle size={16} aria-hidden="true" />
+          <span>{inputProps.error}</span>
+        </div>
+      )}
     </FieldSet>
   )
 }

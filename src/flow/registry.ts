@@ -19,7 +19,7 @@ export interface ScreenDef {
 
 const P = 'https://app.paper.design/file/01M5K2CTDSQRYB21MG46D07SWK'
 const s = (id: string, code: string, title: string, group: string, page: string, node: string, shell: ShellKind, options: Partial<ScreenDef> = {}): ScreenDef => ({
-  id, code, title, group, paper: `${P}/${page}/${node}`, shell, variant: 'default', ...options,
+  id, code, title, group, paper: node ? `${P}/${page}/${node}` : `${P}/${page}`, shell, variant: 'default', ...options,
 })
 
 export const screens: ScreenDef[] = [
@@ -89,6 +89,7 @@ export const screens: ScreenDef[] = [
   s('11-8-signer-done','11.8','Signer done','11 Signer journey','p-C-0','6IU-0','status',{width:640}),
   s('12-1-leave-dialog','12.1','Leave with unsaved changes','12 System states','p-7-0','1NM-0','overlay'),
   s('12-2-application-saved','12.2','Your application is saved','12 System states','p-7-0','1WO-0','status',{width:640}),
+  s('12-3-application-cancelled','12.3','Application cancelled','12 System states','p-7-0','','status',{width:560}),
   s('12-7-help-panel','12.7','Help panel','12 System states','p-7-0','OUK-0','overlay'),
   s('12-9-resume-welcome-back','12.9','Welcome back','12 System states','p-7-0','PAN-0','status',{width:640}),
   s('02-0b-package','02.0b','Choose your package','Concepts','p-8-0','R4D-0','pre',{width:640,concept:true,jumpOnly:true}),

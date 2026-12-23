@@ -32,6 +32,7 @@ import { Button, DialogButton, LinkButton, Modal, RailItem, StatusIcon, StatusLi
 import { statusWord } from '../components/status'
 import { ADVISOR_HOURS, APPLICATION_KEPT_DAYS } from '../config/placeholders'
 import { celebrate, glideColumn, motionMs, postCompletion, reducedMotion } from './motion'
+const frenchNotice = 'French version coming soon.'
 const signerLabels = ['Consent', 'Confirm your details', 'Verify your identity', 'Review and sign']
 const signerRoutes = [
   '11-4-signer-consent',
@@ -39,7 +40,7 @@ const signerRoutes = [
   '11-6-signer-identity',
   '11-7-signer-agreement',
 ]
-function Header(inputProps: { save: boolean; language: boolean; bordered?: boolean }) {
+function Header(inputProps: { save: boolean; cancel: boolean; language: boolean; stepHelp: boolean; bordered?: boolean }) {
   const _App = useApp()
   const { setOverlay, saveExit, go } = _App
   return (
@@ -56,62 +57,75 @@ function Header(inputProps: { save: boolean; language: boolean; bordered?: boole
         <img src={logo} alt="National Bank" />
       </a>
       <div class="header-actions">
-        <div class="help-group">
-          <Phone size={18} />
-          <LinkButton class="help-link" onClick={() => setOverlay('help')}>
-            <CircleHelp size={24} class="help-link-icon" aria-hidden="true" />
-            <span class="help-link-text">Need help with a step?</span>
-          </LinkButton>
-          <a class="phone-link" href="tel:+1888XXXXXXX">
-            1 888 XXX-XXXX
-          </a>
-        </div>
+        {inputProps.stepHelp && (
+          <div class="help-group">
+            <Phone size={18} />
+            <LinkButton class="help-link" onClick={() => setOverlay('help')}>
+              <CircleHelp size={24} class="help-link-icon" aria-hidden="true" />
+              <span class="help-link-text">Need help with a step?</span>
+            </LinkButton>
+            <a class="phone-link" href="tel:+1888XXXXXXX">
+              1 888 XXX-XXXX
+            </a>
+          </div>
+        )}
         {inputProps.language && (
           <>
             <span class="vertical-divider" />
             <UiButton
               class="language-button"
-              lang={_App.dateLanguage === 'fr' ? 'en' : 'fr'}
-              onClick={_App.toggleDateLanguage}
+              lang="fr"
+              onClick={() => _App.showToast(frenchNotice)}
             >
-              {_App.dateLanguage === 'fr' ? 'English' : 'Français'}
+              Français
             </UiButton>
           </>
         )}
+        {(inputProps.save || inputProps.cancel) && <span class="vertical-divider" />}
         {inputProps.save && (
-          <>
-            <span class="vertical-divider" />
-            <LinkButton class="save-header" onClick={saveExit}>
-              Save and finish later
-            </LinkButton>
-          </>
+          <LinkButton class="header-action" onClick={saveExit}>
+            <span>
+              Save{' '}<span class="action-detail">and finish later</span>
+            </span>
+          </LinkButton>
         )}
+        {inputProps.cancel && <CancelApplication />}
       </div>
     </header>
   )
 }
 function CancelApplication() {
-  const _App2 = useApp()
-  const { reset } = _App2
+  const { cancelApplication } = useApp()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return (
     <>
-      <LinkButton onClick={() => setOpen(true)}>Cancel application</LinkButton>
+      <LinkButton class="header-action cancel-header" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span>
+          Cancel{' '}<span class="action-detail">application</span>
+        </span>
+      </LinkButton>
       {open() && (
         <Modal
-          title="Cancel application?"
+          title="Cancel your application?"
           onClose={close}
           footer={
             <>
-              <DialogButton variant="secondary" onClick={close}>
+              <DialogButton
+                variant="secondary"
+                class="confirm-cancel"
+                data-agent-confirm="Cancels the application and clears all saved progress"
+                onClick={cancelApplication}
+              >
+                Yes, cancel application
+              </DialogButton>
+              <DialogButton autofocus onClick={close}>
                 Keep application
               </DialogButton>
-              <DialogButton onClick={reset}>Cancel application</DialogButton>
             </>
           }
         >
-          <p>This will cancel your application and clear your saved progress.</p>
+          <p>You’ll lose all saved progress. You can’t undo this.</p>
         </Modal>
       )}
     </>
@@ -135,11 +149,11 @@ function Footer() {
           Accessibility
         </a>
         <LinkButton
-          lang={_App3.dateLanguage === 'fr' ? 'en' : 'fr'}
+          lang="fr"
           data-agent-hidden
-          onClick={_App3.toggleDateLanguage}
+          onClick={() => _App3.showToast(frenchNotice)}
         >
-          {_App3.dateLanguage === 'fr' ? 'English' : 'Français'}
+          Français
         </LinkButton>
       </nav>
       <span class="copyright">© National Bank of Canada. All rights reserved.</span>
@@ -837,7 +851,9 @@ export function Shell(inputProps: { screen: ScreenDef; children: ViewContent }) 
       </a>
       {/* Saving only means something once the applicant is verified, so “Save and finish later” starts after About you. */}
       <Header
+        stepHelp={inputProps.screen.id !== '12-3-application-cancelled'}
         save={showSidebar() && (!inBefore() || isAboutYouEdit()) && !forcedLeave() && !forcedHelp()}
+        cancel={inputProps.screen.shell === 'flow' && inputProps.screen.id !== '05-2-person' && !_App0.state.submitted}
         language={inputProps.screen.shell === 'pre' && inputProps.screen.id.startsWith('02') && !isAboutYouEdit()}
         bordered={!showSidebar()}
       />
@@ -918,9 +934,6 @@ export function Shell(inputProps: { screen: ScreenDef; children: ViewContent }) 
           <div class="main-column">
             <div class={`content-column in-flow w${inputProps.screen.width ?? 736} screen-${inputProps.screen.id}`}>
               {inputProps.children}
-              {inputProps.screen.shell === 'flow' &&
-                inputProps.screen.id !== '05-2-person' &&
-                !_App0.state.submitted && <CancelApplication />}
             </div>
           </div>
         )}

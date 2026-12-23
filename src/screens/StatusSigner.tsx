@@ -1001,7 +1001,7 @@ export function SignerPersonalInfoScreen() {
           placeholder="Select an occupation"
           error={attempted() ? validation().errors.signerOccupation : undefined}
         />
-        <div id="signerEmployment">
+        <div id="signerEmployment" class="stack-sm">
           <p class="field-label">Employment status</p>
           <YesNo
             label="Employment status"
