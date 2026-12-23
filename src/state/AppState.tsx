@@ -7,7 +7,7 @@ import { PREQUAL_START_BLANK, REFERENCE } from '../config/placeholders'
 import { identityProvider } from '../identity/IdentityProvider'
 import { impactsForChange, type ChangeId } from '../flow/dependencies'
 export type Overlay = 'help' | 'leave' | 'why' | 'remove-person' | null
-export type IdvResult = 'verified' | 'retry' | 'failed' | 'longer'
+export type IdvResult = 'assisted' | 'verified' | 'retry' | 'failed' | 'longer'
 export type Status = 'not_started' | 'in_progress' | 'needs_attention' | 'waiting' | 'complete' | 'locked'
 export type SectionId = 'before' | 'business' | 'package' | 'people' | 'you_id' | 'tax' | 'review'
 export type PackageId = 'digital' | 'hybrid' | 'premium'
@@ -83,7 +83,8 @@ export interface DemoState extends AppModel {
 // A fresh start shows the gates unanswered (PREQUAL_START_BLANK, audit N5). Demo presets keep these seeded answers.
 const seededPrequal: Record<string, unknown> = {
   businessOwnershipConfirmed: 'Yes',
-  applicantIsOwnerSigner: 'Yes',
+  applicantOwner: 'Yes',
+  applicantSigner: 'Yes',
   signersAllOwners: 'Yes',
   onBehalf: 'No',
   usedForTrust: 'No',
@@ -177,7 +178,6 @@ const initialData: Record<string, unknown> = {
   countryTin: '12 345 678 901',
   noCountryTin: false,
   usTin: 'No',
-  thirdParty: 'No',
   pep: 'No',
   monthlyCash: 'Less than $5,000',
   employeesToPay: '6 to 20',
@@ -191,7 +191,7 @@ const initialData: Record<string, unknown> = {
   partnerPayroll: false,
   requestCall: false,
   // Dec 7, 2026 (prototype): 09-6 starts checked and signed so a demo can click straight through. Clear both to test the errors.
-  agreementChecks: [true, true, true],
+  agreementChecks: [true, true],
   signature: 'Marie Tremblay',
   signerAgreementChecks: [true, true, true],
   signerSignature: 'Luc Gagnon',
@@ -530,7 +530,8 @@ export function nextAction(model: AppModel): SectionId | null {
   return reviewLocked(model) ? null : 'review'
 }
 export const reviewLocked = (model: AppModel) => sectionStatus(model, 'review').status === 'locked'
-export const isIdentityLocked = (model: AppModel) => sectionStatus(model, 'you_id').status === 'complete'
+export const isIdentityLocked = (model: DemoState) =>
+  !model.data.branchVerification && sectionStatus(model, 'you_id').status === 'complete'
 export type AppAction =
   | {
       type: 'set'
@@ -724,6 +725,13 @@ export function appReducer(state: DemoState, action: AppAction): DemoState {
             tin?: string
           }[],
         }
+      if (action.key === 'lucSigner')
+        return {
+          ...next,
+          people: next.people.map((person) =>
+            person.id === 'luc' ? { ...person, signer: action.value === true } : person,
+          ),
+        }
       if (action.key === 'lucPercent')
         return {
           ...next,
@@ -873,6 +881,8 @@ const loadState = (initial: DemoState): DemoState => {
 }
 interface AppContextValue {
   state: DemoState
+  dateLanguage: 'en' | 'fr'
+  toggleDateLanguage: () => void
   set: (key: string, value: unknown) => void
   setPackage: (value: PackageId) => void
   setStartingPackage: (value: PackageId) => void
@@ -897,7 +907,7 @@ interface AppContextValue {
   setOverlay: (overlay: Overlay) => void
   showToast: (message: string) => void
   setSubmitFailNext: (value: boolean) => void
-  setIdvResult: (value: IdvResult) => void
+  setIdvResult: (value: IdvResult, signer?: boolean) => void
   /** Changes whenever state is replaced wholesale (preset, reset, discard), so motion can render those silently. */
   presetEpoch: number
 }
@@ -915,6 +925,15 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [presetEpoch, setPresetEpoch] = useState(0)
   const navigate = useNavigate()
+  const [datePreview, setDatePreview] = useState<'en' | 'fr' | undefined>(() => {
+    try {
+      const saved = sessionStorage.getItem('ao-date-language')
+      return saved === 'en' || saved === 'fr' ? saved : undefined
+    } catch {
+      return undefined
+    }
+  })
+  const dateLanguage = () => datePreview() ?? state().language
   useEffect(
     () => {
       stateRef.current = state()
@@ -1024,7 +1043,8 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
   ) => {
     markSaved()
     setOverlay(null)
-    navigate(`/${route}?v=${variant}`, {
+    const clean = new URLSearchParams(window.location.hash.split('?')[1]).get('clean') === '1'
+    navigate(`/${route}?v=${variant}${clean ? '&clean=1' : ''}`, {
       state: options.prototypeJump
         ? {
             prototypeJump: true,
@@ -1067,10 +1087,18 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
       type: 'set-submit-fail-next',
       value,
     })
-  const setIdvResult = (value: IdvResult) => {
-    const outcome = value === 'verified' ? 'passed' : value === 'retry' || value === 'failed' ? 'failed' : 'in_progress'
-    identityProvider.setOutcome('marie', outcome)
-    identityProvider.setOutcome('luc', outcome)
+  const setIdvResult = (value: IdvResult, signer = false) => {
+    const outcome =
+      value === 'assisted'
+        ? 'assisted'
+        : value === 'verified'
+          ? 'passed'
+          : value === 'retry' || value === 'failed'
+            ? 'failed'
+            : 'in_progress'
+    identityProvider.setOutcome(signer ? 'luc' : 'marie', outcome)
+    set(signer ? 'signerBranchVerification' : 'branchVerification', value === 'assisted')
+    if (signer) return
     update({
       type: 'set-idv-result',
       value,
@@ -1079,6 +1107,23 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
   const value = {
     get state() {
       return state()
+    },
+    get dateLanguage() {
+      return dateLanguage()
+    },
+    toggleDateLanguage() {
+      const next = dateLanguage() === 'en' ? 'fr' : 'en'
+      setDatePreview(next)
+      try {
+        sessionStorage.setItem('ao-date-language', next)
+      } catch {
+        // Keep the current preview usable when storage is unavailable.
+      }
+      showToast(
+        next === 'fr'
+          ? 'French date format (DD/MM/YYYY). Prototype text remains in English.'
+          : 'English date format (MM/DD/YYYY).',
+      )
     },
     set,
     setPackage,

@@ -290,6 +290,8 @@ describe('ReviewCards', () => {
     ]
     const triggerFor = (title: string) => screen.getByRole('button', { name: title })
 
+    for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'false')
+    await user.click(screen.getByRole('button', { name: 'Expand all sections' }))
     for (const title of titles) expect(triggerFor(title)).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Collapse all sections' })).toHaveTextContent('Collapse all')
 

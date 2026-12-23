@@ -263,6 +263,7 @@ legend { padding: 0; }
 .application-link-row .field-label { display: none; }
 .application-link-row .btn.secondary { border-width: 2px; }
 .screen-02-4-not-supported > button.card { border: 0; }
+.advisor-number { color: var(--color-blue800); font-size: 20px; font-weight: 600; }
 .advisor-option .grow { display: flex; flex-direction: column; gap: var(--spacing-s-xxsmall); }
 .advisor-option .grow > strong { font-size: 18px; line-height: 28px; }
 
@@ -332,19 +333,10 @@ legend { padding: 0; }
 .registration-fields > .field > :last-child { margin-top: auto; }
 .counter { text-align: right; color: var(--color-text-muted); font-size: 12px; line-height: 16px; }
 .date-field { container: date-field / inline-size; }
-.date-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 6rem; gap: 8px; align-items: end; max-width: 20.25rem; }
-.date-row:not(:has(> :nth-child(3))) { grid-template-columns: 4.5rem minmax(0, 1fr); max-width: 14.25rem; }
-.date-part { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.date-part > :is(.input, .select) { width: 100%; }
-/* Too narrow for three across (the month would truncate): day and month share a row, the year drops below. */
-@container date-field (width < 20rem) {
-  .date-row { grid-template-columns: 4.5rem minmax(0, 1fr); }
-  /* Year drops into the day column at the day's width, so both rows share the left and right edges (R-4). */
-  .date-row > .date-part:nth-child(3) { grid-column: 1; }
-  .date-row > .date-part:nth-child(3) .input { width: 100%; }
-  /* At the 72px day width a four-digit year needs 12px side padding to show whole; day matches so the digits line up. */
-  .date-row > .date-part:is(:nth-child(1), :nth-child(3)) .input { padding-inline: 12px; }
-}
+.date-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.date-part { width: 4.5rem; display: flex; flex-direction: column; gap: 4px; }
+.date-part:has(.select), .date-part:nth-child(3) { width: 6rem; }
+.date-part > :is(.input, .select) { width: 100%; padding-inline: 12px; }
 .date-part > span { font-size: 14px; line-height: 20px; color: var(--color-text-muted); }
 .month-year-field > legend { margin-bottom: var(--spacing-s-xsmall); }
 .month-year-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; gap: var(--spacing-s-xsmall); max-width: 20.25rem; }
@@ -543,6 +535,7 @@ legend { padding: 0; }
 .person-card.error { border: 2px solid var(--color-error); padding: 23px; }
 .person-card > .person-card { padding: 0; border: 0; gap: 0; box-shadow: none; }
 .person-card > .person-card.error { padding: 0; }
+.screen-05-3-signing > .alert.info, .status-column > .page-heading + .alert.info { background: white; border-inline-start: 4px solid var(--color-blue800); color: var(--color-text); }
 .screen-05-3-signing .conditional-question { gap: 8px; }
 .screen-06-5-idv-try-again .number-list { gap: 16px; }
 .screen-08-1-needs .choice-title, .screen-08-1b-use-case-opener .choice-title { font-size: 14px; line-height: 20px; white-space: nowrap; }
@@ -1406,7 +1399,11 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
 .tracker-signers li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 12px 16px; }
 .tracker-signers li + li { border-top: 1px solid var(--color-divider); }
 .tracker-signer-name { font-size: 14px; line-height: 20px; font-weight: 600; }
-.status-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.status-foot { display: flex; flex-direction: column; gap: 24px; }
+.account-downloads > a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-block: 16px; border-top: 1px solid var(--color-grey100); min-height: 48px; text-decoration: none; font-weight: 500; }
+.account-downloads > a > span:first-child { color: var(--color-text); }
+.account-downloads > a > span:last-child { display: inline-flex; align-items: center; gap: 8px; }
+.account-downloads > a:hover > span:last-child { text-decoration: underline; }
 .status-foot > p { max-width: 65ch; }
 
 /* DE-6 · Signer welcome (11-3): what Marie entered, privacy line, phone Start row. */

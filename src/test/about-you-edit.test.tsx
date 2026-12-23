@@ -40,7 +40,11 @@ test('About you in the left rail opens edit mode in the flow shell, updates name
   expect(document.getElementById('app-sidebar')).not.toBeNull()
   expect(screen.getByRole('heading', { name: 'Your details' })).toBeInTheDocument()
   expect(screen.queryByText(/Good news, you can apply online/i)).not.toBeInTheDocument()
-  expect(screen.queryByText(/National Bank’s Privacy Policy/i)).not.toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: /National Bank’s Privacy Policy/i })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  expect(screen.getByRole('checkbox', { name: /obtaining and using/i })).toHaveAttribute('aria-checked', 'true')
 
   // Mobile is read-only & verified; name is editable before IDV
   const mobile = screen.getByLabelText('Personal mobile number') as HTMLInputElement
@@ -121,7 +125,7 @@ test('After IDV is complete, legal name is hard-locked in About you, 05-2-person
     window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
   })
   await settle()
-  expect(screen.getByLabelText('First name')).toHaveAttribute('readonly')
+  expect(await screen.findByLabelText('First name')).toHaveAttribute('readonly')
   expect(screen.getByLabelText('Last name')).toHaveAttribute('readonly')
   expect(screen.getByLabelText('Date of birth')).toHaveAttribute('readonly')
   expect(screen.getByRole('button', { name: 'Save and return to review' })).toBeInTheDocument()

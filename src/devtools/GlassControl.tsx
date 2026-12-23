@@ -229,7 +229,6 @@ export function GlassControl(inputProps: { screen: ScreenDef }) {
       '06-1b-idv-error',
       '06-1c-idv-one-option',
       '06-2-idv-photo',
-      '06-3-idv-credit',
       '06-3d-idv-flinks',
       '06-3e-idv-flinks-error',
       '06-3f-idv-flinks-bank',
@@ -238,16 +237,19 @@ export function GlassControl(inputProps: { screen: ScreenDef }) {
   ) {
     actions.push(
       action('Result: Verified', () => {
-        setIdvResult('verified')
+        setIdvResult('verified', inputProps.screen.id === '11-6-signer-identity')
         go(inputProps.screen.id === '11-6-signer-identity' ? '11-7-signer-agreement' : '06-4-idv-verified')
       }),
       action('Result: Method failed', () => {
-        setIdvResult('retry')
-        go('06-1b-idv-error', 'error')
+        const signer = inputProps.screen.id === '11-6-signer-identity'
+        setIdvResult('retry', signer)
+        go(signer ? '11-6-signer-identity' : '06-1b-idv-error', 'error')
       }),
       action('Result: In branch', () => {
-        setIdvResult('failed')
-        go('06-6-idv-another-way')
+        const signer = inputProps.screen.id === '11-6-signer-identity'
+        setIdvResult('assisted', signer)
+        if (!signer) _App.setSection('you_id', { status: 'complete' })
+        go(signer ? '11-7-signer-agreement' : '07-1-tax-residency')
       }),
     )
   }
@@ -257,8 +259,18 @@ export function GlassControl(inputProps: { screen: ScreenDef }) {
         setSubmitFailNext(!_App.state.submitFailNext),
       ),
     )
-  if (['10-1-status-waiting-signer', '10-1b-reminder-sent'].includes(inputProps.screen.id))
-    actions.push(action('Luc signs', () => go('10-3-under-review')))
+  if (
+    ['09-4-submitted', '10-1-status-waiting-signer', '10-1b-reminder-sent'].includes(inputProps.screen.id) &&
+    _App.state.data.structure !== 'Sole proprietorship' &&
+    _App.state.data.lucSigner &&
+    !_App.state.data.lucSigned
+  )
+    actions.push(
+      action('Luc signs', () => {
+        set('lucSigned', true)
+        if (!_App.state.data.branchVerification && !_App.state.data.signerBranchVerification) go('10-3-under-review')
+      }),
+    )
   if (inputProps.screen.id === '10-3-under-review')
     actions.push(
       action('Bank requests a document', () => go('10-2-action-required')),

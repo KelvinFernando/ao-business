@@ -18,20 +18,15 @@ async function openScreen(route: string, query = 'clean=1') {
   return view
 }
 
-test('SafeID landing offers photo ID and credit file methods and opens remote verification info modal', async () => {
+test('SafeID offers photo ID and branch verification without credit-file prompts', async () => {
   const user = userEvent.setup()
   const view = await openScreen('06-1-idv-get-ready')
 
   expect(screen.getByRole('heading', { name: 'Verify your identity' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Take a photo of a piece of ID/i })).toBeEnabled()
-  expect(screen.getByRole('button', { name: /Verify your identity using your credit file/i })).toBeEnabled()
-
-  await user.click(screen.getByRole('button', { name: 'How we verify your identity remotely' }))
-  await settle()
-  expect(screen.getByRole('heading', { name: 'How we verify your identity remotely' })).toBeInTheDocument()
-
-  await user.click(screen.getByRole('button', { name: 'Close' }))
-  await settle()
+  expect(screen.queryByText(/credit file/i)).not.toBeInTheDocument()
+  expect(screen.queryByText('How we verify your identity remotely')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /verify at a branch/i })).toBeEnabled()
   await user.click(screen.getByRole('button', { name: /Take a photo of a piece of ID/i }))
   await settle()
 
@@ -53,36 +48,27 @@ test('SafeID landing offers photo ID and credit file methods and opens remote ve
   view.unmount()
 })
 
-test('SafeID credit file flow, switch-method modal, and Flinks fallback work in English', async () => {
+test('a failed photo check still offers a branch visit and continues to tax', async () => {
   const user = userEvent.setup()
   const view = await openScreen('06-1b-idv-error', 'v=error&clean=1')
-
-  expect(screen.getByText(/Sorry, we couldn’t verify your identity/i)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Take a photo of a piece of ID/i })).toBeDisabled()
-  expect(screen.getByRole('button', { name: /Verify your identity using your credit file/i })).toBeEnabled()
-
-  await user.click(screen.getByRole('button', { name: /Verify your identity using your credit file/i }))
+  await user.click(screen.getByRole('button', { name: /verify at a branch/i }))
   await settle()
-  expect(currentRouteId()).toBe('06-3-idv-credit')
+  expect(currentRouteId()).toBe('07-1-tax-residency')
+  const { identityProvider } = await import('../identity/IdentityProvider')
+  expect(await identityProvider.getStatus('marie')).toBe('assisted')
+  view.unmount()
+})
 
-  // Open switch-method modal and jump to Flinks
-  await user.click(screen.getByRole('button', { name: 'This method isn’t right for me' }))
-  await settle()
-  expect(screen.getByRole('heading', { name: 'Is this method not right for you?' })).toBeInTheDocument()
-
-  await user.click(screen.getByRole('button', { name: /Connect to another financial institution/i }))
-  await settle()
-  expect(currentRouteId()).toBe('06-3d-idv-flinks')
-  expect(screen.getByRole('heading', { name: 'Connect to another financial institution' })).toBeInTheDocument()
-
-  await user.click(screen.getByRole('button', { name: 'Continue' }))
-  await settle()
-  expect(currentRouteId()).toBe('06-3f-idv-flinks-bank')
-  expect(screen.getByRole('heading', { name: 'Connect to your institution' })).toBeInTheDocument()
-
-  await user.click(screen.getByRole('button', { name: /TD/i }))
-  await settle()
-  expect(currentRouteId()).toBe('06-4-idv-verified')
+test('a signer can return from photo instructions and choose a branch without claiming verification', async () => {
+  const user = userEvent.setup()
+  const view = await openScreen('11-6-signer-identity')
+  await user.click(screen.getByRole('button', { name: /Take a photo of a piece of ID/i }))
+  expect(screen.queryByText(/method isn’t right/)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Back' }))
+  await user.click(screen.getByRole('button', { name: /verify at a branch/i }))
+  expect(await screen.findByText('Verify your identity at a branch after signing')).toBeInTheDocument()
+  expect(screen.queryByText('Identity verification step completed')).not.toBeInTheDocument()
   view.unmount()
 })
 

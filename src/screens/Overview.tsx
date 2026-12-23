@@ -1,5 +1,5 @@
 import { Home } from '@lucide/solid'
-import { Alert, Button, Card, EditLink, LinkButton, StatusIcon } from '../components/ui'
+import { Button, Card, EditLink, LinkButton, StatusIcon } from '../components/ui'
 import { statusWord } from '../components/status'
 import {
   applicationSectionOrder,
@@ -78,6 +78,8 @@ const SECTION_COUNT = applicationSectionOrder.length
 
 /* One-line answer summary for a complete row. */
 const completeSummary = (model: DemoState, section: ApplicationSectionId) => {
+  if (section === 'you_id' && model.data.branchVerification)
+    return 'Visit a branch after submission to verify your identity'
   if (section === 'business') {
     const place = [text(model.data.city), text(model.data.province)].filter(Boolean).join(', ')
     return [text(model.data.structure), place, `${documentsFor(text(model.data.structure)).length} documents`]
@@ -106,7 +108,6 @@ function SectionRow(inputProps: {
   }
   edit?: () => void
   note?: string
-  alert?: boolean
   waitingOn?: string[]
   ready?: boolean
   gate?: boolean
@@ -121,7 +122,7 @@ function SectionRow(inputProps: {
       <StatusIcon status={icon()} ready={inputProps.ready ?? false} />
       <div class="overview-row-copy">
         <h3>{inputProps.title}</h3>
-        <p class={`small ${(inputProps.alert ?? false) ? 'overview-row-reason' : 'muted'}`}>
+        <p class="small muted">
           {statusWord(inputProps.status, {
             waitingOn: inputProps.waitingOn,
             ready: inputProps.ready ?? false,
@@ -202,9 +203,8 @@ export function OverviewScreen() {
       return (
         <SectionRow
           title={label}
-          status={available ? current.status : 'locked'}
+          status={available ? (current.status === 'needs_attention' ? 'in_progress' : current.status) : 'locked'}
           detail={detail}
-          alert={attention}
           waitingOn={current.waitingOn}
           action={
             isNext
@@ -274,13 +274,6 @@ export function OverviewScreen() {
         title={returning() ? `Welcome back, ${firstName()}` : 'Your application'}
         lead={lead()}
       />
-      {returning() && (
-        <div aria-live="polite">
-          <Alert title="Since you were last here">
-            We confirmed Boulangerie Laval inc. with the Quebec business registry. Nothing else changed.
-          </Alert>
-        </div>
-      )}
       <Card class="overview-list-card" aria-labelledby="overview-list-title">
         <div class="overview-list-heading">
           <h2 id="overview-list-title">Your application</h2>

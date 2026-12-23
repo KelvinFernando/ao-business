@@ -1,3 +1,4 @@
+import { reviewDocuments } from '../config/accountDocuments'
 import { activitiesOf } from '../flow/activities'
 import { useState, type ViewContent } from '../runtime'
 import { Button as UiButton } from '@ui-sdk/solid/button'
@@ -38,7 +39,7 @@ import {
   type PackageId,
 } from '../state/AppState'
 import { registrationsOf } from '../flow/registrations'
-import { formatLongDate } from '../components/dates'
+import { formatDate, formatDateParts } from '../components/dates'
 import {
   COMBINED_AGREEMENT_CHECK,
   PACKAGE_NAMES,
@@ -538,7 +539,8 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
         setSubmitFailNext(false)
         go('09-5-submit-failed', 'failed')
       } else {
-        if (!(inputProps.signer ?? false)) markSubmitted()
+        if (inputProps.signer) set('lucSigned', true)
+        else markSubmitted()
         go((inputProps.signer ?? false) ? '11-8-signer-done' : '09-4-submitted')
       }
     }, 1200)
@@ -589,9 +591,19 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
               ['Name', `${text(_App4.state.data.signerFirstName)} ${text(_App4.state.data.signerLastName)}`],
               [
                 'Date of birth',
-                `${text(_App4.state.data.signerDobDay)} ${text(_App4.state.data.signerDobMonth)} ${text(_App4.state.data.signerDobYear)}`,
+                formatDateParts(
+                  text(_App4.state.data.signerDobDay),
+                  text(_App4.state.data.signerDobMonth),
+                  text(_App4.state.data.signerDobYear),
+                  _App4.dateLanguage,
+                ),
               ],
-              ['Home address', text(_App4.state.data.signerHomeAddress)],
+              [
+                'Home address',
+                [text(_App4.state.data.signerHomeUnit), text(_App4.state.data.signerHomeAddress)]
+                  .filter(Boolean)
+                  .join(', '),
+              ],
               [
                 'Occupation',
                 `${text(_App4.state.data.signerOccupation)} · ${text(_App4.state.data.signerEmployment)} since ${text(_App4.state.data.signerOccupationYear, '2016')}`,
@@ -601,10 +613,14 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
               ['Account', accountName()],
             ]}
           />
-          <Badge tone="success">
-            <Check size={14} />
-            Identity verification step completed
-          </Badge>
+          {_App4.state.data.signerBranchVerification === true ? (
+            <Alert title="Verify your identity at a branch after signing">Bring valid photo ID.</Alert>
+          ) : (
+            <Badge tone="success">
+              <Check size={14} />
+              Identity verification step completed
+            </Badge>
+          )}
           <div class="row">
             <LinkButton onClick={() => go('11-5-signer-personal-info')}>Edit your details</LinkButton>
             <span class="small muted">
@@ -687,7 +703,7 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
       <Card title="Electronic signature">
         <div class="form-row">
           <Field label="Full legal name" value={expected()} onChange={() => {}} readonly />
-          <Field label="Date" value="May 12, 2025" onChange={() => {}} readonly />
+          <Field label="Date" value={formatDate(new Date(), _App4.dateLanguage)} onChange={() => {}} readonly />
         </div>
         <Field
           id="signature"
@@ -783,29 +799,6 @@ export function SigningAuthorityLater() {
 const joinNames = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 const masked = (number: string) => `*** *** ${number.replace(/\D/g, '').slice(-3)}`
-const months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-/** “March 14, 2019” from a registration's day/month/year, or from “14 March 2019”. */
-const longDate = (day = '', month = '', year = '') => {
-  const name = /^\d+$/.test(month) ? (months[Number(month) - 1] ?? '') : month
-  return name && year ? `${name}${day ? ` ${Number(day)}` : ''}, ${year}` : ''
-}
-const dateFromText = (value: string) => {
-  const [day, month, year] = value.split(' ')
-  return year ? longDate(day, month, year) : value
-}
 const REVIEW_SECTION_IDS = ['business', 'people', 'signing', 'you', 'identity', 'tax'] as const
 type ReviewSectionId = (typeof REVIEW_SECTION_IDS)[number]
 
@@ -875,6 +868,8 @@ export function ReviewCards() {
   const toggleAll = () => setOpenIds(allOpen() ? new Set<ReviewSectionId>() : new Set(REVIEW_SECTION_IDS))
   const edit = (route: string) => () => go(route, 'edit-review')
   const marie = () => _App5.state.people.find((person) => person.primary)
+  const branch = () => _App5.state.data.branchVerification === true
+  const date = (day = '', month = '', year = '') => formatDateParts(day, month, year, _App5.dateLanguage)
   const language = () => (_App5.state.language === 'fr' ? 'Français' : 'English')
   const isRegistered = () => text(_App5.state.data.isRegistered, 'Yes')
   const registrations = () =>
@@ -883,10 +878,7 @@ export function ReviewCards() {
       : []
   const [primary] = registrations()
   const registeredOn = () =>
-    primary
-      ? longDate(primary.dateDay, primary.dateMonth, primary.dateYear) ||
-        dateFromText(text(_App5.state.data.incorporationDate))
-      : ''
+    primary ? date(primary.dateDay ?? '14', primary.dateMonth ?? 'March', primary.dateYear ?? '2019') : ''
   const corporation = () => text(_App5.state.data.structure).startsWith('Corporation')
   const isSoleProp = () => text(_App5.state.data.structure) === 'Sole proprietorship'
   const visiblePeople = () =>
@@ -934,9 +926,8 @@ export function ReviewCards() {
       .filter(Boolean)
       .join(', ')
   const businessMoveDate = () =>
-    [text(_App5.state.data.businessMoveMonth), text(_App5.state.data.businessMoveYear)].filter(Boolean).join(' ')
-  const homeMoveDate = () =>
-    [text(_App5.state.data.homeMoveMonth), text(_App5.state.data.homeMoveYear)].filter(Boolean).join(' ')
+    date('', text(_App5.state.data.businessMoveMonth), text(_App5.state.data.businessMoveYear))
+  const homeMoveDate = () => date('', text(_App5.state.data.homeMoveMonth), text(_App5.state.data.homeMoveYear))
   const rawRevenue = () => text(_App5.state.data.revenue).trim()
   const formattedRevenue = () =>
     rawRevenue() ? (rawRevenue().startsWith('$') ? rawRevenue() : `$${rawRevenue()}`) : 'Not answered'
@@ -1007,8 +998,18 @@ export function ReviewCards() {
             ],
             ['Own or rent the property', ownLease()],
             ...(businessMoveDate() ? [['At this location since', businessMoveDate()] as [string, string]] : []),
-            ['Operating since', text(_App5.state.data.operatingSince)],
-            ['Fiscal year end', text(_App5.state.data.fiscalYearEnd)],
+            [
+              'Operating since',
+              date(
+                text(_App5.state.data.startDay, '1'),
+                text(_App5.state.data.startMonth, 'May'),
+                text(_App5.state.data.startYear, '2019'),
+              ),
+            ],
+            [
+              'Fiscal year end',
+              date(text(_App5.state.data.fiscalDay, '31'), text(_App5.state.data.fiscalMonth, 'December')),
+            ],
             ['People working in the business', _App5.state.employees ?? 'Not answered'],
             ['Expected annual revenue', formattedRevenue()],
           ]}
@@ -1087,10 +1088,6 @@ export function ReviewCards() {
             ['Opening accounts', text(_App5.state.data.openingSigners)],
             ['Day-to-day transactions', daySigners()],
             ['Loans and credit', text(_App5.state.data.loanSigners)],
-            [
-              'Signing Authority Resolution',
-              daySigners() === 'One signer' ? 'Not required' : 'You’ll upload it after you submit',
-            ],
           ]}
         />
       </ReviewCard>
@@ -1106,7 +1103,10 @@ export function ReviewCards() {
           items={[
             ['Email', text(_App5.state.data.email)],
             ['Mobile phone', maskedPhone(marie()?.mobile ?? '')],
-            ['Home address', text(_App5.state.data.homeAddress)],
+            [
+              'Home address',
+              [text(_App5.state.data.homeUnit), text(_App5.state.data.homeAddress)].filter(Boolean).join(', '),
+            ],
             ...(homeMoveDate() ? [['At this location since', homeMoveDate()] as [string, string]] : []),
             [
               'Mailing address',
@@ -1127,28 +1127,34 @@ export function ReviewCards() {
       <ReviewCard
         id="identity"
         title="Identity verification"
-        summary="Completed · locked"
-        icon={<Lock size={16} aria-hidden="true" />}
+        summary={branch() ? 'Branch visit required after submission' : 'Completed · locked'}
+        icon={branch() ? undefined : <Lock size={16} aria-hidden="true" />}
         class="review-identity"
         open={openIds().has('identity')}
         onOpenChange={setCardOpen('identity')}
       >
-        <Badge tone="success">
-          <Lock size={14} aria-hidden="true" />
-          Identity verification step completed
-        </Badge>
-        <p>These details are now locked in and can’t be changed.</p>
-        <div class="review-locked-panel">
-          <DefinitionGrid
-            items={[
-              ['Legal name', `${text(_App5.state.data.firstName)} ${text(_App5.state.data.lastName)}`],
-              ['Date of birth', `** / ** / ${text(_App5.state.data.dobYear)}`],
-            ]}
-          />
-        </div>
-        <p class="small muted">
-          If your legal name or date of birth is wrong, call us at <span class="phone">{PHONE}</span>.
-        </p>
+        {branch() ? (
+          <p>After you submit, bring valid photo ID to a National Bank branch to verify your identity.</p>
+        ) : (
+          <>
+            <Badge tone="success">
+              <Lock size={14} aria-hidden="true" />
+              Identity verification step completed
+            </Badge>
+            <p>These details are now locked in and can’t be changed.</p>
+            <div class="review-locked-panel">
+              <DefinitionGrid
+                items={[
+                  ['Legal name', `${text(_App5.state.data.firstName)} ${text(_App5.state.data.lastName)}`],
+                  ['Date of birth', `** / ** / ${text(_App5.state.data.dobYear)}`],
+                ]}
+              />
+            </div>
+            <p class="small muted">
+              If your legal name or date of birth is wrong, call us at <span class="phone">{PHONE}</span>.
+            </p>
+          </>
+        )}
       </ReviewCard>
       <ReviewCard
         id="tax"
@@ -1172,7 +1178,6 @@ export function ReviewCards() {
             ],
             ['Intended use of the account', accountUses().length ? accountUses().join(', ') : 'Not answered'],
             ['Source of opening funds', fundSources().length ? fundSources().join(', ') : 'Not answered'],
-            ['Account used on behalf of someone else', text(_App5.state.data.thirdParty, 'Not answered')],
             [
               'Politically exposed person',
               pep() === 'No' ? 'No one in this application' : text(_App5.state.data.pep, 'Not answered'),
@@ -1191,25 +1196,19 @@ export function ReviewCards() {
    Legal-pending wording sits behind flags in placeholders.ts (OQ-87). The signer's agreement (11-7) stays on AgreementForm. */
 export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
   const _App6 = useApp()
-  const { set, go, showToast, setSubmitFailNext, markSubmitted } = _App6
+  const { set, go, setSubmitFailNext, markSubmitted } = _App6
   const marie = () => _App6.state.people.find((person) => person.primary)
   const expected = () => (marie() ? `${marie()!.firstName} ${marie()!.lastName}` : 'Marie Tremblay')
   const hasInvitees = () =>
     text(_App6.state.data.structure) !== 'Sole proprietorship' &&
     _App6.state.people.some((person) => person.signer && !person.primary)
-  const checks = () => boolArray(_App6.state.data.agreementChecks, 3)
+  const checks = () => boolArray(_App6.state.data.agreementChecks, reviewDocuments.length)
   const signature = () => text(_App6.state.data.signature)
   const documentLanguage = () =>
     text(_App6.state.data.documentLanguage) || (_App6.state.language === 'fr' ? 'Français' : 'English')
   const [attempts, setAttempts] = useState(0)
   const [busy, setBusy] = useState(false)
   const attempted = () => attempts() > 0
-  // Privacy Notice stays until Legal confirms (board Q), so the copy says 3 documents.
-  const docs = [
-    ['Account Agreement for business banking', '24'],
-    ['Fee Guide for business services', '12'],
-    ['Privacy Notice', '6'],
-  ]
   const combinedError = 'Confirm that you have read the documents.'
   const missing = () =>
     COMBINED_AGREEMENT_CHECK
@@ -1220,7 +1219,8 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
           .map((check, index) => (!check ? index : -1))
           .filter((index) => index >= 0)
   const signatureValid = () => signature().trim().toLowerCase() === expected().toLowerCase()
-  const [today] = useState(() => formatLongDate(new Date())) // signature date: today, fixed for this visit
+  const signedOn = new Date()
+  const today = () => formatDate(signedOn, _App6.dateLanguage)
   const submit = () => {
     setAttempts((count) => count + 1)
     if (missing().length || !signatureValid()) return
@@ -1239,7 +1239,9 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
   const errorItems = () => [
     ...missing().map((index) => ({
       id: `agreement-check-${index}`,
-      label: COMBINED_AGREEMENT_CHECK ? combinedError : `Confirm that you have read the ${docs[index][0]}.`,
+      label: COMBINED_AGREEMENT_CHECK
+        ? combinedError
+        : `Confirm that you have read the ${reviewDocuments[index].name}.`,
     })),
     ...(!signatureValid()
       ? [
@@ -1253,6 +1255,9 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
   const statement = () =>
     `By signing, you confirm that your answers are accurate and complete, and that you’re authorized to open this account for ${_App6.state.legalName}${_App6.state.legalName.endsWith('.') ? '' : '.'} National Bank will verify your identity and may share information with fraud-prevention services.`
   const after = () => [
+    ...(_App6.state.data.branchVerification
+      ? ['Visit a National Bank branch with valid photo ID to verify your identity.']
+      : []),
     ...(hasInvitees() ? ['We’ll email anyone you listed as a signer so they can verify their identity.'] : []),
     `We’ll review your application and make a decision. This usually takes ${REVIEW_TIME}.`,
     'If your account is opened, we’ll text your sign-in credentials for online banking for business to the mobile number you provided earlier in the application.',
@@ -1265,7 +1270,7 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
       <PageHeader
         eyebrow="Review and submit · Part 2 of 2"
         title="Sign and submit your application"
-        lead={`You’re signing for ${_App6.state.legalName} as its ${(marie()?.title ?? 'President').toLowerCase()} and an authorized signer. Read the 3 documents, confirm each one, then sign with your full legal name.`}
+        lead={`You’re signing for ${_App6.state.legalName} as its ${(marie()?.title ?? 'President').toLowerCase()} and an authorized signer. Read both documents, confirm you understand them, then sign with your full legal name.`}
       />
       {(inputProps.failed ?? false) && (
         <Alert tone="error" title="We couldn’t submit your application">
@@ -1295,7 +1300,7 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
         subtitle="Open each document to read it. You can download or print a copy if needed."
       >
         <ul class="sign-docs">
-          {docs.map(([name, pages]) => (
+          {reviewDocuments.map(({ name, pages, href }) => (
             <li>
               <FileText size={24} class="sign-doc-icon" aria-hidden="true" />
               <strong class="sign-doc-name">{name}</strong>
@@ -1303,16 +1308,16 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
               <span class="sign-doc-actions">
                 <a
                   class="link"
-                  href="about:blank"
+                  href={href}
                   target="_blank"
                   rel="noopener"
                   aria-label={`Open ${name} (PDF, opens in a new tab)`}
                 >
                   Open
                 </a>
-                <LinkButton aria-label={`Download PDF of ${name}`} onClick={() => showToast('PDF download started')}>
+                <a class="link" href={href} download aria-label={`Download PDF of ${name}`}>
                   Download PDF
-                </LinkButton>
+                </a>
                 <LinkButton aria-label={`Print ${name}`} onClick={() => window.print()}>
                   Print
                 </LinkButton>
@@ -1324,15 +1329,17 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
           <Checkbox
             id="agreement-check-0"
             checked={checks().every(Boolean)}
-            onChange={(value) => set('agreementChecks', [value, value, value])}
-            label={`I have read and understand the ${docs
-              .slice(0, -1)
-              .map(([name]) => name)
-              .join(', the ')} and the ${docs[docs.length - 1][0]}.`}
+            onChange={(value) =>
+              set(
+                'agreementChecks',
+                reviewDocuments.map(() => value),
+              )
+            }
+            label={`I have read and understand the ${reviewDocuments.map(({ name }) => name).join(' and the ')}.`}
             error={attempted() && missing().length ? combinedError : undefined}
           />
         ) : (
-          docs.map(([name], index) => (
+          reviewDocuments.map(({ name }, index) => (
             <Checkbox
               id={`agreement-check-${index}`}
               checked={checks()[index]}

@@ -18,7 +18,8 @@ page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`))
 page.on('console', (message) => {
   if (message.type() === 'error') errors.push(`console: ${message.text()}`)
 })
-await mkdir(`${root}validation`, { recursive: true })
+const validationDir = process.env.VALIDATION_DIR ?? `${root}validation`
+await mkdir(validationDir, { recursive: true })
 const failures = []
 page.setDefaultTimeout(5000)
 await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }))
@@ -52,7 +53,7 @@ for (const route of [
   '11-5-signer-personal-info',
 ]) {
   await page.goto(`http://127.0.0.1:4173/#/${route}?v=default`)
-  await page.screenshot({ path: `${root}validation/${route}.png`, fullPage: false })
+  await page.screenshot({ path: `${validationDir}/${route}.png`, fullPage: false })
 }
 const clickButton = async (name) => {
   await page.getByRole('button', { name, exact: true }).click()
@@ -74,11 +75,9 @@ if (!page.url().includes('02-1-prequal')) failures.push('happy path: start did n
 const PREQUAL_START_BLANK = /PREQUAL_START_BLANK = true/.test(
   await readFile(new URL('../src/config/placeholders.ts', import.meta.url), 'utf8'),
 )
-// Audit N5 (PREQUAL_START_BLANK): a fresh start shows the ownership confirmation and four gates unanswered, and Continue asks for answers first.
-// This used to click Continue straight away on pre-answered gates.
-const prequalGroups = ['applicantIsOwnerSigner', 'signersAllOwners', 'onBehalf', 'usedForTrust']
-const checkedGates = await page.locator('.question-row input[type=radio]:checked').count()
-if (checkedGates !== (PREQUAL_START_BLANK ? 0 : prequalGroups.length))
+const prequalGroups = ['applicantOwner', 'applicantSigner', 'signersAllOwners', 'onBehalf', 'usedForTrust']
+const checkedGates = await page.locator('.question-cards input[type=radio]:checked').count()
+if (checkedGates !== (PREQUAL_START_BLANK ? 0 : prequalGroups.length + 1))
   failures.push(`prequal: fresh start has ${checkedGates} answered gates`)
 if (PREQUAL_START_BLANK) {
   await clickButton('Continue')
@@ -122,9 +121,9 @@ await page.goto('http://127.0.0.1:4173/#/07-1-tax-residency?v=default')
 await page.waitForTimeout(100)
 if (!page.url().includes('01-0-overview')) failures.push('linear: direct URL skipped Business')
 await page.goto('http://127.0.0.1:4173/#/02-1-prequal?v=default')
-await page.locator('#businessOwnershipConfirmed').getByText('No, one or more doesn’t apply', { exact: true }).click()
+await page.getByText('No, one or more doesn’t apply', { exact: true }).click()
 await clickButton('Continue')
-if (!page.url().includes('02-3-assistance')) failures.push('prequal: more than 4 owners did not stop the digital route')
+if (!page.url().includes('02-3-assistance')) failures.push('prequal: failed ownership confirmation did not stop the digital route')
 if ((await page.getByRole('button', { name: /change my answers/i }).count()) !== 0)
   failures.push('not eligible: Change my answers should be removed')
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=midway')
@@ -291,20 +290,14 @@ if ((await page.locator('h1').textContent()) !== 'Sign and submit your applicati
 await clickButton('Sign and submit application')
 await page.waitForTimeout(1350)
 if (!page.url().includes('09-4-submitted')) failures.push('agreement: retry after failure did not succeed')
-// 09-4: no tokens, long dates, shared tracker. Merge board P14 brings back the "Waiting for another signer" badge
-// and uses each person's pronouns (Luc he/him), so the old pronoun ban is gone.
 const submittedText = await page.locator('main').innerText()
 if (/\{[^}]*\}/.test(submittedText)) failures.push('09-4: {token} visible')
 if (/dashboard/i.test(submittedText)) failures.push('09-4: "dashboard" still shown')
-if (!/Waiting for another signer/.test(submittedText)) failures.push('09-4: Waiting for another signer badge missing')
+if (/Waiting for another signer/.test(submittedText) || !/Send reminder/.test(submittedText))
+  failures.push('09-4: expected an inline reminder instead of a waiting banner')
 if ((await page.locator('main .status-tracker .status-stage').count()) !== 4)
   failures.push('09-4: shared StatusTracker missing')
-if (
-  !/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}, \d{2}:\d{2}/.test(
-    submittedText,
-  )
-)
-  failures.push('09-4: submitted date is not Month D, YYYY')
+if (!/\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}/.test(submittedText)) failures.push('09-4: expected MM/DD/YYYY and time')
 // Fix 2 · N3: the lead never prints a double period after a legal name ending in "." (inc.).
 if (/\.\./.test(submittedText)) failures.push('09-4: double period ("inc..") in text')
 // Fix 1 · item 6: status meta lines and the tracker carry no {tokens}; item 1 on status pages.
@@ -353,7 +346,7 @@ if (/\{Next step 2\}|\{Short explanation\}/.test(await page.locator('main').inne
   failures.push('10-4: {Next step 2} still shown')
 await page.goto('http://127.0.0.1:4173/#/10-1-status-waiting-signer?v=default')
 await clickButton('Update Luc’s contact details')
-// A1: the next row needing attention names the problem in --color-warning at 14px.
+// Keep the specific issue alongside the neutral status.
 await page.goto('http://127.0.0.1:4173/#/01-0-overview?v=midway')
 await page.waitForTimeout(100)
 if (
@@ -361,22 +354,9 @@ if (
   (await page.locator('.overview-row .btn').textContent())?.trim() !== 'Fix ownership in Owners and signers'
 )
   failures.push('overview: midway next action is not Fix ownership in Owners and signers')
-const reason = await page
-  .locator('.overview-row-reason')
-  .first()
-  .evaluate((element) => ({
-    text: element.textContent,
-    color: getComputedStyle(element).color,
-    size: getComputedStyle(element).fontSize,
-    token: getComputedStyle(document.documentElement).getPropertyValue('--color-warning').trim(),
-  }))
-if (
-  !reason.text.includes('15% of the business isn’t assigned to anyone') ||
-  reason.size !== '14px' ||
-  reason.color !== 'rgb(204, 54, 0)' ||
-  reason.token.toUpperCase() !== '#CC3600'
-)
-  failures.push(`overview: attention reason wrong ${JSON.stringify(reason)}`)
+const reason = await page.locator('.overview-row.is-next').innerText()
+if (!reason.includes('15% of the business isn’t assigned to anyone') || !reason.includes('In progress'))
+  failures.push(`overview: incomplete section needs a clear reason ${reason}`)
 // A30: the status tracker has four stages and names who still has to sign.
 await page.goto('http://127.0.0.1:4173/#/10-1-status-waiting-signer?v=default')
 await page.waitForTimeout(100)
@@ -512,8 +492,6 @@ const intentionalTokens = new Set([
   '{Accepted document 1}',
   '{Accepted document 2}',
   '{Accepted document 3}',
-  // Merge board P7 / Q: the 2-signer alert body stays a placeholder until Content supplies it.
-  '{Placeholder copy}',
   '{document requested}',
   '{what happens}',
   '{last 4}',

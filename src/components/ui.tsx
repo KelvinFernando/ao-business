@@ -53,8 +53,8 @@ import { Radio, RadioGroup } from '@ui-sdk/solid/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/solid/select'
 import { Textarea } from '@ui-sdk/solid/textarea'
 import { useApp, type Status } from '../state/AppState'
-import { REVIEW_TIME, UPLOAD_LIMIT } from '../config/placeholders'
-import { formatLongDate, formatTime, submittedAt } from './dates'
+import { REVIEW_TIME, UPLOAD_LIMIT, REMINDER_WAIT_HOURS } from '../config/placeholders'
+import { formatDate, MONTH_NAMES, formatTime, submittedAt } from './dates'
 import { showsReadyGlyph, statusWord } from './status'
 export function Button(
   inputProps: import('solid-js').ComponentProps<typeof UiButton> & {
@@ -117,15 +117,10 @@ export function StatusIcon(inputProps: { status: Status; ready?: boolean }) {
           stroke-linejoin="round"
         />
       </>
-    ) : inputProps.status === 'in_progress' ? (
+    ) : inputProps.status === 'in_progress' || inputProps.status === 'needs_attention' ? (
       <>
         <circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="var(--color-primary)" stroke-width="2" />
         <path d="M12 4a8 8 0 0 1 0 16z" fill="var(--color-primary)" />
-      </>
-    ) : inputProps.status === 'needs_attention' ? (
-      <>
-        <path d="M12 2.5L22.5 21h-21z" fill="var(--color-warning)" />
-        <path d="M12 9v5M12 17v.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
       </>
     ) : inputProps.status === 'waiting' ? (
       <>
@@ -509,7 +504,13 @@ function SelectList(inputProps: {
       placeholder={inputProps.placeholder}
     >
       <SelectTrigger id={inputProps.id} class={inputProps.class} {...props()}>
-        <SelectValue />
+        <SelectValue>
+          {(state) =>
+            inputProps.options === MONTH_NAMES && inputProps.value
+              ? String(MONTH_NAMES.indexOf(inputProps.value) + 1).padStart(2, '0')
+              : state.label
+          }
+        </SelectValue>
         <ChevronDown size={20} aria-hidden="true" />
       </SelectTrigger>
       <SelectContent class="select-list">
@@ -763,20 +764,6 @@ export function NumberStepper(inputProps: {
     </NumberInput>
   )
 }
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
 export function DateField(inputProps: {
   label: string
   day: string
@@ -787,31 +774,42 @@ export function DateField(inputProps: {
   onYear?: (value: string) => void
   yearOptional?: boolean
 }) {
+  const app = useApp()
+  const day = () => (
+    <div class="date-part">
+      <span aria-hidden="true">Day</span>
+      <Input
+        class="input"
+        aria-label={`${inputProps.label} day`}
+        inputmode="numeric"
+        maxlength={2}
+        value={inputProps.day}
+        placeholder="DD"
+        onBlur={() => {
+          if (/^\d$/.test(inputProps.day)) inputProps.onDay(inputProps.day.padStart(2, '0'))
+        }}
+        onValueChange={inputProps.onDay}
+      />
+    </div>
+  )
+  const month = () => (
+    <div class="date-part">
+      <span aria-hidden="true">Month</span>
+      <SelectList
+        class="select"
+        aria-label={`${inputProps.label} month`}
+        value={inputProps.month}
+        onChange={inputProps.onMonth}
+        options={MONTH_NAMES}
+      />
+    </div>
+  )
   return (
     <FieldSet class="field full date-field">
       <FieldLegend class="field-label">{inputProps.label}</FieldLegend>
       <div class="date-row">
-        <div class="date-part">
-          <span aria-hidden="true">Day</span>
-          <Input
-            class="input"
-            aria-label={`${inputProps.label} day`}
-            inputmode="numeric"
-            maxlength={2}
-            value={inputProps.day}
-            onValueChange={inputProps.onDay}
-          />
-        </div>
-        <div class="date-part">
-          <span aria-hidden="true">Month</span>
-          <SelectList
-            class="select"
-            aria-label={`${inputProps.label} month`}
-            value={inputProps.month}
-            onChange={inputProps.onMonth}
-            options={MONTHS}
-          />
-        </div>
+        {app.dateLanguage === 'fr' ? day() : month()}
+        {app.dateLanguage === 'fr' ? month() : day()}
         {!(inputProps.yearOptional ?? false) && (
           <div class="date-part">
             <span aria-hidden="true">Year</span>
@@ -852,7 +850,7 @@ export function MonthYearField(inputProps: {
           aria-label={`${inputProps.label} month`}
           value={inputProps.month}
           onChange={inputProps.onMonth}
-          options={MONTHS}
+          options={MONTH_NAMES}
           placeholder="Month"
         />
         <Input
@@ -947,7 +945,7 @@ export function StructuredAddressFields(inputProps: {
             option.city.toLowerCase().includes(queryLower()) ||
             option.postal.toLowerCase().includes(queryLower()),
         )
-  const list = () => (filtered().length > 0 || (inputProps.noResults ?? false) ? filtered() : inputProps.suggestions)
+  const list = filtered
   return (
     <div class="structured-address">
       <div class="address-lookup">
@@ -989,6 +987,7 @@ export function StructuredAddressFields(inputProps: {
             <div class="address-input">
               <ComboboxInput
                 id={`${inputProps.idPrefix}-street`}
+                autocomplete={`section-${inputProps.idPrefix} address-line1`}
                 class={`input ${(inputProps.errors ?? {}).street ? 'error' : ''}`}
                 placeholder="Start typing an address"
               />
@@ -1019,6 +1018,7 @@ export function StructuredAddressFields(inputProps: {
       </div>
       <Field
         id={`${inputProps.idPrefix}-unit`}
+        autocomplete={`section-${inputProps.idPrefix} address-line2`}
         label={inputProps.unitLabel ?? 'Unit or suite (optional)'}
         width="w200"
         value={inputProps.unit}
@@ -1027,6 +1027,7 @@ export function StructuredAddressFields(inputProps: {
       <div class="form-row">
         <Field
           id={`${inputProps.idPrefix}-city`}
+          autocomplete={`section-${inputProps.idPrefix} address-level2`}
           label="City"
           width="w296"
           value={inputProps.city}
@@ -1046,6 +1047,7 @@ export function StructuredAddressFields(inputProps: {
       </div>
       <Field
         id={`${inputProps.idPrefix}-postal`}
+        autocomplete={`section-${inputProps.idPrefix} postal-code`}
         label="Postal code"
         width="w200"
         value={inputProps.postal}
@@ -1265,17 +1267,33 @@ export function StatusTracker(inputProps: {
   title?: string
   compact?: boolean
   viewer?: 'applicant' | 'signer'
+  reminder?: boolean
 }) {
   const _App2 = useApp()
   const at = () => submittedAt(_App2.state.submitted)
-  const day = () => formatLongDate(at())
-  const signers = () => _App2.state.people.filter((person) => person.signer)
-  const others = () => signers().filter((person) => !person.primary)
+  const day = () => formatDate(at(), _App2.dateLanguage)
+  const submitted = () => inputProps.mode === 'submitted'
+  const branch = () => submitted() && _App2.state.data.branchVerification === true
+  const signers = () =>
+    _App2.state.people.filter(
+      (person) => person.signer && (person.primary || _App2.state.data.structure !== 'Sole proprietorship'),
+    )
+  const hasSigned = (id: string) => _App2.state.data[id + 'Signed'] === true
+  const signerCheckPending = () =>
+    submitted() &&
+    _App2.state.data.signerBranchVerification === true &&
+    signers().some((person) => person.id === 'luc' && hasSigned(person.id))
+  const reminded = (id: string) =>
+    (inputProps.reminder && id === 'luc') || Number(_App2.state.data[id + 'ReminderUntil']) > Date.now()
+  const remind = (id: string) => _App2.set(id + 'ReminderUntil', Date.now() + REMINDER_WAIT_HOURS * 3600000)
+  const others = () => signers().filter((person) => !person.primary && !hasSigned(person.id))
   const applicant = () => _App2.state.people.find((person) => person.primary)
   const isYou = (person: { primary?: boolean }) =>
     (inputProps.viewer ?? 'applicant') === 'signer' ? !person.primary : Boolean(person.primary)
   const signersSigning = () =>
-    (inputProps.mode ?? 'waiting') === 'waiting' || (inputProps.mode ?? 'waiting') === 'submitted'
+    (inputProps.mode ?? 'waiting') === 'waiting' ||
+    (submitted() && (others().length > 0 || branch() || signerCheckPending()))
+  const reviewing = () => inputProps.mode === 'review' || (submitted() && !signersSigning())
   const signed = () => (signersSigning() ? signers().length - others().length : signers().length)
   const active = () =>
     signersSigning()
@@ -1301,11 +1319,15 @@ export function StatusTracker(inputProps: {
       state: `${day()}, ${formatTime(at())}`,
     },
     {
-      title: 'Signers verify and sign',
+      title: branch() || signerCheckPending() ? 'Identity verification and signatures' : 'Signers verify and sign',
       state: signersSigning()
-        ? (inputProps.mode ?? 'waiting') === 'submitted'
-          ? `${others().length} left`
-          : `${signed()} of ${signers().length} done`
+        ? branch()
+          ? 'Branch visit required'
+          : signerCheckPending()
+            ? 'Identity check pending'
+            : submitted()
+              ? `${others().length} left`
+              : `${signed()} of ${signers().length} done`
         : undefined,
       detail: signersSigning() ? undefined : namesSigned(),
     },
@@ -1314,16 +1336,16 @@ export function StatusTracker(inputProps: {
       state:
         (inputProps.mode ?? 'waiting') === 'action'
           ? 'Paused · waiting for you'
-          : (inputProps.mode ?? 'waiting') === 'review'
+          : reviewing()
             ? 'In progress'
             : undefined,
       detail:
         (inputProps.mode ?? 'waiting') === 'action'
           ? 'Send the document we asked for. The date is in the request above.'
-          : (inputProps.mode ?? 'waiting') === 'review'
+          : reviewing()
             ? 'We’re reviewing. Nothing is needed from you.'
             : signersSigning()
-              ? `Starts when everyone has signed. Usually ${REVIEW_TIME}.`
+              ? `Starts after all signatures and identity checks are complete. Usually ${REVIEW_TIME}.`
               : undefined,
     },
     {
@@ -1345,15 +1367,7 @@ export function StatusTracker(inputProps: {
     },
   ]
   return (
-    <Card
-      class={`status-tracker ${inputProps.mode ?? 'waiting'}`}
-      title={inputProps.title ?? 'Where things stand'}
-      subtitle={
-        (inputProps.mode ?? 'waiting') === 'submitted'
-          ? 'Application status: waiting for signers to complete their information.'
-          : undefined
-      }
-    >
+    <Card class={`status-tracker ${inputProps.mode ?? 'waiting'}`} title={inputProps.title ?? 'Where things stand'}>
       <ol class="status-list">
         {stages().map((stage, index) => {
           const declined = (inputProps.mode ?? 'waiting') === 'declined' && index === 3
@@ -1407,8 +1421,30 @@ export function StatusTracker(inputProps: {
                           {isYou(person) ? ' (you)' : ''}
                         </span>
                         <span class="small muted">
-                          {person.primary ? `Signed ${day()}` : `Invited ${day()} · not started`}
+                          {person.primary
+                            ? `Signed ${day()}`
+                            : hasSigned(person.id)
+                              ? 'Signed'
+                              : `Invited ${day()} · not started`}
                         </span>
+                        {submitted() && !person.primary && !hasSigned(person.id) && (
+                          <span role="status">
+                            {reminded(person.id) ? (
+                              <span class="small">
+                                Reminder sent. You can send another in {REMINDER_WAIT_HOURS} hours.
+                              </span>
+                            ) : (
+                              <Button
+                                small
+                                variant="secondary"
+                                aria-label={`Send reminder to ${person.firstName} ${person.lastName}`}
+                                onClick={() => remind(person.id)}
+                              >
+                                Send reminder
+                              </Button>
+                            )}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>

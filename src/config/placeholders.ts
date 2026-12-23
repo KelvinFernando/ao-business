@@ -44,7 +44,7 @@ export const APPLICANT_CAN_CORRECT_SIGNER_CONTACT = true // 20.4 pending NBC fra
 // PLACEHOLDER: pending Legal (OQ-87). 08-2 folds “Included with every business account” into one closing sentence (3 of 7 items). false restores the full card.
 export const SHORT_INCLUDED_LIST = true
 // PLACEHOLDER: pending Legal (OQ-87). 09-1 Check your answers: false opens all section rows by default for full legal verification.
-export const REVIEW_ROWS_COLLAPSED = false
+export const REVIEW_ROWS_COLLAPSED = true
 
 // Dec 2026 iteration: one overall duration instead of per-section minute estimates.
 export const APPLICATION_TIME = 'about 20 minutes' // PLACEHOLDER

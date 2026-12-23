@@ -23,7 +23,6 @@ const IdvVerifiedScreen = lazy(() => import('./IdentityTax'), { export: 'IdvVeri
 const PersonalInfoScreen = lazy(() => import('./IdentityTax'), { export: 'PersonalInfoScreen' })
 const PurposeFundsScreen = lazy(() => import('./IdentityTax'), { export: 'PurposeFundsScreen' })
 const TaxResidencyScreen = lazy(() => import('./IdentityTax'), { export: 'TaxResidencyScreen' })
-const SafeIdCreditScreen = lazy(() => import('./SafeId'), { export: 'SafeIdCreditScreen' })
 const SafeIdFlinksBankScreen = lazy(() => import('./SafeId'), { export: 'SafeIdFlinksBankScreen' })
 const SafeIdFlinksScreen = lazy(() => import('./SafeId'), { export: 'SafeIdFlinksScreen' })
 const SafeIdLandingScreen = lazy(() => import('./SafeId'), { export: 'SafeIdLandingScreen' })
@@ -36,7 +35,6 @@ const NeedsScreen = lazy(() => import('./PackageReview'), { export: 'NeedsScreen
 const RecommendationScreen = lazy(() => import('./PackageReview'), { export: 'RecommendationScreen' })
 const ReviewScreen = lazy(() => import('./PackageReview'), { export: 'ReviewScreen' })
 const SignScreen = lazy(() => import('./PackageReview'), { export: 'SignScreen' })
-const SubmittedScreen = lazy(() => import('./PackageReview'), { export: 'SubmittedScreen' })
 import { OverviewScreen } from './Overview'
 import { ConsentForm } from './shared'
 const ActionStatusScreen = lazy(() => import('./StatusSigner'), { export: 'ActionStatusScreen' })
@@ -51,7 +49,7 @@ const SavedScreen = lazy(() => import('./StatusSigner'), { export: 'SavedScreen'
 const SignerDoneScreen = lazy(() => import('./StatusSigner'), { export: 'SignerDoneScreen' })
 const SignerOverviewScreen = lazy(() => import('./StatusSigner'), { export: 'SignerOverviewScreen' })
 const SignerPersonalInfoScreen = lazy(() => import('./StatusSigner'), { export: 'SignerPersonalInfoScreen' })
-const WaitingStatusScreen = lazy(() => import('./StatusSigner'), { export: 'WaitingStatusScreen' })
+const SubmittedScreen = lazy(() => import('./StatusSigner'), { export: 'SubmittedScreen' })
 export function ScreenRenderer(inputProps: { screen: ScreenDef }) {
   switch (inputProps.screen.id) {
     case '01-0-overview':
@@ -106,8 +104,6 @@ export function ScreenRenderer(inputProps: { screen: ScreenDef }) {
       return <SafeIdLandingScreen variant="one-option" />
     case '06-2-idv-photo':
       return <SafeIdPhotoScreen />
-    case '06-3-idv-credit':
-      return <SafeIdCreditScreen />
     case '06-3d-idv-flinks':
       return <SafeIdFlinksScreen />
     case '06-3e-idv-flinks-error':
@@ -149,11 +145,10 @@ export function ScreenRenderer(inputProps: { screen: ScreenDef }) {
     case '09-5-submit-failed':
       return <SignScreen failed />
     case '09-4-submitted':
-      return <SubmittedScreen />
     case '10-1-status-waiting-signer':
-      return <WaitingStatusScreen />
+      return <SubmittedScreen />
     case '10-1b-reminder-sent':
-      return <WaitingStatusScreen reminder />
+      return <SubmittedScreen reminder />
     case '10-2-action-required':
       return <ActionStatusScreen />
     case '10-2b-uploading':

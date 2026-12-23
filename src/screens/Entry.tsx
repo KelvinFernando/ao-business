@@ -4,7 +4,6 @@ import { useEffect, useState } from '../runtime'
 import { useLocation } from '../runtime'
 import { Button as UiButton } from '@ui-sdk/solid/button'
 import {
-  CalendarDays,
   Check,
   ChevronRight,
   Copy,
@@ -15,7 +14,6 @@ import {
   LockKeyhole,
   MapPin,
   Mail,
-  Pencil,
   Phone,
   UserRound,
   UsersRound,
@@ -102,12 +100,17 @@ export function StartScreen() {
                 {pkg() === 'digital' ? ' · $0 with the eligible business credit card¹' : ''}
               </p>
             </div>
-            <a class="link selected-product-change" href="https://www.nbc.ca/en/business/accounts.html">
-              <Pencil size={16} aria-hidden="true" />
-              Change
-            </a>
           </div>
         </div>
+        {pkg() === 'digital' && (
+          <p class="small muted">
+            ¹ The $0 monthly fee applies with a National Bank Business Platinum Mastercard®. Credit approval and
+            conditions apply.{' '}
+            <a href="https://www.nbc.ca/en/business/accounts/digital.html" target="_blank" rel="noopener">
+              See package details
+            </a>
+          </p>
+        )}
         <div class="start-block">
           <h2>What you’ll need</h2>
           <ul class="ready-items">
@@ -199,9 +202,10 @@ const prequalGroups: {
   {
     title: 'Who can manage the bank account',
     gates: [
+      { key: 'applicantOwner', question: 'Are you an owner of the business?', pass: 'Yes' },
       {
-        key: 'applicantIsOwnerSigner',
-        question: 'Are you an owner of the business, with authority to sign for it?',
+        key: 'applicantSigner',
+        question: 'Are you authorized to sign for the business?',
         pass: 'Yes',
       },
       {
@@ -255,7 +259,7 @@ export function PrequalScreen() {
   const next = () => {
     setAttempted(true)
     if (unanswered().length) return
-    if (text(_App3.state.data.applicantIsOwnerSigner) !== 'Yes') return go('02-4-not-supported')
+    if (text(_App3.state.data.applicantOwner) !== 'Yes') return go('02-4-not-supported')
     if (ownershipValue() !== 'Yes' || allGates.some((gate) => text(_App3.state.data[gate.key]) !== gate.pass))
       return go('02-3-assistance')
     go('02-5-about-you')
@@ -340,51 +344,23 @@ export function AssistanceScreen() {
     <>
       <PageHeader
         title="Let’s open your account together"
-        lead="Based on your answers, you can’t open this account online. An advisor can open it with you, by phone, by video or in a branch."
+        lead="You can’t open this account online. Call a business advisor to go over your options."
       />
       <div class="stack-sm">
-        {(
-          [
-            [
-              <CalendarDays />,
-              'Book a meeting with an advisor',
-              'By phone, video or in a branch — pick a time that works for you.',
-              'Recommended',
-            ],
-            [
-              <Phone />,
-              'Call us at 1 888 XXX-XXXX',
-              `Monday to Friday, ${ADVISOR_HOURS} (Eastern time). Average wait ${PHONE_WAIT_MINUTES} minutes.`,
-              '',
-            ],
-            [<MapPin />, 'Find a branch near you', 'Walk in or call ahead to meet a business advisor.', ''],
-          ] as const
-        ).map(([icon, title, body, badge]) => (
-          <UiButton
-            class={`card compact advisor-option ${badge ? 'recommended' : ''}`}
-            onClick={() => showToast(`Opens ${title.toLowerCase()}`)}
-          >
-            <span class="icon-circle">{icon}</span>
-            <div class="grow">
-              <div class="row">
-                <strong>{title}</strong>
-                {badge && <Badge tone="tint">{badge}</Badge>}
-              </div>
-              <p class="small muted">{body}</p>
-            </div>
-            <ChevronRight color="var(--color-primary)" />
-          </UiButton>
-        ))}
+        <UiButton class="card compact advisor-option" onClick={() => showToast('Opens the phone app')}>
+          <span class="icon-circle">
+            <Phone />
+          </span>
+          <div class="grow">
+            <strong>Call a business advisor</strong>
+            <span class="advisor-number">1 888 XXX-XXXX</span>
+            <p class="small muted">
+              Monday to Friday, {ADVISOR_HOURS} (Eastern time). Average wait {PHONE_WAIT_MINUTES} minutes.
+            </p>
+          </div>
+          <ChevronRight color="var(--color-primary)" />
+        </UiButton>
       </div>
-      <Card class="bordered assistance-prepare">
-        <h2>What you’ll need to open your account</h2>
-        <ul class="entry-list">
-          <li>A piece of unexpired Canadian photo ID, like your driver’s licence or passport</li>
-          <li>Your business number (BN) and incorporation documents</li>
-          <li>If your business is registered in Quebec: your Quebec Enterprise Number (NEQ) is also needed</li>
-          <li>The names, email addresses, and mobile numbers of all other owners and signers</li>
-        </ul>
-      </Card>
       <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
     </>
   )
@@ -471,6 +447,8 @@ export function AboutYouScreen() {
         returnTo?: string
       } | null
     )?.returnTo ?? '01-0-overview'
+  const [privacy, setPrivacy] = useState(_App6.state.data.privacyConsent === true)
+  const [verification, setVerification] = useState(_App6.state.data.verificationConsent === true)
   const idLocked = () => editing && isIdentityLocked(_App6.state)
   const validation = createMemo(() => {
     const errors: Record<string, string> = {}
@@ -479,9 +457,8 @@ export function AboutYouScreen() {
     if (!/^\S+@\S+\.\S+$/.test(text(_App6.state.data.email))) errors.email = 'Enter a valid email address.'
     if (!editing && text(_App6.state.data.mobile).replace(/\D/g, '').length !== 10)
       errors.mobile = 'Enter a valid 10-digit mobile phone number.'
-    if (!editing && _App6.state.data.privacyConsent !== true) errors.privacyPolicyAgreed = 'Check the box to continue.'
-    if (!editing && _App6.state.data.verificationConsent !== true)
-      errors.verificationConsent = 'Check the box to continue.'
+    if (!privacy()) errors.privacyPolicyAgreed = 'Check the box to continue.'
+    if (!verification()) errors.verificationConsent = 'Check the box to continue.'
     return { errors }
   })
   const summaryLabels: Record<string, string> = {
@@ -491,6 +468,8 @@ export function AboutYouScreen() {
   const submit = () => {
     setAttempted(true)
     if (Object.keys(validation().errors).length) return
+    set('privacyConsent', privacy())
+    set('verificationConsent', verification())
     go(editing ? returnTo : '02-6-verify-phone')
   }
   return (
@@ -607,59 +586,53 @@ export function AboutYouScreen() {
           error={attempted() ? validation().errors.mobile : undefined}
         />
       </Card>
-      {!editing && (
-        <Card
-          class="consent-card"
-          title="Your consent"
-          subtitle="You’ll read and sign the account agreement at the end."
-        >
-          <div class="consent-item">
-            <h3>National Bank’s Privacy Policy</h3>
+      <Card class="consent-card" title="Your consent">
+        <div class="consent-item">
+          <h3>National Bank’s Privacy Policy</h3>
+          <p class="small">
+            Protecting your information is important to us. Learn how National Bank collects, uses and protects your
+            personal information, and about your privacy rights, by{' '}
+            <a href="https://www.nbc.ca/privacy-policy.html" target="_blank" rel="noopener">
+              reading our Privacy Policy<span class="sr-only"> (opens in a new tab)</span>
+            </a>
+            .
+          </p>
+          <div class="panel legal-placeholder">
+            <strong class="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong>
             <p class="small">
-              Protecting your information is important to us. Learn how National Bank collects, uses and protects your
-              personal information, and about your privacy rights, by{' '}
-              <a href="about:blank" target="_blank" rel="noopener">
-                reading our Privacy Policy<span class="sr-only"> (opens in a new tab)</span>
-              </a>
-              .
+              {
+                '{Full privacy consent text: purposes, sharing with service providers, retention, how to withdraw consent.}'
+              }
             </p>
-            <div class="panel legal-placeholder">
-              <strong class="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong>
-              <p class="small">
-                {
-                  '{Full privacy consent text: purposes, sharing with service providers, retention, how to withdraw consent.}'
-                }
-              </p>
-            </div>
-            {/* Avoid id="privacyConsent": EasyList Cookie / Fanboy's Annoyance List hides #privacyConsent with display:none!important. */}
-            <Checkbox
-              id="privacyPolicyAgreed"
-              checked={_App6.state.data.privacyConsent === true}
-              onChange={(v) => set('privacyConsent', v)}
-              label="I agree to National Bank’s Privacy Policy."
-              error={attempted() ? validation().errors.privacyPolicyAgreed : undefined}
-            />
           </div>
-          <div class="consent-item">
-            <h3>Third-party information verification</h3>
-            <p class="small">
-              To process your application, National Bank will verify the information you’ve provided about yourself and
-              your business by checking business registries and credit bureaus.
-            </p>
-            <div class="panel legal-placeholder">
-              <strong class="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong>
-              <p class="small">{'{Bureau names, soft vs. hard inquiry, effect on credit score, retention.}'}</p>
-            </div>
-            <Checkbox
-              id="verificationConsent"
-              checked={_App6.state.data.verificationConsent === true}
-              onChange={(v) => set('verificationConsent', v)}
-              label="I agree to National Bank obtaining and using this information to process my application."
-              error={attempted() ? validation().errors.verificationConsent : undefined}
-            />
+          {/* Avoid id="privacyConsent": EasyList Cookie / Fanboy's Annoyance List hides #privacyConsent with display:none!important. */}
+          <Checkbox
+            id="privacyPolicyAgreed"
+            checked={privacy()}
+            onChange={setPrivacy}
+            label="I agree to National Bank’s Privacy Policy."
+            error={attempted() ? validation().errors.privacyPolicyAgreed : undefined}
+          />
+        </div>
+        <div class="consent-item">
+          <h3>Third-party information verification</h3>
+          <p class="small">
+            To process your application, National Bank will verify the information you’ve provided about yourself and
+            your business by checking business registries and credit bureaus.
+          </p>
+          <div class="panel legal-placeholder">
+            <strong class="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong>
+            <p class="small">{'{Bureau names, soft vs. hard inquiry, effect on credit score, retention.}'}</p>
           </div>
-        </Card>
-      )}
+          <Checkbox
+            id="verificationConsent"
+            checked={verification()}
+            onChange={setVerification}
+            label="I agree to National Bank obtaining and using this information to process my application."
+            error={attempted() ? validation().errors.verificationConsent : undefined}
+          />
+        </div>
+      </Card>
       <Card class="compact consent-item optional">
         <h3>
           Marketing communications <span class="optional-label">(optional)</span>

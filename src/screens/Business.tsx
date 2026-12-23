@@ -1,3 +1,4 @@
+import { AdditionalAddress, addressErrors, addressOptions } from '../components/AdditionalAddress'
 import { createMemo } from 'solid-js'
 import { industryTree, industryPath, type IndustryPick } from '../flow/industries'
 import { activitiesOf, activityErrors, activityPair, type Activity } from '../flow/activities'
@@ -17,7 +18,7 @@ import {
 import { Radio, RadioGroup } from '@ui-sdk/solid/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/solid/select'
 import { useLocation } from '../runtime'
-import { AlertCircle, Check, ChevronDown, FileUp, LockKeyhole, Mail, Plus, Search, Trash2, X } from '@lucide/solid'
+import { AlertCircle, Check, ChevronDown, LockKeyhole, Mail, Plus, Search, Trash2, X } from '@lucide/solid'
 import {
   ActionBar,
   Alert,
@@ -46,7 +47,7 @@ import { registrationsOf, type Registration } from '../flow/registrations'
 import { REVIEW_LABEL, routeForSection, sectionConfigs } from '../flow/sections'
 import { documentsFor, structureNoun } from '../flow/documents'
 import { PageHeader, SigningAuthorityLater } from './shared'
-import { isUnderSixMonths } from '../components/dates'
+import { formatDateParts, isUnderSixMonths } from '../components/dates'
 import { ChangeImpactDialog } from './ChangeImpactDialog'
 import { CASH_QUESTION, isCashIntensiveIndustry } from '../flow/dependencies'
 const businessPart = (n: number) => `${sectionConfigs.business.label} · Part ${n} of 4`
@@ -85,7 +86,10 @@ export function FindBusinessScreen() {
             <div>
               <strong>Boulangerie Laval inc.</strong>
               <p>1250 boul. Saint-Martin O, Laval, QC H7S 1M9</p>
-              <p class="small muted">NEQ 1170 123 456 · Corporation · Incorporated March 14, 2019</p>
+              <p class="small muted">
+                NEQ 1170 123 456 · Corporation · Incorporated{' '}
+                {formatDateParts('14', 'March', '2019', _App.dateLanguage)}
+              </p>
             </div>
           </label>
         </RadioGroup>
@@ -131,7 +135,7 @@ export function BusinessDetailsScreen(inputProps: { editing?: boolean }) {
     (inputProps.editing ?? false) || new URLSearchParams(location.search).get('v') === 'edit-review'
   const structure = () => text(_App2.state.data.structure)
   const start = () => ({
-    startDay: text(_App2.state.data.startDay, '1'),
+    startDay: text(_App2.state.data.startDay, '01'),
     startMonth: text(_App2.state.data.startMonth, 'May'),
     startYear: text(_App2.state.data.startYear, '2019'),
   })
@@ -264,7 +268,6 @@ export function BusinessDetailsScreen(inputProps: { editing?: boolean }) {
           <>
             <fieldset class="field full" id="structure">
               <legend class="field-label">What ownership structure does your business have?</legend>
-              <p class="helper">Choose the structure shown on your registration documents.</p>
               {attempted() && validation().errors.structure && (
                 <div class="field-error">
                   <AlertCircle size={16} />
@@ -338,7 +341,10 @@ export function BusinessDetailsScreen(inputProps: { editing?: boolean }) {
           {attempted() && validation().errors.fiscalYearEnd && (
             <ErrorLine>{validation().errors.fiscalYearEnd}</ErrorLine>
           )}
-          <p class="helper">If you haven’t chosen a specific date, leave December 31 as your answer.</p>
+          <p class="helper">
+            If you haven’t chosen a specific date, keep the default of {_App2.dateLanguage === 'fr' ? '31/12' : '12/31'}
+            .
+          </p>
         </div>
         <hr class="divider" />
         <Field
@@ -519,7 +525,6 @@ function RegistrationsCard(inputProps: { attempted: boolean; errors: Record<stri
           <div class="registration-list">{block(0, 'Where is the business primarily registered?')}</div>
           <fieldset class="field full registration-elsewhere" id="registeredElsewhere">
             <legend class="field-label">Is your business registered in another jurisdiction?</legend>
-            <p class="helper">For example, in another province or territory, or federally.</p>
             <YesNo
               name="registeredElsewhere"
               label="Is your business registered in another jurisdiction?"
@@ -653,26 +658,6 @@ function RegistrationBlock(inputProps: {
     </fieldset>
   )
 }
-const businessAddressOptions: AddressSuggestion[] = [
-  {
-    street: '1250 boul. Saint-Martin O',
-    city: 'Laval',
-    province: 'Quebec',
-    postal: 'H7S 1M9',
-  },
-  {
-    street: '1250 boul. Saint-Martin E',
-    city: 'Laval',
-    province: 'Quebec',
-    postal: 'H7G 4R8',
-  },
-  {
-    street: '1250 rue Saint-Marc',
-    city: 'Montréal',
-    province: 'Quebec',
-    postal: 'H3H 2E5',
-  },
-]
 export function AddressScreen(inputProps: { manual?: boolean }) {
   const _App4 = useApp()
   const { set, setSection, go } = _App4
@@ -716,8 +701,7 @@ export function AddressScreen(inputProps: { manual?: boolean }) {
     if (!text(_App4.state.data.province).trim()) errors['business-province'] = 'Choose a province or territory.'
     if (badPostal()) errors['business-postal'] = 'Enter a postal code in the format A1A 1A1'
     if (!mailingSame()) errors.mailingSame = 'Choose Yes or No.'
-    else if (mailingSame() === 'No' && !text(_App4.state.data.mailingAddress).trim())
-      errors.mailingAddress = 'Enter the mailing address.'
+    else if (mailingSame() === 'No') Object.assign(errors, addressErrors(_App4.state.data, 'mailingAddress'))
     if (!ownRent()) errors.ownLease = 'Choose Own or Rent.'
     if (!moveMonth() || !/^\d{4}$/.test(moveYear().trim()))
       errors.businessMoveDate = 'Enter the month and year the business moved to this location.'
@@ -776,7 +760,7 @@ export function AddressScreen(inputProps: { manual?: boolean }) {
             set('postal', v)
           }}
           onSelectSuggestion={chooseAddress}
-          suggestions={businessAddressOptions}
+          suggestions={addressOptions}
           guidance={<AddressGuidance />}
           errors={{
             street: shown('business-street'),
@@ -800,16 +784,7 @@ export function AddressScreen(inputProps: { manual?: boolean }) {
             onChange={(v) => set('mailingSame', v)}
             error={shown('mailingSame')}
           />
-          <p class="helper">If you choose No, we’ll ask for your mailing address as well.</p>
-          {mailingSame() === 'No' && (
-            <Field
-              id="mailingAddress"
-              label="Mailing address"
-              value={text(_App4.state.data.mailingAddress)}
-              onChange={(v) => set('mailingAddress', v)}
-              error={shown('mailingAddress')}
-            />
-          )}
+          {mailingSame() === 'No' && <AdditionalAddress name="mailingAddress" attempted={attempted()} />}
         </div>
         <hr class="divider" />
         <div class="address-choice" id="ownLease" tabindex={-1}>
@@ -1609,12 +1584,8 @@ export function PeopleScreen(inputProps: { variant?: 'under' | 'exact' | 'over' 
       <PageHeader
         eyebrow={peoplePart(1)}
         title={`Owners and signers for ${_App7.state.legalName}`}
-        lead="Add everyone who owns part of the business, and choose who can sign for it. You’re already on the list."
+        lead={`Include up to ${MAX_OWNERS} owners, counting yourself. Assign 100% of the business and choose who can sign.`}
       />
-      <Alert title="Who you need to add">
-        Add everyone who owns part of the business, up to {MAX_OWNERS} owners. Then choose which owners can sign.
-        Ownership must add up to 100% before this section is complete.
-      </Alert>
       <Card class="compact">
         <Collapsible open={explainer()} onOpenChange={setExplainer}>
           <CollapsibleTrigger class="row-between inline-disclosure">
@@ -1626,21 +1597,13 @@ export function PeopleScreen(inputProps: { variant?: 'under' | 'exact' | 'over' 
               <div>
                 <strong>Owner</strong>
                 <p class="small">
-                  Holds a share of the business, directly or through another company. We collect details for every
-                  owner, regardless of ownership percentage.
+                  Owns a share of the business. You provide personal details for each owner who won’t sign.
                 </p>
               </div>
               <div>
                 <strong>Authorized signer</strong>
                 <p class="small">
-                  Can open the account and approve transactions for the business. Every signer must also be an owner,
-                  but not every owner has to sign.
-                </p>
-              </div>
-              <div>
-                <strong>Who fills in what</strong>
-                <p class="small">
-                  You’ll enter personal details for any owner who doesn’t sign. Each other signer gets an email to
+                  An owner who can approve transactions. We’ll email each other signer a link to provide their details,
                   verify their identity and sign.
                 </p>
               </div>
@@ -1855,7 +1818,7 @@ export function PersonScreen() {
     text(_App8.state.data.lucDobDay) &&
     text(_App8.state.data.lucDobMonth) &&
     text(_App8.state.data.lucDobYear) &&
-    text(_App8.state.data.lucHome)
+    !Object.keys(addressErrors(_App8.state.data, 'lucHome')).length
   const valid = () =>
     text(_App8.state.data.lucFirstName) &&
     text(_App8.state.data.lucLastName) &&
@@ -1884,12 +1847,7 @@ export function PersonScreen() {
         onMonth={(v) => set('lucDobMonth', v)}
         onYear={(v) => set('lucDobYear', v)}
       />
-      <Field
-        label="Home address"
-        value={text(_App8.state.data.lucHome)}
-        onChange={(v) => set('lucHome', v)}
-        placeholder="Start typing an address"
-      />
+      <AdditionalAddress name="lucHome" attempted={attempted()} />
     </>
   )
   if (_App8.state.data.editingPerson === 'marie') {
@@ -2187,7 +2145,6 @@ const personName = (person: Person) => `${person.firstName} ${person.lastName}${
 export function SigningScreen() {
   const _App9 = useApp()
   const { set, setSection, go } = _App9
-  const [resolution, setResolution] = useState(false)
   const [attempted, setAttempted] = useState(false)
   const location = useLocation()
   const editingReview = new URLSearchParams(location.search).get('v') === 'edit-review'
@@ -2215,7 +2172,6 @@ export function SigningScreen() {
         checked,
       }
     })
-  const day = () => plan()[1].value
   const validation = createMemo(() => {
     const errors: Record<string, string> = {}
     if (!solo()) {
@@ -2264,14 +2220,17 @@ export function SigningScreen() {
       <PageHeader
         eyebrow={peoplePart(2)}
         title="Signing requirements"
-        lead="Choose how many signers must approve each type of activity (up to two signers)."
+        lead={
+          solo()
+            ? 'Review who can approve each type of activity.'
+            : 'Choose how many signers must approve each type of activity (up to two signers).'
+        }
       />
-      {!solo() && signersNeeded(day()) >= 2 && (
-        <Alert title="Requiring 2 signers adds an extra approval step">
-          Both signers will need to approve every outgoing payment and wire, and you’ll upload a signed signing
-          authority resolution.
-        </Alert>
-      )}
+      <Alert title="Requiring 2 signers adds an extra approval step">
+        {solo()
+          ? 'You’re the only signer. You can approve each activity on your own. Two approvals are available only when there are at least two signers.'
+          : 'For any activity you set to two signers, two eligible people must approve it before it can go ahead.'}
+      </Alert>
       {plan().map((activity) => (
         <>
           <Card title={activity.title} subtitle={activity.helper} class="signing-card">
@@ -2286,9 +2245,7 @@ export function SigningScreen() {
                 (option) => signersNeeded(option) > Math.max(1, activity.eligible.length),
               )}
             />
-            {solo() ? (
-              <p class="helper">Only 1 signer (you) has been added.</p>
-            ) : (
+            {!solo() && (
               <>
                 <div class="signing-people" role="group" aria-labelledby={`signing-people-${activity.key}`}>
                   <p id={`signing-people-${activity.key}`} tabindex={-1} class="field-label">
@@ -2321,20 +2278,6 @@ export function SigningScreen() {
               </>
             )}
           </Card>
-          {activity.key === 'day' && !solo() && day() !== 'One signer' && (
-            <Alert tone="warning" title="You’ll need a Signing Authority Resolution">
-              When 2 signers must approve, we need the board resolution that sets this rule. You can upload it now or
-              after you submit.{' '}
-              {!resolution() ? (
-                <LinkButton onClick={() => setResolution(true)}>
-                  <FileUp size={16} />
-                  Upload the resolution
-                </LinkButton>
-              ) : (
-                <FileRow name="signing-authority-resolution.pdf" />
-              )}
-            </Alert>
-          )}
         </>
       ))}
       <Card class="signing-summary-card">
@@ -2382,7 +2325,6 @@ export function SigningScreen() {
             </tbody>
           </table>
         </div>
-        <p class="helper">The number you choose can’t be more than the people who can approve that activity.</p>
       </Card>
       <SigningAuthorityLater />
       <ActionBar

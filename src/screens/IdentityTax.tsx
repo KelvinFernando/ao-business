@@ -1,3 +1,5 @@
+import { AdditionalAddress, addressErrors, addressOptions } from '../components/AdditionalAddress'
+import { formatDateParts } from '../components/dates'
 import { createMemo } from 'solid-js'
 import { useState } from '../runtime'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid/collapsible'
@@ -26,26 +28,6 @@ import { array, bool, isIdentityLocked, reviewLocked, text, useApp } from '../st
 import { PageHeader } from './shared'
 import { sectionConfigs } from '../flow/sections'
 import { ADVISOR_HOURS, APPLICATION_KEPT_DAYS } from '../config/placeholders'
-const homeAddressOptions: AddressSuggestion[] = [
-  {
-    street: '4820 rue Fabre',
-    city: 'Montréal',
-    province: 'Quebec',
-    postal: 'H2J 3V8',
-  },
-  {
-    street: '4820 avenue du Parc',
-    city: 'Montréal',
-    province: 'Quebec',
-    postal: 'H2V 4E6',
-  },
-  {
-    street: '1250 boul. Saint-Martin O',
-    city: 'Laval',
-    province: 'Quebec',
-    postal: 'H7S 1M9',
-  },
-]
 export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
   const _App = useApp()
   const { set, setSection, go, setOverlay } = _App
@@ -84,6 +66,7 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
   const badPostal = () => !/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(postal())
   const validation = createMemo(() => {
     const errors: Record<string, string> = {}
+    if (_App.state.data.homeMailingSame === 'No') Object.assign(errors, addressErrors(_App.state.data, 'homeMailing'))
     if (!street().trim()) errors['home-street'] = 'Enter your street address.'
     if (!city().trim()) errors['home-city'] = 'Enter your city.'
     if (!province().trim()) errors['home-province'] = 'Choose a province or territory.'
@@ -115,7 +98,12 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
   const postalError = () =>
     (postalTouched() || attempted()) && badPostal() ? 'Enter a postal code in the format A1A 1A1' : undefined
   const lockedDob = () =>
-    `${text(_App.state.data.dobMonth, 'March')} ${text(_App.state.data.dobDay, '14')}, ${text(_App.state.data.dobYear, '1984')}`
+    formatDateParts(
+      text(_App.state.data.dobDay),
+      text(_App.state.data.dobMonth),
+      text(_App.state.data.dobYear),
+      _App.dateLanguage,
+    )
   return (
     <>
       {(inputProps.signer ?? false) && (
@@ -255,8 +243,7 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
           onProvinceChange={(v) => updateHomePart('HomeProvince', v)}
           onPostalChange={(v) => updateHomePart('HomePostal', v)}
           onSelectSuggestion={chooseHomeAddress}
-          suggestions={homeAddressOptions}
-          unitLabel="Apartment or unit (optional)"
+          suggestions={addressOptions}
           guidance={
             <p class="helper">
               <Info size={14} /> Make sure this matches the address on your ID exactly. Unfortunately, PO boxes aren’t
@@ -290,13 +277,8 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
             value={text(_App.state.data.homeMailingSame, 'Yes')}
             onChange={(v) => set(key('HomeMailingSame'), v)}
           />
-          <p class="helper">If you choose No, we’ll ask for your mailing address.</p>
           {text(_App.state.data.homeMailingSame) === 'No' && (
-            <Field
-              label="Mailing address"
-              value={text(_App.state.data.homeMailing)}
-              onChange={(v) => set('homeMailing', v)}
-            />
+            <AdditionalAddress name="homeMailing" attempted={attempted()} />
           )}
         </div>
       </Card>
@@ -393,7 +375,12 @@ export function IdvVerifiedScreen() {
   const first = () => text(_App2.state.data.firstName, 'Marie')
   const full = () => `${first()} ${text(_App2.state.data.lastName, 'Tremblay')}`.trim()
   const dob = () =>
-    `${text(_App2.state.data.dobMonth, 'March')} ${text(_App2.state.data.dobDay, '14')}, ${text(_App2.state.data.dobYear, '1984')}`
+    formatDateParts(
+      text(_App2.state.data.dobDay),
+      text(_App2.state.data.dobMonth),
+      text(_App2.state.data.dobYear),
+      _App2.dateLanguage,
+    )
   return (
     <>
       <PageHeader
@@ -501,7 +488,6 @@ export function TaxResidencyScreen() {
   const returnToReview = new URLSearchParams(location.search).get('v') === 'edit-review'
   const [attempted, setAttempted] = useState(error)
   const [pepAnswer, setPepAnswer] = useState(error ? '' : text(_App4.state.data.pep))
-  const [thirdOpen, setThirdOpen] = useState(false)
   const [pepOpen, setPepOpen] = useState(!error)
   const [usEditing, setUsEditing] = useState(false)
   const [editingCountry, setEditingCountry] = useState<number | null>(null)
@@ -532,8 +518,6 @@ export function TaxResidencyScreen() {
     if (fundSources().length === 0) errors.fundSources = 'Choose where the opening deposit will come from.'
     if (fundSources().includes('Other') && !text(_App4.state.data.otherFunds).trim())
       errors.otherFunds = 'Tell us where the other money comes from.'
-    if (!text(_App4.state.data.thirdParty))
-      errors.thirdParty = 'Tell us if someone else will direct how the account is used.'
     if (!pepAnswer()) errors.pep = 'Tell us if anyone connected to the business is a politically exposed person.'
     if (pendingCash() && !text(_App4.state.data.monthlyCash)) errors.monthlyCash = 'Answer the new cash question.'
     return { errors }
@@ -791,31 +775,6 @@ export function TaxResidencyScreen() {
           <Info size={14} /> Why we ask: Banks in Canada must understand how a business account will be used and where
           its money comes from. This helps protect the business and the bank from fraud and money laundering.
         </p>
-      </Card>
-      <Card>
-        <p class="field-label" id="thirdParty">
-          Will someone other than the business tell us how to use this account?
-        </p>
-        <p class="helper">
-          For example, another company that decides what money goes in or out.{' '}
-          {'{Approved third-party definition — Compliance}'}
-        </p>
-        <Collapsible open={thirdOpen()} onOpenChange={setThirdOpen}>
-          <CollapsibleTrigger class="inline-disclosure">
-            What is a third party?
-            <ChevronDown size={16} aria-hidden="true" />
-          </CollapsibleTrigger>
-          <CollapsiblePanel class="panel">
-            A third party is someone who directs how the account is used without being the business itself.
-          </CollapsiblePanel>
-        </Collapsible>
-        <YesNo
-          name="thirdParty"
-          label="Will someone other than the business tell us how to use this account?"
-          value={text(_App4.state.data.thirdParty)}
-          onChange={(value) => set('thirdParty', value)}
-          error={attempted() ? validation().errors.thirdParty : undefined}
-        />
       </Card>
       <Card>
         <div

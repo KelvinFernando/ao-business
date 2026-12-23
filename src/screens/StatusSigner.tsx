@@ -1,3 +1,5 @@
+import { accountDownloads } from '../config/accountDocuments'
+import { AdditionalAddress, addressErrors, addressOptions } from '../components/AdditionalAddress'
 import { createMemo } from 'solid-js'
 import { useEffect, useId, useState } from '../runtime'
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@ui-sdk/solid/accordion'
@@ -9,6 +11,7 @@ import {
   ChevronDown,
   CircleCheck,
   Clock3,
+  Download,
   FileText,
   Info,
   Landmark,
@@ -37,8 +40,8 @@ import {
   YesNo,
   type AddressSuggestion,
 } from '../components/ui'
-import { addDays, formatLongDate, formatTime, submittedAt } from '../components/dates'
-import { bool, pronounsOf, text, useApp } from '../state/AppState'
+import { addDays, formatDate, formatTime, submittedAt } from '../components/dates'
+import { bool, chosenPackage, pronounsOf, text, useApp } from '../state/AppState'
 import {
   ADVISOR_HOURS,
   APPLICANT_CAN_CORRECT_SIGNER_CONTACT,
@@ -48,7 +51,6 @@ import {
   PACKAGE_NAMES,
   PACKAGE_PRICES,
   PHONE,
-  REMINDER_WAIT_HOURS,
   REVIEW_TIME,
   SIGNER_INVITE_SENT,
   SIGNER_LINK_DAYS,
@@ -86,8 +88,6 @@ function StatusHeading(inputProps: { title: string; meta: string }) {
   )
 }
 function StatusFoot(inputProps: { showInfo?: boolean }) {
-  const _App2 = useApp()
-  const { showToast } = _App2
   return (
     <div class="status-foot">
       {(inputProps.showInfo ?? true) && (
@@ -96,9 +96,19 @@ function StatusFoot(inputProps: { showInfo?: boolean }) {
           <span class="phone">{PHONE}</span> and give your reference number.
         </p>
       )}
-      <LinkButton onClick={() => showToast('Application PDF download started')}>
-        Download a copy of your application (PDF)
-      </LinkButton>
+      <Card title="Download your account documents" subtitle="Save a copy of each document for your records.">
+        <div class="account-downloads">
+          {accountDownloads.map(({ label, href }) => (
+            <a href={href} download>
+              <span>{label}</span>
+              <span>
+                <Download size={18} aria-hidden="true" />
+                Download PDF
+              </span>
+            </a>
+          ))}
+        </div>
+      </Card>
     </div>
   )
 }
@@ -154,15 +164,20 @@ function Questions(inputProps: { type?: 'review' | 'document' | 'declined' }) {
     </Card>
   )
 }
-export function WaitingStatusScreen(inputProps: { reminder?: boolean }) {
+export function SubmittedScreen(inputProps: { reminder?: boolean }) {
   const _App3 = useApp()
-  const { go, set } = _App3
+  const { set } = _App3
   const [editing, setEditing] = useState(false)
   const [resent, setResent] = useState(false)
   const [attempted, setAttempted] = useState(false)
   const lucEmail = () => text(_App3.state.data.lucEmail)
   const lucMobile = () => text(_App3.state.data.lucMobile)
-  const he = () => pronounsOf(_App3.state.people.find((person) => person.id === 'luc'))
+  const branch = () => _App3.state.data.branchVerification === true
+  const pendingLuc = () =>
+    _App3.state.data.structure !== 'Sole proprietorship' &&
+    _App3.state.people.some((person) => person.id === 'luc' && person.signer) &&
+    !_App3.state.data.lucSigned
+  const firstName = () => text(_App3.state.data.firstName, 'Marie')
   const [emailDraft, setEmailDraft] = useState(lucEmail())
   const [mobileDraft, setMobileDraft] = useState(lucMobile())
   const emailError = () => (!/^\S+@\S+\.\S+$/.test(emailDraft()) ? 'Enter a valid email address.' : undefined)
@@ -184,87 +199,91 @@ export function WaitingStatusScreen(inputProps: { reminder?: boolean }) {
     setAttempted(false)
   }
   const sent = () => submittedAt(_App3.state.submitted)
-  const expires = new Date(sent().getTime() + SIGNER_LINK_DAYS * 86400000)
-  const note = () =>
-    resent()
-      ? `We sent a new invitation to Luc Gagnon at ${lucEmail()}. The link in the first email no longer works.`
-      : (inputProps.reminder ?? false)
-        ? `Reminder sent to Luc Gagnon at ${lucEmail()}. You can send another in ${REMINDER_WAIT_HOURS} hours.`
-        : ''
+  const expires = () => addDays(SIGNER_LINK_DAYS, sent())
   return (
     <>
-      <StatusHeading title="We’re waiting for Luc Gagnon" meta={updatedToday(14, 5)} />
-      <Card class="status-card waiting">
-        <Badge tone="warning">Waiting for another signer</Badge>
-        <div class="status-card-heading">
-          <h2>Luc Gagnon needs to verify {he().possessive} identity and sign</h2>
-          <p>
-            We emailed Luc on {formatLongDate(sent())} at {lucEmail()}. The link expires on {formatLongDate(expires)}.
-            We start our review as soon as Luc has signed.
-          </p>
-          <p class="small muted">There’s nothing you need to do right now.</p>
-        </div>
-        <p class="status-sent-line small" role="status">
-          {note() && (
-            <>
-              <CircleCheck size={18} aria-hidden="true" />
-              <span>{note()}</span>
-            </>
-          )}
-        </p>
-        {editing() ? (
-          <div class="signer-contact-edit">
-            <p class="conditional-label">Pending fraud and security approval</p>
-            <strong>Update Luc’s contact details</strong>
-            <p class="small muted">We’ll send Luc a new invitation. The link in the first email will stop working.</p>
-            <Field
-              id="lucEmailFix"
-              label="Luc’s email"
-              type="email"
-              value={emailDraft()}
-              onChange={setEmailDraft}
-              width="full"
-              error={attempted() ? emailError() : undefined}
-            />
-            <Field
-              id="lucMobileFix"
-              label="Luc’s mobile phone"
-              type="tel"
-              prefix="+1"
-              inputmode="tel"
-              value={mobileDraft()}
-              onChange={setMobileDraft}
-              width="w320"
-              helper="Luc will get a code here to open the secure link."
-              helperPosition="after"
-              error={attempted() ? mobileError() : undefined}
-            />
-            <div class="row">
-              <Button onClick={saveContact}>Save and send a new invitation</Button>
-              <LinkButton onClick={cancelEdit}>Cancel</LinkButton>
-            </div>
-          </div>
-        ) : (
-          <div class="waiting-actions">
-            <Button
-              variant="secondary"
-              disabled={inputProps.reminder ?? false}
-              onClick={() => go('10-1b-reminder-sent', 'reminder')}
-            >
-              {(inputProps.reminder ?? false) ? 'Reminder sent' : 'Send Luc a reminder'}
-            </Button>
-            {APPLICANT_CAN_CORRECT_SIGNER_CONTACT ? (
-              <p class="small muted">
-                Wrong email or mobile number?{' '}
-                <LinkButton onClick={() => setEditing(true)}>Update Luc’s contact details</LinkButton>
-              </p>
-            ) : (
-              <p class="small muted">Wrong email address? Call us at {PHONE}</p>
-            )}
-          </div>
-        )}
+      <span class="icon-circle success large">
+        <Check size={32} aria-hidden="true" />
+      </span>
+      <PageHeader
+        eyebrow={branch() ? 'Online application submitted' : undefined}
+        title={`Your part is done, ${firstName()}`}
+        lead={
+          branch()
+            ? `We received your application for ${_App3.state.legalName}${_App3.state.legalName.endsWith('.') ? '' : '.'} One in-person step remains.`
+            : `We received the application for ${_App3.state.legalName} and sent a confirmation to ${text(_App3.state.data.email)}.`
+        }
+      />
+      {branch() && (
+        <Alert title="Visit a branch to verify your identity">
+          Bring valid photo ID and your reference number.{' '}
+          <a href="https://locator.nbc.ca/?lang=en" target="_blank" rel="noopener">
+            Find a branch
+          </a>
+        </Alert>
+      )}
+      <Card class="application-summary">
+        <DefinitionGrid
+          items={[
+            ['Reference', _App3.state.reference],
+            ['Submitted on', `${formatDate(sent(), _App3.dateLanguage)}, ${formatTime(sent())}`],
+            ['Product', PACKAGE_NAMES[chosenPackage(_App3.state)]],
+          ]}
+        />
       </Card>
-      <StatusTracker mode="waiting" />
+      <StatusTracker mode="submitted" reminder={inputProps.reminder} />
+      {pendingLuc() && (
+        <Card title="Signer invitation">
+          <p>
+            We emailed {lucEmail()}. The link expires on {formatDate(expires(), _App3.dateLanguage)}.
+          </p>
+          {resent() && <p role="status">We sent a new invitation. The first link no longer works.</p>}
+          {editing() ? (
+            <div class="signer-contact-edit">
+              <p class="conditional-label">Pending fraud and security approval</p>
+              <strong>Update Luc’s contact details</strong>
+              <p class="small muted">We’ll send Luc a new invitation. The link in the first email will stop working.</p>
+              <Field
+                id="lucEmailFix"
+                label="Luc’s email"
+                type="email"
+                value={emailDraft()}
+                onChange={setEmailDraft}
+                width="full"
+                error={attempted() ? emailError() : undefined}
+              />
+              <Field
+                id="lucMobileFix"
+                label="Luc’s mobile phone"
+                type="tel"
+                prefix="+1"
+                inputmode="tel"
+                value={mobileDraft()}
+                onChange={setMobileDraft}
+                width="w320"
+                helper="Luc will get a code here to open the secure link."
+                helperPosition="after"
+                error={attempted() ? mobileError() : undefined}
+              />
+              <div class="row">
+                <Button onClick={saveContact}>Save and send a new invitation</Button>
+                <LinkButton onClick={cancelEdit}>Cancel</LinkButton>
+              </div>
+            </div>
+          ) : (
+            <div class="waiting-actions">
+              {APPLICANT_CAN_CORRECT_SIGNER_CONTACT ? (
+                <p class="small muted">
+                  Wrong email or mobile number?{' '}
+                  <LinkButton onClick={() => setEditing(true)}>Update Luc’s contact details</LinkButton>
+                </p>
+              ) : (
+                <p class="small muted">Wrong email address? Call us at {PHONE}</p>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
       <StatusFoot />
     </>
   )
@@ -323,7 +342,7 @@ export function ActionStatusScreen(inputProps: { variant?: 'default' | 'uploadin
         <div class="summary-row">
           <CalendarDays />
           <span>
-            <strong>Send it by {formatLongDate(addDays(DOCUMENT_DUE_DAYS))}</strong>
+            <strong>Send it by {formatDate(addDays(DOCUMENT_DUE_DAYS), _App4.dateLanguage)}</strong>
             <br />
             <span class="small muted">If we don’t receive it by then, {'{what happens}'}.</span>
           </span>
@@ -368,8 +387,8 @@ export function ActionStatusScreen(inputProps: { variant?: 'default' | 'uploadin
         )}
         <p class="small muted">
           Not ready? Choose Upload later to go back to your status page. We’ll keep this request here until{' '}
-          {formatLongDate(addDays(DOCUMENT_DUE_DAYS))}. Questions? Call us at 1 888 XXX-XXXX or send a secure message in
-          online banking.
+          {formatDate(addDays(DOCUMENT_DUE_DAYS), _App4.dateLanguage)}. Questions? Call us at 1 888 XXX-XXXX or send a
+          secure message in online banking.
         </p>
       </Card>
       <StatusTracker mode="action" />
@@ -433,7 +452,7 @@ export function ApprovedStatusScreen() {
           items={[
             ['Account', 'Transit XXXXX · Account •••• {last 4}'],
             ['Package', `${PACKAGE_NAMES.digital} · ${PACKAGE_PRICES.digital} a month`],
-            ['Opened', formatLongDate(opened())],
+            ['Opened', formatDate(opened(), _App6.dateLanguage)],
           ]}
         />
         <h2>Start using your account</h2>
@@ -547,7 +566,7 @@ export function InvitationEmailScreen() {
           </Button>
           <p class="small muted">
             This secure link takes you to your personalized application. It expires on{' '}
-            {formatLongDate(addDays(SIGNER_LINK_DAYS, new Date(SIGNER_INVITE_SENT)))}.
+            {formatDate(addDays(SIGNER_LINK_DAYS, new Date(SIGNER_INVITE_SENT)), _App8.dateLanguage)}.
           </p>
           <p class="small">
             Not expecting this?{' '}
@@ -559,7 +578,7 @@ export function InvitationEmailScreen() {
                 ['Business name', 'Boulangerie Laval inc.'],
                 ['Reference', _App8.state.reference],
                 ['Your role', 'Authorized signer'],
-                ['Invite sent on', formatLongDate(new Date(SIGNER_INVITE_SENT))],
+                ['Invite sent on', formatDate(new Date(SIGNER_INVITE_SENT), _App8.dateLanguage)],
               ]}
             />
           </Card>
@@ -582,14 +601,6 @@ export function InvitationEmailScreen() {
                 </li>
               ))}
             </ol>
-          </div>
-          <div class="panel page">
-            <strong>Have these ready</strong>
-            <p>
-              • Valid government-issued photo ID, like a driver’s licence or passport
-              <br />• A smartphone with a camera
-              <br />• Your date of birth, home address and occupation
-            </p>
           </div>
           <p class="small muted">
             Your personal information stays private. Marie will only see that you completed your part.
@@ -698,7 +709,7 @@ export function SignerOverviewScreen() {
       'Confirm your details',
       `Check what ${applicantFirst()} entered, then add your date of birth, home address and occupation. About 3 min.`,
     ],
-    ['Verify your identity', 'Take a photo of your ID and a selfie with your phone. About 3 min.'],
+    ['Verify your identity', 'Take photos of your ID and yourself by phone, or verify at a branch after signing.'],
     ['Review and sign', 'Check your details, then sign the account agreement. About 2 min.'],
   ]
   return (
@@ -740,25 +751,6 @@ export function SignerOverviewScreen() {
           ))}
         </ol>
       </Card>
-      <Card title="What you’ll need" subtitle="Have these ready before you start." class="signer-needs">
-        <div class="form-row">
-          <div>
-            <strong>Personal information</strong>
-            <ul>
-              <li>Residential address</li>
-              <li>Contact information</li>
-              <li>Employment information</li>
-            </ul>
-          </div>
-          <div>
-            <strong>Identification</strong>
-            <ul>
-              <li>You’ll need valid government-issued photo ID, like a driver’s licence or passport.</li>
-              <li>You may be asked to take a selfie</li>
-            </ul>
-          </div>
-        </div>
-      </Card>
       <p class="small muted signer-privacy-line">
         <LockKeyhole size={16} aria-hidden="true" />
         <span>
@@ -773,26 +765,6 @@ export function SignerOverviewScreen() {
     </>
   )
 }
-const signerHomeOptions: AddressSuggestion[] = [
-  {
-    street: '4820 rue Fabre',
-    city: 'Montréal',
-    province: 'Quebec',
-    postal: 'H2J 3V8',
-  },
-  {
-    street: '4820 avenue du Parc',
-    city: 'Montréal',
-    province: 'Quebec',
-    postal: 'H2V 4E6',
-  },
-  {
-    street: '1250 boul. Saint-Martin O',
-    city: 'Laval',
-    province: 'Quebec',
-    postal: 'H7S 1M9',
-  },
-]
 export function SignerPersonalInfoScreen() {
   const _App10 = useApp()
   const { set, go } = _App10
@@ -831,6 +803,8 @@ export function SignerPersonalInfoScreen() {
   const validation = createMemo(() => {
     const errors: Record<string, string> = {}
     if (!text(_App10.state.data.signerDobDay).trim()) errors.signerDobDay = 'Enter your date of birth.'
+    if (_App10.state.data.signerHomeMailingSame === 'No')
+      Object.assign(errors, addressErrors(_App10.state.data, 'signerMailingAddress'))
     if (!street().trim()) errors['signer-home-street'] = 'Enter your street address.'
     if (!city().trim()) errors['signer-home-city'] = 'Enter your city.'
     if (!province().trim()) errors['signer-home-province'] = 'Choose a province or territory.'
@@ -978,8 +952,7 @@ export function SignerPersonalInfoScreen() {
           onProvinceChange={(value) => updateSignerPart('signerHomeProvince', value)}
           onPostalChange={(value) => updateSignerPart('signerHomePostal', value)}
           onSelectSuggestion={chooseSignerHome}
-          suggestions={signerHomeOptions}
-          unitLabel="Unit, suite or apartment (optional)"
+          suggestions={addressOptions}
           guidance={
             <p class="helper">
               Make sure this matches the address on your ID exactly. Unfortunately, PO boxes aren’t accepted for this
@@ -1014,11 +987,7 @@ export function SignerPersonalInfoScreen() {
             onChange={(value) => set('signerHomeMailingSame', value)}
           />
           {text(_App10.state.data.signerHomeMailingSame) === 'No' && (
-            <Field
-              label="Mailing address"
-              value={text(_App10.state.data.signerMailingAddress)}
-              onChange={(value) => set('signerMailingAddress', value)}
-            />
+            <AdditionalAddress name="signerMailingAddress" attempted={attempted()} />
           )}
         </div>
       </Card>
@@ -1081,6 +1050,8 @@ export function SignerDoneScreen() {
   const _App11 = useApp()
   const { showToast, go } = _App11
   const sent = () => submittedAt(_App11.state.submitted)
+  const branch = () => _App11.state.data.signerBranchVerification === true
+  const checksPending = () => branch() || _App11.state.data.branchVerification === true
   const [signedAt] = useState(() => new Date()) // Luc signs on this visit, so the signed date is today
   return (
     <>
@@ -1088,66 +1059,76 @@ export function SignerDoneScreen() {
         <Check size={32} />
       </span>
       <PageHeader
-        title="You’re all set, Luc"
+        title={branch() ? 'You’ve signed, Luc' : 'You’re all set, Luc'}
         lead="Thanks for signing for Boulangerie Laval inc. We’ve emailed you a copy of the signed documents."
       />
-      <Alert tone="success" title="There’s nothing else you need to do.">
-        We’ll email you if National Bank needs anything.{' '}
-        <LinkButton onClick={() => go('10-3-under-review')}>View application status</LinkButton>
-      </Alert>
+      {branch() ? (
+        <Alert title="Verify your identity at a branch">Bring valid photo ID and your application reference.</Alert>
+      ) : checksPending() ? (
+        <Alert title="Your part is done">We’ll start the review once all identity checks are complete.</Alert>
+      ) : (
+        <Alert tone="success" title="There’s nothing else you need to do.">
+          We’ll email you if National Bank needs anything.{' '}
+          <LinkButton onClick={() => go('10-3-under-review')}>View application status</LinkButton>
+        </Alert>
+      )}
       <Card class="application-summary">
         <span class="muted">Business account application</span>
         <div class="row-between">
           <h2>Boulangerie Laval inc.</h2>
-          <Badge tone="tint">In progress with us</Badge>
+          <Badge tone="tint">
+            {branch() ? 'Branch visit required' : checksPending() ? 'Identity check pending' : 'In progress with us'}
+          </Badge>
         </div>
-        <p>Everyone has completed their part. We’ve started reviewing the application.</p>
+        {!checksPending() && <p>Everyone has completed their part. We’ve started reviewing the application.</p>}
         <DefinitionGrid
           items={[
             ['Reference', _App11.state.reference],
-            ['You signed on', `${formatLongDate(signedAt())}, ${formatTime(signedAt())}`],
+            ['You signed on', `${formatDate(signedAt(), _App11.dateLanguage)}, ${formatTime(signedAt())}`],
             ['Product', PACKAGE_NAMES.digital],
           ]}
         />
       </Card>
-      <StatusTracker mode="review" title="What happens next" viewer="signer" />
-      <Card title="Owners and signers" subtitle="Everyone who needed to complete their part of the application.">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Details</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Marie Tremblay</td>
-              <td>Owner and signer (primary applicant)</td>
-              <td>
-                <span class="signer-status-complete">
-                  <Check size={16} />
-                  Completed
-                </span>
-              </td>
-              <td>Completed on {formatLongDate(sent())}</td>
-            </tr>
-            <tr>
-              <td>Luc Gagnon (you)</td>
-              <td>Owner and signer</td>
-              <td>
-                <span class="signer-status-complete">
-                  <Check size={16} />
-                  Completed
-                </span>
-              </td>
-              <td>Completed on {formatLongDate(signedAt())}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="small muted">You can see who has completed their part, but not their personal information.</p>
-      </Card>
+      {!checksPending() && <StatusTracker mode="review" title="What happens next" viewer="signer" />}
+      {!checksPending() && (
+        <Card title="Owners and signers" subtitle="Everyone who needed to complete their part of the application.">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Marie Tremblay</td>
+                <td>Owner and signer (primary applicant)</td>
+                <td>
+                  <span class="signer-status-complete">
+                    <Check size={16} />
+                    Completed
+                  </span>
+                </td>
+                <td>Completed on {formatDate(sent(), _App11.dateLanguage)}</td>
+              </tr>
+              <tr>
+                <td>Luc Gagnon (you)</td>
+                <td>Owner and signer</td>
+                <td>
+                  <span class="signer-status-complete">
+                    <Check size={16} />
+                    Completed
+                  </span>
+                </td>
+                <td>Completed on {formatDate(signedAt(), _App11.dateLanguage)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="small muted">You can see who has completed their part, but not their personal information.</p>
+        </Card>
+      )}
       <Card title="We’ll be in touch">
         Marie Tremblay will get updates by email. If we need something from you, we’ll email luc@boulangerielaval.ca.
         <div class="panel">
@@ -1180,7 +1161,7 @@ export function SavedScreen() {
       </span>
       <PageHeader
         title="Your application is saved"
-        lead={`You can come back and finish it any time before ${formatLongDate(addDays(APPLICATION_KEPT_DAYS))}. Nothing has been submitted to the bank yet.`}
+        lead={`You can come back and finish it any time before ${formatDate(addDays(APPLICATION_KEPT_DAYS), _App12.dateLanguage)}. Nothing has been submitted to the bank yet.`}
       />
       <Card title="How to pick up where you left off">
         <ol class="number-list">
@@ -1249,7 +1230,9 @@ function ProgressCard() {
           }
         />
       </div>
-      <p class="small muted">Last saved today at 10:47 · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}</p>
+      <p class="small muted">
+        Last saved today at 10:47 · Kept until {formatDate(addDays(APPLICATION_KEPT_DAYS), _App14.dateLanguage)}
+      </p>
     </Card>
   )
 }
@@ -1281,7 +1264,8 @@ export function ResumeScreen() {
           />
         </div>
         <p class="small muted">
-          Last saved today at {_App15.state.lastSavedAt} · Kept until {formatLongDate(addDays(APPLICATION_KEPT_DAYS))}
+          Last saved today at {_App15.state.lastSavedAt} · Kept until{' '}
+          {formatDate(addDays(APPLICATION_KEPT_DAYS), _App15.dateLanguage)}
         </p>
         <ol class="status-list">
           {steps.map((step, i) => (

@@ -18,7 +18,7 @@ export const statusWord = (status: Status, { waitingOn, ready = false, gate = fa
   switch (status) {
     case 'complete': return ready ? 'Ready' : 'Complete'
     case 'in_progress': return 'In progress'
-    case 'needs_attention': return 'Needs attention'
+    case 'needs_attention': return 'In progress'
     case 'waiting': return `Waiting for ${waitingOn?.[0] ?? 'someone'}`
     case 'locked': return gate ? 'Locked' : 'Not started'
     default: return 'Not started'

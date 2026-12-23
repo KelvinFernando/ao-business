@@ -41,8 +41,7 @@ const signerRoutes = [
 ]
 function Header(inputProps: { save: boolean; language: boolean; bordered?: boolean }) {
   const _App = useApp()
-  const { setOverlay, saveExit, go, showToast } = _App
-  const french = () => showToast('French version not included in this prototype')
+  const { setOverlay, saveExit, go } = _App
   return (
     <header class={`site-header ${(inputProps.bordered ?? true) ? 'bordered' : ''}`}>
       <a
@@ -70,8 +69,12 @@ function Header(inputProps: { save: boolean; language: boolean; bordered?: boole
         {inputProps.language && (
           <>
             <span class="vertical-divider" />
-            <UiButton class="language-button" lang="fr" onClick={french}>
-              Français
+            <UiButton
+              class="language-button"
+              lang={_App.dateLanguage === 'fr' ? 'en' : 'fr'}
+              onClick={_App.toggleDateLanguage}
+            >
+              {_App.dateLanguage === 'fr' ? 'English' : 'Français'}
             </UiButton>
           </>
         )}
@@ -116,7 +119,6 @@ function CancelApplication() {
 }
 function Footer() {
   const _App3 = useApp()
-  const { showToast } = _App3
   return (
     <footer class="site-footer">
       <nav class="footer-links" aria-label="Legal">
@@ -133,11 +135,11 @@ function Footer() {
           Accessibility
         </a>
         <LinkButton
-          lang="fr"
+          lang={_App3.dateLanguage === 'fr' ? 'en' : 'fr'}
           data-agent-hidden
-          onClick={() => showToast('French version not included in this prototype')}
+          onClick={_App3.toggleDateLanguage}
         >
-          Français
+          {_App3.dateLanguage === 'fr' ? 'English' : 'Français'}
         </LinkButton>
       </nav>
       <span class="copyright">© National Bank of Canada. All rights reserved.</span>
@@ -313,7 +315,7 @@ function useRailEntries(screen: ScreenDef): () => RailEntry[] {
       return {
         key: section,
         label: config.label,
-        status: available ? current.status : 'locked',
+        status: available ? (current.status === 'needs_attention' ? 'in_progress' : current.status) : 'locked',
         reason: available ? reasonFor(section, current) : undefined,
         waitingOn: current.waitingOn,
         current: currentSection === section,

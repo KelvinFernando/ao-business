@@ -6,7 +6,6 @@ import { useLocation } from '../runtime'
 import {
   Check,
   ChevronRight,
-  Clock3,
   IdCard,
   Landmark,
   LockKeyhole,
@@ -15,135 +14,11 @@ import {
   Plus,
   ShieldCheck,
   Smartphone,
-  UserRoundSearch,
-  UserSearch,
 } from '@lucide/solid'
 import { ActionBar, Alert, Button, Field, LinkButton, Modal, QRCode } from '../components/ui'
 import { sectionConfigs } from '../flow/sections'
 import { text, useApp } from '../state/AppState'
 import { PageHeader } from './shared'
-export type SafeIdMethod = 'photo' | 'credit' | 'flinks'
-function SafeIdGoodToKnowModal(inputProps: { onClose: () => void }) {
-  return (
-    <Modal title="How we verify your identity remotely" onClose={inputProps.onClose} class="safeid-modal">
-      <div class="stack-sm">
-        <p>To open a bank account online, we need to verify your identity.</p>
-        <p>
-          To do this remotely, we offer secure verification methods that protect your personal information. These checks
-          have no impact on your credit rating.
-        </p>
-      </div>
-      <div class="stack-sm">
-        <h3 class="safeid-subheading">Here are the 2 available methods:</h3>
-        <div class="safeid-info-list">
-          <div class="safeid-info-row">
-            <span class="safeid-icon-badge" aria-hidden="true">
-              <IdCard size={22} />
-            </span>
-            <div class="stack-xs">
-              <strong>Take a photo of a piece of ID and a photo of yourself.</strong>
-              <p class="small muted">
-                We’ll compare both photos and the information you provided to verify your identity.
-              </p>
-            </div>
-          </div>
-          <hr class="divider" />
-          <div class="safeid-info-row">
-            <span class="safeid-icon-badge" aria-hidden="true">
-              <UserSearch size={22} />
-            </span>
-            <div class="stack-xs">
-              <strong>Verify your identity using your credit file.</strong>
-              <p class="small muted">
-                We compare your personal information with your credit file.{' '}
-                <strong>This has no impact on your credit rating.</strong>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  )
-}
-function SafeIdSwitchMethodModal(inputProps: {
-  currentMethod: SafeIdMethod
-  onClose: () => void
-  onSelectMethod: (method: SafeIdMethod) => void
-  onSelectBranch: () => void
-}) {
-  return (
-    <Modal
-      title="Is this method not right for you?"
-      onClose={inputProps.onClose}
-      class="safeid-modal safeid-switch-modal"
-    >
-      <div class="safeid-switch-hero">
-        <span class="icon-circle large" aria-hidden="true">
-          <UserRoundSearch size={28} />
-        </span>
-        <p>We must verify your identity to process your application.</p>
-        <LinkButton onClick={inputProps.onClose}>I want to try verifying again</LinkButton>
-      </div>
-      <div class="safeid-switch-panel">
-        <h3 class="safeid-subheading">Continue with the method that works for you</h3>
-        <div class="safeid-method-list">
-          {inputProps.currentMethod !== 'photo' && (
-            <UiButton class="safeid-method-row" onClick={() => inputProps.onSelectMethod('photo')}>
-              <span class="safeid-icon-badge" aria-hidden="true">
-                <IdCard size={22} />
-              </span>
-              <span class="safeid-method-copy">
-                <span class="safeid-method-title">Take a photo of a piece of ID and a photo of yourself</span>
-                <span class="small muted">We’ll compare the two photos to verify your identity.</span>
-              </span>
-              <ChevronRight size={20} class="safeid-method-chevron" aria-hidden="true" />
-            </UiButton>
-          )}
-          {inputProps.currentMethod !== 'credit' && (
-            <UiButton class="safeid-method-row" onClick={() => inputProps.onSelectMethod('credit')}>
-              <span class="safeid-icon-badge" aria-hidden="true">
-                <UserSearch size={22} />
-              </span>
-              <span class="safeid-method-copy">
-                <span class="safeid-method-title">Verify your identity using your credit file</span>
-                <span class="small muted">
-                  We compare your personal information with your credit file. This has no impact on your credit rating.
-                </span>
-              </span>
-              <ChevronRight size={20} class="safeid-method-chevron" aria-hidden="true" />
-            </UiButton>
-          )}
-          {inputProps.currentMethod !== 'flinks' && (
-            <UiButton class="safeid-method-row" onClick={() => inputProps.onSelectMethod('flinks')}>
-              <span class="safeid-icon-badge" aria-hidden="true">
-                <Landmark size={22} />
-              </span>
-              <span class="safeid-method-copy">
-                <span class="safeid-method-title">Connect to another financial institution</span>
-                <span class="small muted">
-                  Confirm your details securely using an existing Canadian chequing or savings account.
-                </span>
-              </span>
-              <ChevronRight size={20} class="safeid-method-chevron" aria-hidden="true" />
-            </UiButton>
-          )}
-          <UiButton class="safeid-method-row" onClick={inputProps.onSelectBranch}>
-            <span class="safeid-icon-badge" aria-hidden="true">
-              <Clock3 size={22} />
-            </span>
-            <span class="safeid-method-copy">
-              <span class="safeid-method-title">Verify my identity in branch</span>
-              <span class="small muted">
-                Choosing this method may take longer to process your application. You will need to visit a branch.
-              </span>
-            </span>
-            <ChevronRight size={20} class="safeid-method-chevron" aria-hidden="true" />
-          </UiButton>
-        </div>
-      </div>
-    </Modal>
-  )
-}
 function SafeIdMobileHandoffModal(inputProps: {
   defaultPhone: string
   onClose: () => void
@@ -255,7 +130,6 @@ function SafeIdConsentList(inputProps: {
     body: string
   }[]
   footerLines: ViewContent[]
-  onSwitchMethod: () => void
 }) {
   return (
     <div class="safeid-consent">
@@ -277,7 +151,6 @@ function SafeIdConsentList(inputProps: {
         {inputProps.footerLines.map((line, _index) => (
           <p class="small">{line}</p>
         ))}
-        <LinkButton onClick={inputProps.onSwitchMethod}>This method isn’t right for me</LinkButton>
       </div>
     </div>
   )
@@ -285,12 +158,11 @@ function SafeIdConsentList(inputProps: {
 export function SafeIdLandingScreen(inputProps: {
   signer?: boolean
   variant?: 'default' | 'error' | 'one-option'
-  onPickMethod?: (method: SafeIdMethod) => void
+  onPhoto?: () => void
 }) {
   const _App = useApp()
-  const { go, set } = _App
+  const { go } = _App
   const location = useLocation()
-  const [goodToKnowOpen, setGoodToKnowOpen] = useState(false)
   const jumpOpts = location.state?.prototypeJump
     ? {
         prototypeJump: true,
@@ -301,18 +173,11 @@ export function SafeIdLandingScreen(inputProps: {
     inputProps.variant ??
     (queryVariant === 'error' ? 'error' : queryVariant === 'one-option' ? 'one-option' : 'default')
   const photoDisabled = () => variant() === 'error'
-  const creditDisabled = () => variant() === 'one-option'
-  const selectMethod = (method: SafeIdMethod) => {
-    set('safeIdMethod', method)
-    if (inputProps.onPickMethod) {
-      inputProps.onPickMethod(method)
-      return
-    }
-    go(
-      method === 'photo' ? '06-2-idv-photo' : method === 'credit' ? '06-3-idv-credit' : '06-3d-idv-flinks',
-      'default',
-      jumpOpts,
-    )
+  const chooseBranch = () => {
+    _App.setIdvResult('assisted', inputProps.signer)
+    if (inputProps.signer) return go('11-7-signer-agreement', 'default', jumpOpts)
+    _App.setSection('you_id', { status: 'complete' })
+    go('07-1-tax-residency', 'default', jumpOpts)
   }
   return (
     <>
@@ -336,7 +201,7 @@ export function SafeIdLandingScreen(inputProps: {
           <UiButton
             class={`safeid-method-row ${photoDisabled() ? 'disabled' : ''}`}
             disabled={photoDisabled()}
-            onClick={() => selectMethod('photo')}
+            onClick={inputProps.onPhoto ?? (() => go('06-2-idv-photo', 'default', jumpOpts))}
           >
             <span class="safeid-icon-badge" aria-hidden="true">
               <IdCard size={24} />
@@ -347,18 +212,15 @@ export function SafeIdLandingScreen(inputProps: {
             </span>
             <ChevronRight size={20} class="safeid-method-chevron" aria-hidden="true" />
           </UiButton>
-          <UiButton
-            class={`safeid-method-row ${creditDisabled() ? 'disabled' : ''}`}
-            disabled={creditDisabled()}
-            onClick={() => selectMethod('credit')}
-          >
+          <UiButton class="safeid-method-row" onClick={chooseBranch}>
             <span class="safeid-icon-badge" aria-hidden="true">
-              <UserSearch size={24} />
+              <Landmark size={24} />
             </span>
             <span class="safeid-method-copy">
-              <span class="safeid-method-title">Verify your identity using your credit file</span>
+              <span class="safeid-method-title">Continue and verify at a branch</span>
               <span class="small muted">
-                We compare your personal information with your credit file. This has no impact on your credit rating.
+                After you {inputProps.signer ? 'sign' : 'submit your application'}, you’ll need to visit a National Bank
+                branch with valid photo ID to verify your identity.
               </span>
             </span>
             <ChevronRight size={20} class="safeid-method-chevron" aria-hidden="true" />
@@ -370,21 +232,13 @@ export function SafeIdLandingScreen(inputProps: {
         <div class="stack-xs">
           <strong class="small">Secure space</strong>
           <p class="small muted">Your data is encrypted and verified securely.</p>
-          <LinkButton onClick={() => setGoodToKnowOpen(true)}>How we verify your identity remotely</LinkButton>
         </div>
       </div>
       <ActionBar back={(inputProps.signer ?? false) ? '11-5-signer-personal-info' : '06-0-personal-info'} />
-      {goodToKnowOpen() && <SafeIdGoodToKnowModal onClose={() => setGoodToKnowOpen(false)} />}
     </>
   )
 }
-export function SafeIdPhotoScreen(inputProps: {
-  signer?: boolean
-  onBack?: () => void
-  onStart?: () => void
-  onSwitchMethod?: (method: SafeIdMethod) => void
-  onSelectBranch?: () => void
-}) {
+export function SafeIdPhotoScreen(inputProps: { signer?: boolean; onBack?: () => void; onStart?: () => void }) {
   const _App2 = useApp()
   const { go, set, setIdvResult } = _App2
   const location = useLocation()
@@ -393,7 +247,6 @@ export function SafeIdPhotoScreen(inputProps: {
         prototypeJump: true,
       }
     : undefined
-  const [switchOpen, setSwitchOpen] = useState(false)
   const [handoffOpen, setHandoffOpen] = useState(false)
   const defaultPhone = () =>
     (inputProps.signer ?? false)
@@ -405,33 +258,12 @@ export function SafeIdPhotoScreen(inputProps: {
   }
   const handleHandoffComplete = () => {
     setHandoffOpen(false)
-    setIdvResult('verified')
+    setIdvResult('verified', inputProps.signer)
     if (inputProps.onStart) {
       inputProps.onStart()
       return
     }
     go((inputProps.signer ?? false) ? '11-7-signer-agreement' : '06-4-idv-verified', 'default', jumpOpts)
-  }
-  const handleSwitch = (method: SafeIdMethod) => {
-    setSwitchOpen(false)
-    set('safeIdMethod', method)
-    if (inputProps.onSwitchMethod) {
-      inputProps.onSwitchMethod(method)
-      return
-    }
-    go(
-      method === 'credit' ? '06-3-idv-credit' : method === 'flinks' ? '06-3d-idv-flinks' : '06-2-idv-photo',
-      'default',
-      jumpOpts,
-    )
-  }
-  const handleBranch = () => {
-    setSwitchOpen(false)
-    if (inputProps.onSelectBranch) {
-      inputProps.onSelectBranch()
-      return
-    }
-    go('06-6-idv-another-way', 'default', jumpOpts)
   }
   return (
     <>
@@ -499,7 +331,6 @@ export function SafeIdPhotoScreen(inputProps: {
             By clicking <strong>Start</strong>, I confirm that I have read and understood the information above.
           </>,
         ]}
-        onSwitchMethod={() => setSwitchOpen(true)}
       />
       <ActionBar
         back={inputProps.onBack ?? (() => go('06-1-idv-get-ready', 'default', jumpOpts))}
@@ -513,148 +344,12 @@ export function SafeIdPhotoScreen(inputProps: {
           onComplete={handleHandoffComplete}
         />
       )}
-      {switchOpen() && (
-        <SafeIdSwitchMethodModal
-          currentMethod="photo"
-          onClose={() => setSwitchOpen(false)}
-          onSelectMethod={handleSwitch}
-          onSelectBranch={handleBranch}
-        />
-      )}
     </>
   )
 }
-export function SafeIdCreditScreen(inputProps: {
-  signer?: boolean
-  onBack?: () => void
-  onStart?: () => void
-  onSwitchMethod?: (method: SafeIdMethod) => void
-  onSelectBranch?: () => void
-}) {
-  const _App3 = useApp()
-  const { go, set, setIdvResult } = _App3
-  const location = useLocation()
-  const jumpOpts = location.state?.prototypeJump
-    ? {
-        prototypeJump: true,
-      }
-    : undefined
-  const [switchOpen, setSwitchOpen] = useState(false)
-  const handleStart = () => {
-    set('safeIdMethod', 'credit')
-    setIdvResult('verified')
-    if (inputProps.onStart) {
-      inputProps.onStart()
-      return
-    }
-    go((inputProps.signer ?? false) ? '11-7-signer-agreement' : '06-4-idv-verified', 'default', jumpOpts)
-  }
-  const handleSwitch = (method: SafeIdMethod) => {
-    setSwitchOpen(false)
-    set('safeIdMethod', method)
-    if (inputProps.onSwitchMethod) {
-      inputProps.onSwitchMethod(method)
-      return
-    }
-    go(
-      method === 'photo' ? '06-2-idv-photo' : method === 'flinks' ? '06-3d-idv-flinks' : '06-3-idv-credit',
-      'default',
-      jumpOpts,
-    )
-  }
-  const handleBranch = () => {
-    setSwitchOpen(false)
-    if (inputProps.onSelectBranch) {
-      inputProps.onSelectBranch()
-      return
-    }
-    go('06-6-idv-another-way', 'default', jumpOpts)
-  }
-  return (
-    <>
-      <PageHeader
-        eyebrow={(inputProps.signer ?? false) ? 'Step 3 of 4' : `${sectionConfigs.you_id.label} · Part 2 of 2`}
-        title="Verify your identity"
-      />
-      <SafeIdMethodHeroCard
-        icon={<UserSearch size={32} />}
-        title="You chose the credit file method:"
-        lead="We’ll send you a verification code by text to continue your application."
-        bullets={['This method has no impact on your credit rating', 'We’ll confirm the information you provided']}
-        steps={
-          <div class="stack-sm">
-            <div class="stack-xs">
-              <strong class="small">Here are the steps to verify your identity:</strong>
-              <ol class="safeid-steps-list">
-                <li>
-                  We’ll confirm your personal information (your name, date of birth, and address) in your credit file.
-                  If necessary, we will also verify this information with your phone provider. No other information from
-                  your credit file will be used. This has no impact on your credit rating.
-                </li>
-                <li>We’ll then compare this with the information you provided.</li>
-              </ol>
-            </div>
-            <div class="stack-xs">
-              <strong class="small">What is a credit soft check?</strong>
-              <p class="small muted">
-                A soft check lets us confirm your personal details without affecting your credit score or appearing as a
-                credit application to other lenders.
-              </p>
-            </div>
-          </div>
-        }
-      />
-      <SafeIdConsentList
-        items={[
-          {
-            icon: <UserSearch size={20} />,
-            title: 'Consulting your credit file',
-            body: 'You must authorize National Bank to collect and share your personal information with credit reporting and evaluation agencies, and, if necessary, with telecommunications providers. Consulting your credit file will not impact your credit rating in any way.',
-          },
-          {
-            icon: <ShieldCheck size={20} />,
-            title: 'Data encrypted and verified securely',
-            body: 'We only retain the necessary information, as required by law: your name, date of verification, name of source identifier confirming your identity, and source issuing territory.',
-          },
-          {
-            icon: <MessageSquare size={20} />,
-            title: 'Sending a text',
-            body: 'You must agree to National Bank of Canada communicating with you by text message (short code: 262-258). Certain charges may apply depending on your phone plan. For details, consult National Bank’s Short Code Terms and Conditions.',
-          },
-        ]}
-        footerLines={[
-          'To confirm that you’re the one making the request, we will send you a verification code by text.',
-          <>
-            By clicking <strong>Start</strong>, I confirm that I have read and understood the information above.
-          </>,
-        ]}
-        onSwitchMethod={() => setSwitchOpen(true)}
-      />
-      <ActionBar
-        back={inputProps.onBack ?? (() => go('06-1-idv-get-ready', 'default', jumpOpts))}
-        continueLabel="Start"
-        onContinue={handleStart}
-      />
-      {switchOpen() && (
-        <SafeIdSwitchMethodModal
-          currentMethod="credit"
-          onClose={() => setSwitchOpen(false)}
-          onSelectMethod={handleSwitch}
-          onSelectBranch={handleBranch}
-        />
-      )}
-    </>
-  )
-}
-export function SafeIdFlinksScreen(inputProps: {
-  signer?: boolean
-  smsError?: boolean
-  onContinue?: () => void
-  onSwitchMethod?: (method: SafeIdMethod) => void
-  onSelectBranch?: () => void
-}) {
+export function SafeIdFlinksScreen(inputProps: { signer?: boolean; smsError?: boolean; onContinue?: () => void }) {
   const _App4 = useApp()
-  const { go, set } = _App4
+  const { go } = _App4
   const location = useLocation()
   const jumpOpts = location.state?.prototypeJump
     ? {
@@ -662,34 +357,12 @@ export function SafeIdFlinksScreen(inputProps: {
       }
     : undefined
   const smsError = () => inputProps.smsError ?? new URLSearchParams(location.search).get('v') === 'sms-error'
-  const [switchOpen, setSwitchOpen] = useState(false)
   const handleContinue = () => {
     if (inputProps.onContinue) {
       inputProps.onContinue()
       return
     }
     go('06-3f-idv-flinks-bank', 'default', jumpOpts)
-  }
-  const handleSwitch = (method: SafeIdMethod) => {
-    setSwitchOpen(false)
-    set('safeIdMethod', method)
-    if (inputProps.onSwitchMethod) {
-      inputProps.onSwitchMethod(method)
-      return
-    }
-    go(
-      method === 'photo' ? '06-2-idv-photo' : method === 'credit' ? '06-3-idv-credit' : '06-3d-idv-flinks',
-      'default',
-      jumpOpts,
-    )
-  }
-  const handleBranch = () => {
-    setSwitchOpen(false)
-    if (inputProps.onSelectBranch) {
-      inputProps.onSelectBranch()
-      return
-    }
-    go('06-6-idv-another-way', 'default', jumpOpts)
   }
   return (
     <>
@@ -723,21 +396,11 @@ export function SafeIdFlinksScreen(inputProps: {
         }
       />
       <div class="action-bar">
-        <LinkButton onClick={() => setSwitchOpen(true)}>
-          I want to see the other methods for verifying my identity
-        </LinkButton>
+        <LinkButton onClick={() => go('06-1-idv-get-ready', 'default', jumpOpts)}>Choose another method</LinkButton>
         <div class="action-group">
           <Button onClick={handleContinue}>Continue</Button>
         </div>
       </div>
-      {switchOpen() && (
-        <SafeIdSwitchMethodModal
-          currentMethod="flinks"
-          onClose={() => setSwitchOpen(false)}
-          onSelectMethod={handleSwitch}
-          onSelectBranch={handleBranch}
-        />
-      )}
     </>
   )
 }
@@ -805,13 +468,7 @@ const FLINKS_INSTITUTIONS: {
     bg: '#EA6B20',
   },
 ]
-export function SafeIdFlinksBankScreen(inputProps: {
-  signer?: boolean
-  onBack?: () => void
-  onVerified?: () => void
-  onSwitchMethod?: (method: SafeIdMethod) => void
-  onSelectBranch?: () => void
-}) {
+export function SafeIdFlinksBankScreen(inputProps: { signer?: boolean; onBack?: () => void; onVerified?: () => void }) {
   const _App5 = useApp()
   const { go, set, setIdvResult } = _App5
   const location = useLocation()
@@ -820,36 +477,14 @@ export function SafeIdFlinksBankScreen(inputProps: {
         prototypeJump: true,
       }
     : undefined
-  const [switchOpen, setSwitchOpen] = useState(false)
   const selectInstitution = (name: string) => {
     set('safeIdInstitution', name)
-    setIdvResult('verified')
+    setIdvResult('verified', inputProps.signer)
     if (inputProps.onVerified) {
       inputProps.onVerified()
       return
     }
     go((inputProps.signer ?? false) ? '11-7-signer-agreement' : '06-4-idv-verified', 'default', jumpOpts)
-  }
-  const handleSwitch = (method: SafeIdMethod) => {
-    setSwitchOpen(false)
-    set('safeIdMethod', method)
-    if (inputProps.onSwitchMethod) {
-      inputProps.onSwitchMethod(method)
-      return
-    }
-    go(
-      method === 'photo' ? '06-2-idv-photo' : method === 'credit' ? '06-3-idv-credit' : '06-3d-idv-flinks',
-      'default',
-      jumpOpts,
-    )
-  }
-  const handleBranch = () => {
-    setSwitchOpen(false)
-    if (inputProps.onSelectBranch) {
-      inputProps.onSelectBranch()
-      return
-    }
-    go('06-6-idv-another-way', 'default', jumpOpts)
   }
   return (
     <>
@@ -893,67 +528,19 @@ export function SafeIdFlinksBankScreen(inputProps: {
         >
           Back
         </Button>
-        <LinkButton onClick={() => setSwitchOpen(true)}>
-          I want to see the other methods for verifying my identity
-        </LinkButton>
+        <LinkButton onClick={() => go('06-1-idv-get-ready', 'default', jumpOpts)}>Choose another method</LinkButton>
       </div>
-      {switchOpen() && (
-        <SafeIdSwitchMethodModal
-          currentMethod="flinks"
-          onClose={() => setSwitchOpen(false)}
-          onSelectMethod={handleSwitch}
-          onSelectBranch={handleBranch}
-        />
-      )}
     </>
   )
 }
 export function SignerSafeIdScreen() {
   const _App6 = useApp()
   const { go } = _App6
-  const [step, setStep] = useState<'landing' | SafeIdMethod | 'flinks-bank'>('landing')
-  const pickMethod = (next: SafeIdMethod) => {
-    setStep(next)
-  }
-  const selectBranch = () => {
-    go('11-7-signer-agreement')
-  }
+  const [photo, setPhoto] = useState(false)
   return (
-    <Switch fallback={<SafeIdLandingScreen signer onPickMethod={pickMethod} />}>
-      <Match when={step() === 'photo'}>
-        <SafeIdPhotoScreen
-          signer
-          onBack={() => setStep('landing')}
-          onStart={() => go('11-7-signer-agreement')}
-          onSwitchMethod={pickMethod}
-          onSelectBranch={selectBranch}
-        />
-      </Match>
-      <Match when={step() === 'credit'}>
-        <SafeIdCreditScreen
-          signer
-          onBack={() => setStep('landing')}
-          onStart={() => go('11-7-signer-agreement')}
-          onSwitchMethod={pickMethod}
-          onSelectBranch={selectBranch}
-        />
-      </Match>
-      <Match when={step() === 'flinks'}>
-        <SafeIdFlinksScreen
-          signer
-          onContinue={() => setStep('flinks-bank')}
-          onSwitchMethod={pickMethod}
-          onSelectBranch={selectBranch}
-        />
-      </Match>
-      <Match when={step() === 'flinks-bank'}>
-        <SafeIdFlinksBankScreen
-          signer
-          onBack={() => setStep('flinks')}
-          onVerified={() => go('11-7-signer-agreement')}
-          onSwitchMethod={pickMethod}
-          onSelectBranch={selectBranch}
-        />
+    <Switch fallback={<SafeIdLandingScreen signer onPhoto={() => setPhoto(true)} />}>
+      <Match when={photo()}>
+        <SafeIdPhotoScreen signer onBack={() => setPhoto(false)} onStart={() => go('11-7-signer-agreement')} />
       </Match>
     </Switch>
   )

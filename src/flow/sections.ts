@@ -68,7 +68,7 @@ export const sectionConfigs: Record<ApplicationSectionId, SectionConfig> = {
     minutes: 5,
     parts: [
       { label: 'Your personal details', routes: ['06-0-personal-info'] },
-      { label: 'Verify your identity', routes: ['06-1-idv-get-ready', '06-1b-idv-error', '06-1c-idv-one-option', '06-2-idv-photo', '06-3-idv-credit', '06-3d-idv-flinks', '06-3e-idv-flinks-error', '06-3f-idv-flinks-bank', '06-4-idv-verified', '06-6-idv-another-way'] },
+      { label: 'Verify your identity', routes: ['06-1-idv-get-ready', '06-1b-idv-error', '06-1c-idv-one-option', '06-2-idv-photo', '06-3d-idv-flinks', '06-3e-idv-flinks-error', '06-3f-idv-flinks-bank', '06-4-idv-verified', '06-6-idv-another-way'] },
     ],
   },
   tax: {

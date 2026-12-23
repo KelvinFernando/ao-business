@@ -2,6 +2,7 @@ import { act, render, screen, within } from './solid'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import App from '../App'
+import { createDemoPreset, STATE_KEY } from '../state/AppState'
 
 const settle = () =>
   act(async () => {
@@ -9,8 +10,10 @@ const settle = () =>
   })
 const currentRouteId = () => window.location.hash.replace(/^#\//, '').split('?')[0]
 
-async function open(route: string) {
+async function open(route: string, data?: Record<string, unknown>, ready = false) {
   sessionStorage.clear()
+  if (ready) sessionStorage.setItem(STATE_KEY, JSON.stringify(createDemoPreset('ready')))
+  else if (data) sessionStorage.setItem(STATE_KEY, JSON.stringify({ data }))
   window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?clean=1`)
   const view = render(() => <App />)
   await settle()
@@ -63,6 +66,14 @@ test('04-1 asks if registered, nests BN + NEQ for Quebec, drops 6-month gate, an
   view.unmount()
 })
 
+test('04-2 labels the separate mailing address input once', async () => {
+  const view = await open('04-2-address', { mailingSame: 'No' })
+  const mailing = within(screen.getByRole('group', { name: 'Mailing address' }))
+  expect(mailing.getByLabelText('Mailing address')).toHaveRole('combobox')
+  expect(mailing.queryByText('Street address')).not.toBeInTheDocument()
+  view.unmount()
+})
+
 test('04-2 shows all address fields and move-in date immediately on load', async () => {
   const view = await open('04-2-address')
   expect(screen.getByLabelText('Street address')).toBeInTheDocument()
@@ -88,6 +99,26 @@ test('05-2 removes signer activity checkboxes and 25% silent owner wording', asy
   expect(screen.queryByText('Luc can approve')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Opening accounts')).not.toBeInTheDocument()
   expect(screen.queryByText(/25%/)).not.toBeInTheDocument()
+  view.unmount()
+})
+
+test('05-3 keeps the approval explanation when every activity needs only one signer', async () => {
+  const user = userEvent.setup()
+  const view = await open('05-3-signing')
+  for (const choice of screen.getAllByRole('radio', { name: 'One signer' })) await user.click(choice)
+  expect(screen.getAllByRole('radio', { name: 'One signer', checked: true })).toHaveLength(3)
+  expect(screen.getByText('Requiring 2 signers adds an extra approval step')).toBeVisible()
+  view.unmount()
+})
+
+test('05-3 explains why two approvals are unavailable with a sole signer', async () => {
+  const view = await open('05-3-signing', { lucSigner: false })
+  expect(screen.getByText('Requiring 2 signers adds an extra approval step')).toBeVisible()
+  expect(screen.getByText(/You’re the only signer/)).toBeVisible()
+  expect(screen.getAllByRole('radio', { name: 'One signer', checked: true })).toHaveLength(3)
+  for (const choice of screen.getAllByRole('radio', { name: 'Two signers' })) {
+    expect(choice.matches(':disabled, [aria-disabled="true"]')).toBe(true)
+  }
   view.unmount()
 })
 
@@ -183,7 +214,7 @@ test('06-0 removes SIN and shows all home address fields plus move-in date on lo
   const view = await open('06-0-personal-info')
   expect(screen.queryByLabelText(/Social Insurance Number/i)).not.toBeInTheDocument()
   expect(screen.getByLabelText('Street address')).toBeInTheDocument()
-  expect(screen.getByLabelText('Apartment or unit (optional)')).toBeInTheDocument()
+  expect(screen.getByLabelText('Unit or suite (optional)')).toBeInTheDocument()
   expect(screen.getByLabelText('City')).toBeInTheDocument()
   expect(screen.getByLabelText('Province or territory')).toBeInTheDocument()
   expect(screen.getByLabelText('Postal code')).toBeInTheDocument()
@@ -234,7 +265,7 @@ test('04-3 manual address keeps Own/Rent and move-in date parity with 04-2', asy
   view.unmount()
 })
 
-test('09-1 expands all review cards by default, shows registrations cleanly, and locks structure on Edit', async () => {
+test('09-1 collapses all review cards by default, shows registrations cleanly, and locks structure on Edit', async () => {
   const user = userEvent.setup()
   sessionStorage.clear()
   window.history.replaceState(
@@ -251,8 +282,7 @@ test('09-1 expands all review cards by default, shows registrations cleanly, and
   })
   await settle()
 
-  // All 6 cards expanded by default -> Collapse all button is shown and BN + NEQ are visible
-  expect(screen.getByRole('button', { name: 'Collapse all sections' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Business details' }))
   expect(screen.getByText('Business number (Quebec)')).toBeInTheDocument()
   expect(screen.getByText('Quebec enterprise number (NEQ)')).toBeInTheDocument()
 
@@ -264,5 +294,105 @@ test('09-1 expands all review cards by default, shows registrations cleanly, and
   expect(
     screen.queryByRole('radiogroup', { name: /What ownership structure does your business have/i }),
   ).not.toBeInTheDocument()
+  view.unmount()
+})
+
+test.each([
+  ['Are you authorized to sign for the business?', '02-3-assistance'],
+  ['Are you an owner of the business?', '02-4-not-supported'],
+])('eligibility distinguishes ownership from signing authority: %s', async (name, destination) => {
+  const user = userEvent.setup()
+  const view = await open('02-1-prequal')
+  await user.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: 'No' }))
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await settle()
+  expect(currentRouteId()).toBe(destination)
+  view.unmount()
+})
+
+test('submission shows reminders only on pending signer rows and acknowledges a send', async () => {
+  const view = await open('09-4-submitted')
+  const user = userEvent.setup()
+  expect(screen.queryByText('Waiting for another signer')).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Where things stand' })).toBeInTheDocument()
+  expect(screen.getAllByRole('link', { name: /PDF/ })).toHaveLength(3)
+  const button = screen.getByRole('button', { name: /Send reminder to Luc Gagnon/ })
+  expect(button.closest('li')).toHaveTextContent('Luc Gagnon')
+  await user.click(button)
+  await settle()
+  expect(screen.getByText(/Reminder sent/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Send reminder/ })).not.toBeInTheDocument()
+  view.unmount()
+})
+
+test('date formatting respects the active language and preserves the calendar day', async () => {
+  const { formatDate, formatDateParts } = await import('../components/dates')
+  expect(formatDate(new Date(2026, 0, 8), 'en')).toBe('01/08/2026')
+  expect(formatDate(new Date(2026, 0, 8), 'fr')).toBe('08/01/2026')
+  expect(formatDateParts('9', 'April', '2025', 'fr')).toBe('09/04/2025')
+})
+
+test('switching date order preserves calendar values and follows keyboard order', async () => {
+  const user = userEvent.setup()
+  const view = await open('04-1-business-details')
+  const labels = () => [...document.querySelectorAll('#startDate .date-part > span')].map((el) => el.textContent)
+  expect(labels()).toEqual(['Month', 'Day', 'Year'])
+  await user.click(screen.getByRole('button', { name: 'Français' }))
+  await settle()
+  expect(labels()).toEqual(['Day', 'Month', 'Year'])
+  expect(screen.getByLabelText('When did the business start its operations? day')).toHaveValue('01')
+  expect(screen.getByLabelText('When did the business start its operations? month')).toHaveTextContent('05')
+  view.unmount()
+})
+
+test.each([
+  ['04-2-address', 'mailingAddress'],
+  ['06-0-personal-info', 'homeMailing'],
+  ['11-5-signer-personal-info', 'signerMailingAddress'],
+])('alternate addresses share lookup and all fields on %s', async (route, prefix) => {
+  const user = userEvent.setup()
+  const view = await open(route)
+  const group = screen.getByRole('radiogroup', { name: /mailing address the same/i })
+  await user.click(within(group).getByRole('radio', { name: 'No' }))
+  for (const key of ['street', 'unit', 'city', 'province', 'postal'])
+    expect(document.getElementById(prefix + '-' + key)).toBeInTheDocument()
+  await user.type(document.getElementById(prefix + '-street')!, '4820')
+  await user.click(await screen.findByRole('option', { name: /4820 rue Fabre/ }))
+  expect(document.getElementById(prefix + '-postal')).toHaveValue('H2J 3V8')
+  await user.click(within(group).getByRole('radio', { name: 'Yes' }))
+  expect(document.getElementById(prefix + '-street')).not.toBeInTheDocument()
+  view.unmount()
+})
+
+test('advisor assistance offers only the call route', async () => {
+  const view = await open('02-3-assistance')
+  expect(screen.getByRole('button', { name: /Call a business advisor/ })).toBeVisible()
+  expect(screen.queryByText(/find a branch|visit a branch|book a meeting/i)).not.toBeInTheDocument()
+  view.unmount()
+})
+
+test('declarations proceed without a third-party answer', async () => {
+  const view = await open('07-1-tax-residency')
+  expect(screen.queryByText(/Will someone other than the business/)).not.toBeInTheDocument()
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Finish Taxes and declarations' }))
+  await settle()
+  expect(currentRouteId()).not.toBe('07-1-tax-residency')
+  view.unmount()
+})
+
+test('applicant acknowledgement covers only the two documents shown', async () => {
+  const view = await open('09-6-agreement', undefined, true)
+  expect(document.querySelectorAll('.sign-docs li')).toHaveLength(2)
+  expect(screen.queryByText(/privacy notice|3 documents/i)).not.toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: /Account Agreement.*and the Fee Guide/ })).toBeInTheDocument()
+  view.unmount()
+})
+
+test('the deferred receipt keeps the common headline, outstanding visit and three downloads', async () => {
+  const view = await open('09-4-submitted', { branchVerification: true })
+  expect(screen.getByRole('heading', { name: /Your part is done/ })).toBeVisible()
+  expect(screen.getByText('Visit a branch to verify your identity')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Find a branch' })).toBeVisible()
+  expect(document.querySelectorAll('.account-downloads a[download]')).toHaveLength(3)
   view.unmount()
 })

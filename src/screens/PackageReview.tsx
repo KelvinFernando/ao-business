@@ -2,7 +2,7 @@ import { activityErrors } from '../flow/activities'
 import { useEffect, useState } from '../runtime'
 import { Radio, RadioGroup } from '@ui-sdk/solid/radio'
 import { Navigate, useLocation } from '../runtime'
-import { ArrowRight, Bell, Check, Clock3, Mail } from '@lucide/solid'
+import { Check } from '@lucide/solid'
 import {
   ActionBar,
   Alert,
@@ -17,31 +17,21 @@ import {
   Modal,
   SelectField,
   StatusIcon,
-  StatusTracker,
 } from '../components/ui'
 import { statusWord } from '../components/status'
-import { formatLongDate, formatTime, submittedAt } from '../components/dates'
 import {
   array,
   bool,
   chosenPackage,
   isSectionAvailable,
   ownershipTotal,
-  pronounsOf,
   reviewLocked,
   sectionStatus,
   text,
   useApp,
   type PackageId,
 } from '../state/AppState'
-import {
-  AgreementForm,
-  DefinitionGrid,
-  PackageRecommendation,
-  PageHeader,
-  ReviewCards,
-  SignAndSubmitForm,
-} from './shared'
+import { AgreementForm, PackageRecommendation, PageHeader, ReviewCards, SignAndSubmitForm } from './shared'
 import {
   applicationSectionOrder,
   REVIEW_LABEL,
@@ -49,14 +39,7 @@ import {
   sectionConfigs,
   type ApplicationSectionId,
 } from '../flow/sections'
-import {
-  ADVISOR_CALLBACK,
-  PACKAGE_NAMES,
-  PACKAGE_PRICES,
-  PHONE,
-  REVIEW_TIME,
-  SHORT_INCLUDED_LIST,
-} from '../config/placeholders'
+import { ADVISOR_CALLBACK, PACKAGE_NAMES, PACKAGE_PRICES, SHORT_INCLUDED_LIST } from '../config/placeholders'
 const packageInfo = {
   digital: [PACKAGE_NAMES.digital, PACKAGE_PRICES.digital],
   hybrid: [PACKAGE_NAMES.hybrid, PACKAGE_PRICES.hybrid],
@@ -609,7 +592,7 @@ export function SignScreen(inputProps: { failed?: boolean }) {
   useEffect(
     () => {
       if (blank() && name()) {
-        set('agreementChecks', [true, true, true])
+        set('agreementChecks', [true, true])
         set('signature', `${name()!.firstName} ${name()!.lastName}`)
       }
     },
@@ -702,109 +685,6 @@ export function EditBusinessScreen() {
           Cancel
         </Button>
         <Button onClick={save}>Save and return to review</Button>
-      </div>
-    </>
-  )
-}
-export function SubmittedScreen() {
-  const _App9 = useApp()
-  const { go } = _App9
-  const isSoleProp = () => text(_App9.state.data.structure) === 'Sole proprietorship'
-  const applicant = () => _App9.state.people.find((person) => person.primary)
-  const applicantFirst = () => applicant()?.firstName || text(_App9.state.data.firstName, 'Marie')
-  const otherSigners = () =>
-    isSoleProp() ? [] : _App9.state.people.filter((person) => person.signer && !person.primary)
-  const [signer] = otherSigners()
-  const { object, possessive } = otherSigners().length === 1 ? pronounsOf(signer) : pronounsOf()
-  const signerNames = () => otherSigners().map((person) => `${person.firstName} ${person.lastName}`)
-  const waitingOn = () =>
-    signerNames().length < 2
-      ? signerNames().join('')
-      : `${signerNames().slice(0, -1).join(', ')} and ${signerNames()[signerNames().length - 1]}`
-  const sent = () => submittedAt(_App9.state.submitted)
-  const submittedOn = () => `${formatLongDate(sent())}, ${formatTime(sent())}`
-  return (
-    <>
-      <span class="icon-circle success large">
-        <Check size={32} />
-      </span>
-      <PageHeader
-        title={`Your part is done, ${applicantFirst()}`}
-        lead={`We received the application for ${_App9.state.legalName}${_App9.state.legalName.endsWith('.') ? '' : '.'} ${otherSigners().length ? `Our review starts once ${waitingOn()} ${otherSigners().length === 1 ? 'verifies' : 'verify'} ${possessive} identity and ${otherSigners().length === 1 ? 'signs' : 'sign'}.` : 'Our review starts now.'}`}
-      />
-      <Card class="status-card">
-        <p>
-          <Mail size={16} /> We’ve emailed a confirmation to {text(_App9.state.data.email)}.
-        </p>
-        <p>
-          <Bell size={16} /> We’ll email you and update your application status page at each stage.
-        </p>
-        <p>
-          <Clock3 size={16} /> Review usually takes {REVIEW_TIME} after everyone signs. We’ll only contact you if we
-          need more information.
-        </p>
-      </Card>
-      <Card class="application-summary">
-        <div class="summary-heading">
-          <span class="muted">Business account application</span>
-          <div class="row-between">
-            <h2>{_App9.state.legalName}</h2>
-            {otherSigners().length ? (
-              <Badge tone="warning">Waiting for another signer</Badge>
-            ) : (
-              <Badge tone="tint">Ready for review</Badge>
-            )}
-          </div>
-        </div>
-        {otherSigners().length > 0 && (
-          <p>Your application is on hold until every authorized signer completes their part.</p>
-        )}
-        <hr class="divider" />
-        <DefinitionGrid
-          items={[
-            ['Reference', _App9.state.reference],
-            ['Submitted on', submittedOn()],
-            ['Product', packageInfo[chosenPackage(_App9.state)][0]],
-          ]}
-        />
-      </Card>
-      {signer && (
-        <Card
-          title={`What ${signer.firstName} needs to do`}
-          subtitle={`We emailed ${signer.firstName} a secure link that’s unique to ${object}.`}
-        >
-          <ol class="number-list">
-            {[
-              ['Consent', `Allow us to collect, use and verify ${possessive} information.`],
-              [
-                'Confirm your details',
-                `Check what Marie entered and add the details only ${pronounsOf(signer).subject} can give.`,
-              ],
-              ['Verify your identity', 'Use valid government-issued photo ID, like a driver’s licence or passport.'],
-              ['Review and sign', 'Accept the account agreement electronically.'],
-            ].map(([title, body], index) => (
-              <li>
-                <span class="number-circle">{index + 1}</span>
-                <div>
-                  <strong>{title}</strong>
-                  <p class="small muted">{body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-      <StatusTracker mode={otherSigners().length ? 'submitted' : 'review'} />
-      <Alert>
-        You can no longer change your answers online. If something is wrong, call us at {PHONE} and give your reference
-        number.
-      </Alert>
-      <div class="row">
-        <Button onClick={() => go('10-1-status-waiting-signer')}>
-          See application status
-          <ArrowRight size={16} />
-        </Button>
-        <a href="https://www.nbc.ca/en/business/accounts.html">Go to nbc.ca</a>
       </div>
     </>
   )
