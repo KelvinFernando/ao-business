@@ -18,6 +18,22 @@ import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/solid/segmented-
 import { nextRoute, personaFor, screenGroups, screens, variantsFor, type ScreenDef } from '../flow/registry'
 import { useApp } from '../state/AppState'
 import { PrototypeBadge } from './PrototypeBadge'
+
+const badgeSeenKey = 'dco-prototype-badge-seen'
+let seenWithoutStorage = false
+
+function takeBadgeIntro() {
+  try {
+    if (sessionStorage.getItem(badgeSeenKey)) return false
+    sessionStorage.setItem(badgeSeenKey, '1')
+    return true
+  } catch {
+    if (seenWithoutStorage) return false
+    seenWithoutStorage = true
+    return true
+  }
+}
+
 export function GlassControl(inputProps: { screen: ScreenDef }) {
   const _App = useApp()
   const { go: goInFlow, reset, showToast, set, setSubmitFailNext, setIdvResult, applyPreset } = _App
@@ -154,6 +170,7 @@ export function GlassControl(inputProps: { screen: ScreenDef }) {
     () => [position()],
   )
   if (new URLSearchParams(location.search).get('clean') === '1') return null
+  const showBadge = takeBadgeIntro()
   const personaScreens = () => screens.filter((s) => personaFor(s) === persona())
   const action = (label: string, fn: () => void) => (
     <Button class="glass-btn" onClick={fn}>
@@ -389,7 +406,7 @@ export function GlassControl(inputProps: { screen: ScreenDef }) {
           role="group"
           aria-label="Prototype controls"
         >
-          <PrototypeBadge />
+          {showBadge && <PrototypeBadge />}
           <Button class="glass-btn prototype-prev" onClick={() => move(-1)} aria-label="Previous screen">
             <ArrowLeft size={16} aria-hidden="true" />
             Prev

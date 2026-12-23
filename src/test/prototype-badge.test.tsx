@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from './solid'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
 import { PrototypeBadge } from '../devtools/PrototypeBadge'
 import source from '../devtools/PrototypeBadge.tsx?raw'
 
@@ -30,6 +31,34 @@ const translate = (element: HTMLElement) => {
 }
 
 const pointer = (x: number, y: number) => ({ pointerId: 1, button: 0, clientX: x, clientY: y })
+
+it('shows the mascot once per tab, even after navigating back or reloading', () => {
+  sessionStorage.clear()
+  const open = (query: string) => {
+    history.replaceState(null, '', `#/02-0-start?${query}`)
+    return render(() => <App />)
+  }
+  const clean = open('clean=1')
+  expect(document.querySelector('.prototype-badge')).toBeNull()
+  clean.unmount()
+
+  const app = open('v=default')
+  expect(document.querySelector('.prototype-badge')).toBeInTheDocument()
+  for (const direction of ['next', 'prev']) {
+    act(() => {
+      fireEvent.click(document.querySelector(`.prototype-${direction}`)!)
+    })
+    expect(document.querySelector('.prototype-bar')).toBeInTheDocument()
+    expect(document.querySelector('.prototype-badge')).toBeNull()
+  }
+  app.unmount()
+
+  const reloaded = open('v=default')
+  expect(document.querySelector('.prototype-bar')).toBeInTheDocument()
+  expect(document.querySelector('.prototype-badge')).toBeNull()
+  reloaded.unmount()
+  sessionStorage.clear()
+})
 
 describe('PrototypeBadge', () => {
   beforeEach(() => {
