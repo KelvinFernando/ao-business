@@ -223,10 +223,14 @@ test('06-0 removes SIN and shows all home address fields plus move-in date on lo
   view.unmount()
 })
 
-test('07-1 includes intended use of account and opening deposit source questions', async () => {
+test('07-1 shows the writer’s declarations without draft copy or funding fields', async () => {
   const view = await open('07-1-tax-residency')
-  expect(screen.getByRole('group', { name: 'What will the business use this account for?' })).toBeInTheDocument()
-  expect(screen.getByRole('group', { name: 'Where will the opening deposit come from?' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Business declarations' })).toBeVisible()
+  expect(screen.getByRole('radiogroup', { name: /politically exposed person/ })).toBeVisible()
+  expect(screen.getByRole('radiogroup', { name: /Will someone other than the business/ })).toBeVisible()
+  expect(document.querySelector('main')).not.toHaveTextContent(
+    /under construction|compliance|copy pending|opening deposit|What will the business use/i,
+  )
   view.unmount()
 })
 
@@ -403,10 +407,22 @@ test('advisor assistance offers only the call route', async () => {
   view.unmount()
 })
 
-test('declarations proceed without a third-party answer', async () => {
+test('declarations require explicit answers and a TIN only for U.S. persons', async () => {
   const view = await open('07-1-tax-residency')
-  expect(screen.queryByText(/Will someone other than the business/)).not.toBeInTheDocument()
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Finish Taxes and declarations' }))
+  const user = userEvent.setup()
+  const next = screen.getByRole('button', { name: 'Continue' })
+  await user.click(next)
+  expect(document.querySelector('.error-summary')).toHaveTextContent(/someone else/)
+  for (const name of [/U.S. tax resident/, /Will someone other/, /politically exposed person/]) {
+    await user.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: 'Yes' }))
+  }
+  await user.click(next)
+  expect(currentRouteId()).toBe('07-1-tax-residency')
+  expect(document.querySelector('.error-summary')).toHaveTextContent(/taxpayer identification/)
+  await user.click(
+    within(screen.getByRole('radiogroup', { name: /U.S. tax resident/ })).getByRole('radio', { name: 'No' }),
+  )
+  await user.click(next)
   await settle()
   expect(currentRouteId()).not.toBe('07-1-tax-residency')
   view.unmount()

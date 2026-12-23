@@ -931,13 +931,6 @@ export function ReviewCards() {
   const rawRevenue = () => text(_App5.state.data.revenue).trim()
   const formattedRevenue = () =>
     rawRevenue() ? (rawRevenue().startsWith('$') ? rawRevenue() : `$${rawRevenue()}`) : 'Not answered'
-  const accountUses = () => array(_App5.state.data.accountUses)
-  const fundSources = () =>
-    array(_App5.state.data.fundSources).map((source) =>
-      source === 'Other' && text(_App5.state.data.otherFunds).trim()
-        ? `Other (${text(_App5.state.data.otherFunds).trim()})`
-        : source,
-    )
   const [main, second] = activitiesOf(_App5.state.data)
   const mainName = () => text(_App5.state.data.industry)
   const taxCountries = () => _App5.state.taxCountries.map((country) => country.country).filter(Boolean)
@@ -1159,7 +1152,7 @@ export function ReviewCards() {
       <ReviewCard
         id="tax"
         title="Taxes and declarations"
-        summary={`Tax resident of ${joinNames(taxCountries())} · ${_App5.state.usPerson ? 'a U.S. person' : 'not a U.S. person'} · ${pep() === 'No' ? 'no politically exposed persons' : 'politically exposed person declared'}`}
+        summary={`Tax resident of ${joinNames(taxCountries())} · ${_App5.state.usPerson ? 'a U.S. person' : 'not a U.S. person'} · ${pep() === 'No' ? 'no PEP or HIO declared' : pep() === 'Yes' ? 'PEP or HIO declared' : 'declaration pending'}`}
         onEdit={edit('07-1-tax-residency')}
         open={openIds().has('tax')}
         onOpenChange={setCardOpen('tax')}
@@ -1176,12 +1169,8 @@ export function ReviewCards() {
               'U.S. taxpayer number',
               _App5.state.usPerson ? text(_App5.state.data.usTinNumber, 'Not answered') : 'Not applicable',
             ],
-            ['Intended use of the account', accountUses().length ? accountUses().join(', ') : 'Not answered'],
-            ['Source of opening funds', fundSources().length ? fundSources().join(', ') : 'Not answered'],
-            [
-              'Politically exposed person',
-              pep() === 'No' ? 'No one in this application' : text(_App5.state.data.pep, 'Not answered'),
-            ],
+            ['Someone else directs how the account is used', text(_App5.state.data.thirdParty, 'Not answered')],
+            ['Politically exposed person or head of an international organization', pep() || 'Not answered'],
             ...(text(_App5.state.data.monthlyCash)
               ? [['Cash handled in a typical month', text(_App5.state.data.monthlyCash)] as [string, string]]
               : []),

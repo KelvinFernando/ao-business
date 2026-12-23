@@ -1,6 +1,6 @@
 # Business account opening · December 22, 2026
 
-[Changes in the prototype](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa4) · [Identity and submission examples](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa4/a7LE) · [Five implemented updates](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa4/b8BG) · [Four remaining proposals](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa5/a7GL) · [Decision notes](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa5/b7WJ)
+[Changes in the prototype](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa4) · [Identity and submission examples](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa4/a7LE) · [Six updated comparisons](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa4/b8BG) · [Three remaining proposals](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa5/a7GL) · [Decision notes](https://app.paper.design/file/01M9724140BDZ5H9TCTTHJABCW/Pa5/b7WJ)
 
 ## Evidence for the design review
 
@@ -15,7 +15,7 @@ The references show how other products handle similar moments. They provide exam
 
 ## Constraints for the team
 
-- The writer's business declaration questions and response options are unavailable. Keep the current fields until the writer and analyst can match each response to a backend value. The separate third-party declaration and review row have been removed. The eligibility question remains. Confirm that the backend accepts omission of the field.
+- The writer’s December 23 reference restores the third-party question and adds the PEP or HIO question in place of account use and funding sources. Both answers appear in review. Confirm backend values with the analyst before launch.
 - The applicant acknowledges two documents. Confirm the updated wording with Legal before launch. The invited signer still reviews three documents.
 - The prototype simulates the advisor call, reminders and identity outcomes. A branch selection leaves identity verification outstanding. Production needs a confirmed handoff to the branch.
 - The date control switches the order of numeric dates. The rest of the prototype is in English.

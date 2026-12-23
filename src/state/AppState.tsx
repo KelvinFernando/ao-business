@@ -178,7 +178,7 @@ const initialData: Record<string, unknown> = {
   countryTin: '12 345 678 901',
   noCountryTin: false,
   usTin: 'No',
-  pep: 'No',
+  pep: '',
   monthlyCash: 'Less than $5,000',
   employeesToPay: '6 to 20',
   payFrequency: 'Every 2 weeks',
@@ -302,12 +302,8 @@ const freshState = (): DemoState => ({
     {
       country: 'Canada',
     },
-    {
-      country: 'France',
-      tin: '12 345 678 901',
-    },
   ],
-  usPerson: false,
+  usPerson: undefined,
   people: peopleWithOwnership(40),
   sections: sectionStates(),
   pendingAttention: [],
@@ -395,6 +391,7 @@ export function createDemoPreset(preset: DemoPreset): DemoState {
     usPerson: false,
     data: {
       ...base.data,
+      thirdParty: 'No',
       lucPercent: 40,
       pep: 'No',
       lucAdded: true,

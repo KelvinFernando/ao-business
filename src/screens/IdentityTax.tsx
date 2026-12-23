@@ -482,14 +482,14 @@ export function IdvAnotherWayScreen() {
 }
 export function TaxResidencyScreen() {
   const _App4 = useApp()
-  const { set, setSection, resolveAttention, go, showToast, setOverlay } = _App4
+  const { set, setSection, resolveAttention, go, setOverlay } = _App4
   const location = useLocation()
   const error = new URLSearchParams(location.search).get('v') === 'error'
   const returnToReview = new URLSearchParams(location.search).get('v') === 'edit-review'
   const [attempted, setAttempted] = useState(error)
   const [pepAnswer, setPepAnswer] = useState(error ? '' : text(_App4.state.data.pep))
   const [pepOpen, setPepOpen] = useState(!error)
-  const [usEditing, setUsEditing] = useState(false)
+  const [thirdOpen, setThirdOpen] = useState(true)
   const [editingCountry, setEditingCountry] = useState<number | null>(null)
   const pendingCash = () =>
     _App4.state.pendingAttention.some(
@@ -502,10 +502,6 @@ export function TaxResidencyScreen() {
         index,
       }))
       .filter((country) => country.country !== 'Canada')
-  const accountUses = () => array(_App4.state.data.accountUses)
-  const fundSources = () => array(_App4.state.data.fundSources)
-  const toggleMulti = (fieldKey: string, current: string[], value: string) =>
-    set(fieldKey, current.includes(value) ? current.filter((item) => item !== value) : [...current, value])
   const validation = createMemo(() => {
     const errors: Record<string, string> = {}
     otherCountries().forEach((country) => {
@@ -514,10 +510,8 @@ export function TaxResidencyScreen() {
     if (_App4.state.usPerson === undefined) errors.usPerson = 'Choose Yes or No.'
     if (_App4.state.usPerson && !text(_App4.state.data.usTinNumber).trim())
       errors.usTinNumber = 'Enter the U.S. taxpayer identification number.'
-    if (accountUses().length === 0) errors.accountUses = 'Choose at least one way the business will use this account.'
-    if (fundSources().length === 0) errors.fundSources = 'Choose where the opening deposit will come from.'
-    if (fundSources().includes('Other') && !text(_App4.state.data.otherFunds).trim())
-      errors.otherFunds = 'Tell us where the other money comes from.'
+    if (!text(_App4.state.data.thirdParty))
+      errors.thirdParty = 'Tell us if someone else will direct how the account is used.'
     if (!pepAnswer()) errors.pep = 'Tell us if anyone connected to the business is a politically exposed person.'
     if (pendingCash() && !text(_App4.state.data.monthlyCash)) errors.monthlyCash = 'Answer the new cash question.'
     return { errors }
@@ -576,17 +570,11 @@ export function TaxResidencyScreen() {
         />
       )}
       <PageHeader
-        eyebrow={`${sectionConfigs.tax.label} · 1 page`}
         title="Taxes and declarations"
         lead="Answer the questions for the business, not yourself as an individual."
-      >
-        <LinkButton onClick={() => showToast('Canadian and international tax rules require this information')}>
-          <Info size={16} />
-          Why we ask: Canadian and international tax rules (FATCA and CRS)
-        </LinkButton>
-      </PageHeader>
+      />
       {pendingCash() && (
-        <Card class="warning-outline" title="1 new question">
+        <Card title="1 new question">
           <SelectField
             id="monthlyCash"
             label="Cash your business handles in a typical month"
@@ -602,17 +590,12 @@ export function TaxResidencyScreen() {
         title="Countries where the business has tax residency"
         subtitle="We used the business’s address to add Canada. Add other countries as needed."
       >
-        <div class="row-between">
-          <div>
-            <strong>Canada</strong>
-            <p class="small muted">
-              From your business address ({text(_App4.state.data.city, 'Laval')},{' '}
-              {text(_App4.state.data.province, 'QC')})
-            </p>
-          </div>
-          <LinkButton aria-label="Change business address" onClick={() => go('04-2-address')}>
-            Change
-          </LinkButton>
+        <p class="helper">
+          <Info size={14} /> Under FATCA (U.S.) and CRS rules, banks in Canada must report accounts held by tax
+          residents of other countries.
+        </p>
+        <div class="panel">
+          <strong>Canada</strong>
         </div>
         {otherCountries().map((country) => (
           <div class="tax-country-row">
@@ -679,27 +662,19 @@ export function TaxResidencyScreen() {
           <Plus size={14} />
           Add a country
         </LinkButton>
-        <hr class="divider" />
-        <div class="row-between">
-          <span>Is the business a U.S. tax resident or a U.S. person?</span>
-          {!usEditing() && (
-            <div class="row">
-              <strong>{_App4.state.usPerson ? 'Yes' : 'No'}</strong>
-              <LinkButton aria-label="Change U.S. person answer" onClick={() => setUsEditing(true)}>
-                Change
-              </LinkButton>
-            </div>
-          )}
+        <div class="stack-sm">
+          <p class="field-label" id="usPerson" tabindex={-1}>
+            Is the business a U.S. tax resident or a U.S. person?
+          </p>
+          <p class="helper">If you answer Yes, we’ll ask for your U.S. taxpayer identification number (TIN).</p>
         </div>
-        {usEditing() && (
-          <YesNo
-            name="usPerson"
-            label="Is the business a U.S. tax resident or a U.S. person?"
-            value={_App4.state.usPerson === undefined ? '' : _App4.state.usPerson ? 'Yes' : 'No'}
-            onChange={(value) => set('usPerson', value)}
-            error={attempted() ? validation().errors.usPerson : undefined}
-          />
-        )}
+        <YesNo
+          name="usPerson"
+          label="Is the business a U.S. tax resident or a U.S. person?"
+          value={_App4.state.usPerson === undefined ? '' : _App4.state.usPerson ? 'Yes' : 'No'}
+          onChange={(value) => set('usPerson', value)}
+          error={attempted() ? validation().errors.usPerson : undefined}
+        />
         {_App4.state.usPerson ? (
           <Field
             id="usTinNumber"
@@ -710,84 +685,49 @@ export function TaxResidencyScreen() {
             error={attempted() ? validation().errors.usTinNumber : undefined}
           />
         ) : null}
-        <p class="helper">
-          <Info size={14} /> Why we ask: Under FATCA (U.S.) and CRS rules, banks in Canada must report accounts held by
-          tax residents of other countries.
-        </p>
       </Card>
-      <div class="consent-intro">
-        <h2>Business declarations</h2>
-        <p>We need a few more details about how your business will use the account.</p>
-      </div>
-      <Card title="How the business will use the account">
-        <div id="accountUses" tabindex={-1} class="stack-sm">
-          <p class="field-label">What will the business use this account for?</p>
-          <p class="helper">Choose all that apply.</p>
-          {attempted() && validation().errors.accountUses && (
-            <p class="field-error">{validation().errors.accountUses}</p>
-          )}
-          <ChoiceTiles
-            columns={3}
-            type="checkbox"
-            name="accountUses"
-            label="What will the business use this account for?"
-            value={accountUses()}
-            onChange={(value) => toggleMulti('accountUses', accountUses(), value)}
-            options={[
-              'Daily operations',
-              'Paying suppliers',
-              'Payroll',
-              'Receiving customer payments',
-              'Cash deposits',
-              'International payments',
-              'Savings',
-            ]}
+      <Card title="Business declarations" subtitle="We need a few more details about how your business runs.">
+        <div class="stack">
+          <p class="field-label" id="thirdParty" tabindex={-1}>
+            Will someone other than the business tell us how to use this account?
+          </p>
+          <p class="helper">For example, another company that decides what money goes in or out.</p>
+          <Collapsible open={thirdOpen()} onOpenChange={setThirdOpen}>
+            <CollapsibleTrigger class="inline-disclosure">
+              What is a third party?
+              <ChevronDown size={16} aria-hidden="true" />
+            </CollapsibleTrigger>
+            <CollapsiblePanel class="panel">
+              A third party is someone who directs how the account is used without being the business itself.
+            </CollapsiblePanel>
+          </Collapsible>
+          <YesNo
+            name="thirdParty"
+            label="Will someone other than the business tell us how to use this account?"
+            value={text(_App4.state.data.thirdParty)}
+            onChange={(value) => set('thirdParty', value)}
+            error={attempted() ? validation().errors.thirdParty : undefined}
           />
         </div>
-        <hr class="divider" />
-        <div id="fundSources" tabindex={-1} class="stack-sm">
-          <p class="field-label">Where will the opening deposit come from?</p>
-          <p class="helper">Choose all that apply.</p>
-          {attempted() && validation().errors.fundSources && (
-            <p class="field-error">{validation().errors.fundSources}</p>
-          )}
-          <ChoiceTiles
-            columns={3}
-            type="checkbox"
-            name="fundSources"
-            label="Where will the opening deposit come from?"
-            value={fundSources()}
-            onChange={(value) => toggleMulti('fundSources', fundSources(), value)}
-            options={['Business revenue', 'Owner’s personal funds', 'Loan or financing', 'Investor', 'Other']}
-          />
-          {fundSources().includes('Other') && (
-            <Field
-              id="otherFunds"
-              label="Tell us where the other money comes from"
-              value={text(_App4.state.data.otherFunds)}
-              onChange={(value) => set('otherFunds', value)}
-              placeholder="For example, a government grant"
-              error={attempted() ? validation().errors.otherFunds : undefined}
-            />
-          )}
-        </div>
-        <p class="helper">
-          <Info size={14} /> Why we ask: Banks in Canada must understand how a business account will be used and where
-          its money comes from. This helps protect the business and the bank from fraud and money laundering.
-        </p>
-      </Card>
-      <Card>
-        <div
-          style={{
-            'border-left': attempted() && !pepAnswer() ? '4px solid var(--color-error)' : 'none',
-            'padding-left': attempted() && !pepAnswer() ? '16px' : 0,
-          }}
-          class="stack"
-        >
+        <div class="stack">
           <p class="field-label" id="pep" tabindex={-1}>
             Is anyone connected to the business a politically exposed person or the head of an international
             organization?
           </p>
+          <p class="helper">
+            <Info size={14} /> Canadian anti-money laundering rules require banks to ask every business about
+            politically exposed persons and heads of international organizations.
+          </p>
+          <YesNo
+            name="pep"
+            label="Is anyone connected to the business a politically exposed person or the head of an international organization?"
+            value={pepAnswer()}
+            onChange={(value) => {
+              setPepAnswer(value)
+              set('pep', value)
+            }}
+            error={attempted() && !pepAnswer() ? 'Choose Yes or No.' : undefined}
+          />
           <Collapsible open={pepOpen()} onOpenChange={setPepOpen}>
             <CollapsibleTrigger class="inline-disclosure">
               What counts as a PEP or HIO?
@@ -799,34 +739,14 @@ export function TaxResidencyScreen() {
                 This includes people who hold or held certain public offices in Canada or abroad, heads of international
                 organizations, and their family members and close associates.
               </p>
-              <p>{'{Approved definition and full list of positions — Compliance}'}</p>
             </CollapsiblePanel>
           </Collapsible>
-          <YesNo
-            name="pep"
-            label="Is anyone connected to the business a politically exposed person or the head of an international organization?"
-            value={pepAnswer()}
-            onChange={(value) => {
-              setPepAnswer(value)
-              set('pep', value)
-            }}
-            error={attempted() && !pepAnswer() ? 'Choose Yes or No.' : undefined}
-          />
           <p class="small">
             If you’re not sure, <LinkButton onClick={() => setOverlay('help')}>contact customer service</LinkButton>.
           </p>
-          <p class="helper">
-            <Info size={14} /> Why we ask: Canadian anti-money laundering rules require banks to ask every business
-            about politically exposed persons and heads of international organizations.{' '}
-            {'{Approved wording — Compliance}'}
-          </p>
         </div>
       </Card>
-      <ActionBar
-        back={returnToReview ? '09-1-review' : '01-0-overview'}
-        continueLabel="Finish Taxes and declarations"
-        onContinue={finish}
-      />
+      <ActionBar back={returnToReview ? '09-1-review' : '01-0-overview'} onContinue={finish} />
     </>
   )
 }
