@@ -223,14 +223,54 @@ test('06-0 removes SIN and shows all home address fields plus move-in date on lo
   view.unmount()
 })
 
-test('07-1 shows the writer’s declarations without draft copy or funding fields', async () => {
+test('07-1 pairs each declaration with its answers and keeps optional help separate', async () => {
   const view = await open('07-1-tax-residency')
   expect(screen.getByRole('heading', { name: 'Business declarations' })).toBeVisible()
-  expect(screen.getByRole('radiogroup', { name: /politically exposed person/ })).toBeVisible()
-  expect(screen.getByRole('radiogroup', { name: /Will someone other than the business/ })).toBeVisible()
+  const user = userEvent.setup()
+  const thirdParty = screen.getByRole('radiogroup', { name: /Will someone other than the business/ })
+  const pep = screen.getByRole('radiogroup', { name: /politically exposed person/ })
+  expect(thirdParty).toHaveAccessibleDescription(/another company/)
+  expect(pep).toHaveAccessibleDescription(/owners, signers/)
+  for (const group of [thirdParty, pep]) {
+    const row = group.closest('.question-row')!
+    expect(group).toHaveAccessibleName(row.querySelector('.question')!.textContent!)
+    expect(row.querySelector('[aria-expanded]')).toBeNull()
+    expect(within(group).getAllByRole('radio')).toHaveLength(2)
+  }
+  const help = screen.getByRole('button', { name: 'Help with taxes and declarations' })
+  expect(help).toHaveAttribute('aria-expanded', 'false')
+  expect(pep.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  await user.click(within(thirdParty).getByRole('radio', { name: 'No' }))
+  await user.click(help)
+  expect(screen.getByText(/A third party is/)).toBeVisible()
+  expect(screen.getByText(/hold or held certain public offices/)).toBeVisible()
+  expect(within(thirdParty).getByRole('radio', { name: 'No', checked: true })).toBeVisible()
   expect(document.querySelector('main')).not.toHaveTextContent(
     /under construction|compliance|copy pending|opening deposit|What will the business use/i,
   )
+  view.unmount()
+})
+
+test('tax country editing keeps incomplete entries open and preserves the TIN through edits', async () => {
+  const view = await open('07-1-tax-residency')
+  const user = userEvent.setup()
+  const click = (name: string) => user.click(screen.getByRole('button', { name }))
+  await click('Add a country')
+  await click('Done')
+  const country = screen.getByRole('combobox', { name: 'Country' })
+  expect(country).toHaveAttribute('aria-invalid', 'true')
+  expect(screen.queryByRole('button', { name: 'Add a country' })).toBeNull()
+  await user.click(country)
+  await user.click(screen.getByRole('option', { name: 'France' }))
+  const number = () => screen.getByRole('textbox', { name: /Taxpayer identification number/ })
+  await user.type(number(), '001234')
+  await click('Done')
+  await click('Edit France')
+  expect(number()).toHaveValue('001234')
+  await click('Remove France')
+  expect(screen.queryByText('France')).toBeNull()
+  expect(screen.getByText('Canada')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Add a country' })).toBeVisible()
   view.unmount()
 })
 

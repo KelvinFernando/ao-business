@@ -1,6 +1,6 @@
 import { AdditionalAddress, addressErrors, addressOptions } from '../components/AdditionalAddress'
 import { formatDateParts } from '../components/dates'
-import { createMemo } from 'solid-js'
+import { createMemo, For } from 'solid-js'
 import { useState } from '../runtime'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid/collapsible'
 import { useLocation } from '../runtime'
@@ -22,6 +22,7 @@ import {
   SelectField,
   StructuredAddressFields,
   YesNo,
+  YesNoRow,
   type AddressSuggestion,
 } from '../components/ui'
 import { array, bool, isIdentityLocked, reviewLocked, text, useApp } from '../state/AppState'
@@ -488,56 +489,58 @@ export function TaxResidencyScreen() {
   const returnToReview = new URLSearchParams(location.search).get('v') === 'edit-review'
   const [attempted, setAttempted] = useState(error)
   const [pepAnswer, setPepAnswer] = useState(error ? '' : text(_App4.state.data.pep))
-  const [pepOpen, setPepOpen] = useState(!error)
-  const [thirdOpen, setThirdOpen] = useState(true)
-  const [editingCountry, setEditingCountry] = useState<number | null>(null)
+  const countries = () => _App4.state.taxCountries
+  const unfinished = () => countries().findIndex((entry) => !entry.country)
+  const [editingCountry, setEditingCountry] = useState(unfinished())
+  const [countryAttempted, setCountryAttempted] = useState(false)
   const pendingCash = () =>
     _App4.state.pendingAttention.some(
       (entry) => entry.section === 'tax' && entry.question === 'Cash your business handles in a typical month',
     )
-  const otherCountries = () =>
-    _App4.state.taxCountries
-      .map((country, index) => ({
-        ...country,
-        index,
-      }))
-      .filter((country) => country.country !== 'Canada')
+  const otherCountryIndexes = () =>
+    countries().flatMap((entry, index) => (entry.country === 'Canada' ? [] : [index]))
   const validation = createMemo(() => {
     const errors: Record<string, string> = {}
-    otherCountries().forEach((country) => {
-      if (!country.country) errors[`country-${country.index}`] = 'Choose the country.'
-    })
-    if (_App4.state.usPerson === undefined) errors.usPerson = 'Choose Yes or No.'
+    if (pendingCash() && !text(_App4.state.data.monthlyCash)) errors.monthlyCash = 'Select a monthly cash range.'
+    if (unfinished() !== -1) errors[`country-${unfinished()}`] = 'Select a country.'
+    if (_App4.state.usPerson === undefined) errors.usPerson = 'Confirm the business’s U.S. tax status.'
     if (_App4.state.usPerson && !text(_App4.state.data.usTinNumber).trim())
       errors.usTinNumber = 'Enter the U.S. taxpayer identification number.'
     if (!text(_App4.state.data.thirdParty))
       errors.thirdParty = 'Tell us if someone else will direct how the account is used.'
-    if (!pepAnswer()) errors.pep = 'Tell us if anyone connected to the business is a politically exposed person.'
-    if (pendingCash() && !text(_App4.state.data.monthlyCash)) errors.monthlyCash = 'Answer the new cash question.'
+    if (!pepAnswer())
+      errors.pep = 'Answer the question about politically exposed persons and heads of international organizations.'
     return { errors }
   })
+  const answerError = (key: string) => (attempted() && validation().errors[key] ? 'Choose Yes or No.' : undefined)
   const updateCountry = (index: number, field: 'country' | 'tin', value: string) =>
-    set(
-      'taxCountries',
-      _App4.state.taxCountries.map((country, countryIndex) =>
-        countryIndex === index
-          ? {
-              ...country,
-              [field]: value,
-            }
-          : country,
-      ),
-    )
-  const addCountry = () => {
-    const index = _App4.state.taxCountries.length
-    set('taxCountries', [
-      ..._App4.state.taxCountries,
-      {
-        country: '',
-        tin: '',
-      },
-    ])
+    set('taxCountries', countries().map((entry, i) => (i === index ? { ...entry, [field]: value } : entry)))
+  const focusControl = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
+  const editCountry = (index: number) => {
     setEditingCountry(index)
+    focusControl(`country-${index}`)
+  }
+  const addCountry = () => {
+    const index = countries().length
+    set('taxCountries', [...countries(), { country: '', tin: '' }])
+    editCountry(index)
+  }
+  const closeCountry = (index: number) => {
+    if (!countries()[index].country) {
+      setCountryAttempted(true)
+      focusControl(`country-${index}`)
+      return
+    }
+    setCountryAttempted(false)
+    setEditingCountry(unfinished())
+    focusControl(`edit-country-${index}`)
+  }
+  const removeCountry = (index: number) => {
+    const remaining = countries().filter((_, i) => i !== index)
+    set('taxCountries', remaining)
+    setCountryAttempted(false)
+    setEditingCountry(remaining.findIndex((entry) => !entry.country))
+    focusControl('add-country')
   }
   const finish = () => {
     setAttempted(true)
@@ -571,7 +574,7 @@ export function TaxResidencyScreen() {
       )}
       <PageHeader
         title="Taxes and declarations"
-        lead="Answer the questions for the business, not yourself as an individual."
+        lead={`Answer these questions for ${(_App4.state.legalName || 'your business').replace(/\.$/, '')}.`}
       />
       {pendingCash() && (
         <Card title="1 new question">
@@ -587,166 +590,157 @@ export function TaxResidencyScreen() {
         </Card>
       )}
       <Card
-        title="Countries where the business has tax residency"
-        subtitle="We used the business’s address to add Canada. Add other countries as needed."
+        class="tax-card"
+        title="Business tax residency"
+        subtitle="We added Canada based on your business address. Add any other countries of tax residency."
       >
-        <p class="helper">
-          <Info size={14} /> Under FATCA (U.S.) and CRS rules, banks in Canada must report accounts held by tax
-          residents of other countries.
-        </p>
-        <div class="panel">
-          <strong>Canada</strong>
-        </div>
-        {otherCountries().map((country) => (
-          <div class="tax-country-row">
-            {editingCountry() === country.index ? (
-              <div class="stack-sm">
-                <SelectField
-                  id={`country-${country.index}`}
-                  label="Country"
-                  value={country.country}
-                  onChange={(value) => updateCountry(country.index, 'country', value)}
-                  options={['France', 'Germany', 'United Kingdom', 'United States', 'Other']}
-                  placeholder="Select a country"
-                  error={attempted() ? validation().errors[`country-${country.index}`] : undefined}
-                />
-                <Field
-                  label="Taxpayer identification number (TIN)"
-                  value={country.tin ?? ''}
-                  onChange={(value) => updateCountry(country.index, 'tin', value)}
-                />
-                <div class="row">
-                  <LinkButton onClick={() => setEditingCountry(null)}>Done</LinkButton>
-                  <LinkButton
-                    aria-label={`Remove ${country.country || 'country'}`}
-                    onClick={() => {
-                      set(
-                        'taxCountries',
-                        _App4.state.taxCountries.filter((_, index) => index !== country.index),
-                      )
-                      setEditingCountry(null)
-                    }}
-                  >
-                    Remove
-                  </LinkButton>
-                </div>
-              </div>
-            ) : (
-              <div class="row-between">
-                <div>
-                  <strong>{country.country}</strong>
-                  <p class="small muted">TIN {country.tin || 'Not provided'}</p>
-                </div>
-                <div class="row">
-                  <EditLink
-                    aria-label={`Edit ${country.country || 'country'}`}
-                    onClick={() => setEditingCountry(country.index)}
-                  />
-                  <LinkButton
-                    aria-label={`Remove ${country.country || 'country'}`}
-                    onClick={() =>
-                      set(
-                        'taxCountries',
-                        _App4.state.taxCountries.filter((_, index) => index !== country.index),
-                      )
-                    }
-                  >
-                    Remove
-                  </LinkButton>
-                </div>
-              </div>
+        <div class="panel tax-countries">
+          <div class="row-between wrap">
+            <strong>Canada</strong>
+            {editingCountry() === -1 && (
+              <LinkButton id="add-country" onClick={addCountry}>
+                <Plus size={14} aria-hidden="true" />
+                Add a country
+              </LinkButton>
             )}
           </div>
-        ))}
-        <LinkButton onClick={addCountry}>
-          <Plus size={14} />
-          Add a country
-        </LinkButton>
-        <div class="stack-sm">
-          <p class="field-label" id="usPerson" tabindex={-1}>
-            Is the business a U.S. tax resident or a U.S. person?
-          </p>
-          <p class="helper">If you answer Yes, we’ll ask for your U.S. taxpayer identification number (TIN).</p>
-        </div>
-        <YesNo
-          name="usPerson"
-          label="Is the business a U.S. tax resident or a U.S. person?"
-          value={_App4.state.usPerson === undefined ? '' : _App4.state.usPerson ? 'Yes' : 'No'}
-          onChange={(value) => set('usPerson', value)}
-          error={attempted() ? validation().errors.usPerson : undefined}
-        />
-        {_App4.state.usPerson ? (
-          <Field
-            id="usTinNumber"
-            label="U.S. taxpayer identification number (TIN)"
-            value={text(_App4.state.data.usTinNumber)}
-            onChange={(value) => set('usTinNumber', value)}
-            helper="Enter the taxpayer identification number (TIN)."
-            error={attempted() ? validation().errors.usTinNumber : undefined}
-          />
-        ) : null}
-      </Card>
-      <Card title="Business declarations" subtitle="We need a few more details about how your business runs.">
-        <div class="stack">
-          <p class="field-label" id="thirdParty" tabindex={-1}>
-            Will someone other than the business tell us how to use this account?
-          </p>
-          <p class="helper">For example, another company that decides what money goes in or out.</p>
-          <Collapsible open={thirdOpen()} onOpenChange={setThirdOpen}>
-            <CollapsibleTrigger class="inline-disclosure">
-              What is a third party?
-              <ChevronDown size={16} aria-hidden="true" />
-            </CollapsibleTrigger>
-            <CollapsiblePanel class="panel">
-              A third party is someone who directs how the account is used without being the business itself.
-            </CollapsiblePanel>
-          </Collapsible>
-          <YesNo
-            name="thirdParty"
-            label="Will someone other than the business tell us how to use this account?"
-            value={text(_App4.state.data.thirdParty)}
-            onChange={(value) => set('thirdParty', value)}
-            error={attempted() ? validation().errors.thirdParty : undefined}
-          />
-        </div>
-        <div class="stack">
-          <p class="field-label" id="pep" tabindex={-1}>
-            Is anyone connected to the business a politically exposed person or the head of an international
-            organization?
-          </p>
-          <p class="helper">
-            <Info size={14} /> Canadian anti-money laundering rules require banks to ask every business about
-            politically exposed persons and heads of international organizations.
-          </p>
-          <YesNo
-            name="pep"
-            label="Is anyone connected to the business a politically exposed person or the head of an international organization?"
-            value={pepAnswer()}
-            onChange={(value) => {
-              setPepAnswer(value)
-              set('pep', value)
+          <For each={otherCountryIndexes()}>
+            {(index) => {
+              const entry = () => countries()[index]
+              return (
+                <div class="tax-country-row">
+                  {editingCountry() === index ? (
+                    <div class="stack-sm">
+                      <div class="form-row">
+                        <SelectField
+                          id={`country-${index}`}
+                          label="Country"
+                          value={entry().country}
+                          onChange={(value) => updateCountry(index, 'country', value)}
+                          options={['France', 'Germany', 'United Kingdom', 'United States', 'Other']}
+                          placeholder="Select a country"
+                          error={attempted() || countryAttempted() ? validation().errors[`country-${index}`] : undefined}
+                        />
+                        <Field
+                          label="Taxpayer identification number (optional)"
+                          value={entry().tin ?? ''}
+                          onChange={(value) => updateCountry(index, 'tin', value)}
+                          secret
+                        />
+                      </div>
+                      <div class="row">
+                        <Button variant="secondary" small onClick={() => closeCountry(index)}>
+                          Done
+                        </Button>
+                        <LinkButton aria-label={`Remove ${entry().country || 'country'}`} onClick={() => removeCountry(index)}>
+                          Remove
+                        </LinkButton>
+                      </div>
+                    </div>
+                  ) : (
+                    <div class="row-between wrap">
+                      <div>
+                        <strong>{entry().country}</strong>
+                        <p class="small muted">TIN {entry().tin || 'not provided'}</p>
+                      </div>
+                      {editingCountry() === -1 && (
+                        <div class="row">
+                          <EditLink
+                            id={`edit-country-${index}`}
+                            aria-label={`Edit ${entry().country}`}
+                            onClick={() => editCountry(index)}
+                          />
+                          <LinkButton aria-label={`Remove ${entry().country}`} onClick={() => removeCountry(index)}>
+                            Remove
+                          </LinkButton>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
             }}
-            error={attempted() && !pepAnswer() ? 'Choose Yes or No.' : undefined}
+          </For>
+        </div>
+        <div class="tax-us">
+          <YesNoRow
+            name="usPerson"
+            question="Is the business a U.S. tax resident or a U.S. person?"
+            value={_App4.state.usPerson === undefined ? '' : _App4.state.usPerson ? 'Yes' : 'No'}
+            onChange={(value) => set('usPerson', value)}
+            error={answerError('usPerson')}
           />
-          <Collapsible open={pepOpen()} onOpenChange={setPepOpen}>
-            <CollapsibleTrigger class="inline-disclosure">
-              What counts as a PEP or HIO?
-              <ChevronDown size={16} aria-hidden="true" />
-            </CollapsibleTrigger>
-            <CollapsiblePanel class="panel">
-              <p>“Connected” means an owner, signer or anyone who controls the business.</p>
-              <p>
-                This includes people who hold or held certain public offices in Canada or abroad, heads of international
-                organizations, and their family members and close associates.
-              </p>
-            </CollapsiblePanel>
-          </Collapsible>
-          <p class="small">
-            If you’re not sure, <LinkButton onClick={() => setOverlay('help')}>contact customer service</LinkButton>.
-          </p>
+          {_App4.state.usPerson && (
+            <Field
+              id="usTinNumber"
+              label="U.S. taxpayer identification number (TIN)"
+              value={text(_App4.state.data.usTinNumber)}
+              onChange={(value) => set('usTinNumber', value)}
+              error={attempted() ? validation().errors.usTinNumber : undefined}
+              secret
+            />
+          )}
         </div>
       </Card>
-      <ActionBar back={returnToReview ? '09-1-review' : '01-0-overview'} onContinue={finish} />
+      <Card class="question-card tax-card" title="Business declarations">
+        <YesNoRow
+          name="thirdParty"
+          question="Will someone other than the business direct how this account is used?"
+          help="For example, another company decides who gets paid."
+          value={text(_App4.state.data.thirdParty)}
+          onChange={(value) => set('thirdParty', value)}
+          error={answerError('thirdParty')}
+        />
+        <YesNoRow
+          name="pep"
+          question="Is anyone connected to the business a politically exposed person or the head of an international organization?"
+          help="Consider owners, signers and anyone who controls the business. Include family members and close associates of these officials."
+          value={pepAnswer()}
+          onChange={(value) => {
+            setPepAnswer(value)
+            set('pep', value)
+          }}
+          error={answerError('pep')}
+        />
+      </Card>
+      <Card class="compact">
+        <Collapsible>
+          <CollapsibleTrigger class="row-between inline-disclosure">
+            <strong>Help with taxes and declarations</strong>
+            <ChevronDown aria-hidden="true" />
+          </CollapsibleTrigger>
+          <CollapsiblePanel>
+            <div class="inline-answer stack-sm small">
+              <div class="stack-xs">
+                <strong>Tax residency</strong>
+                <p>
+                  Under FATCA (U.S.) and CRS rules, banks in Canada must report accounts held by tax residents of other countries.
+                </p>
+              </div>
+              <div class="stack-xs">
+                <strong>Third parties</strong>
+                <p>A third party is a person or organization outside the business that directs how the account is used.</p>
+              </div>
+              <div class="stack-xs">
+                <strong>Politically exposed persons (PEPs) and heads of international organizations (HIOs)</strong>
+                <p>
+                  This includes people who hold or held certain public offices in Canada or abroad, heads of international
+                  organizations, and their family members and close associates.
+                </p>
+                <p>Canadian anti-money laundering rules require banks to ask every business about PEPs and HIOs.</p>
+              </div>
+              <p>
+                If you’re not sure, <LinkButton onClick={() => setOverlay('help')}>contact customer service</LinkButton>.
+              </p>
+            </div>
+          </CollapsiblePanel>
+        </Collapsible>
+      </Card>
+      <ActionBar
+        back={returnToReview ? '09-1-review' : '01-0-overview'}
+        continueLabel={returnToReview ? 'Save and return to review' : 'Continue'}
+        onContinue={finish}
+      />
     </>
   )
 }

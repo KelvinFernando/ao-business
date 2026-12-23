@@ -1598,7 +1598,7 @@ export function PeopleScreen(inputProps: { variant?: 'under' | 'exact' | 'over' 
             <ChevronDown aria-hidden="true" />
           </CollapsibleTrigger>
           <CollapsiblePanel>
-            <div class="form-row role-explainer">
+            <div class="form-row role-explainer inline-answer">
               <div>
                 <strong>Owner</strong>
                 <p class="small">

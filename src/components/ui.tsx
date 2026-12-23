@@ -703,9 +703,42 @@ export function ChoiceTiles(inputProps: {
     </CheckboxGroup>
   )
 }
+export function YesNoRow(inputProps: {
+  name: string
+  question: string
+  help?: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+}) {
+  return (
+    <div class="question-row" id={inputProps.name} tabindex={-1}>
+      <div class="question-copy">
+        <p class="question">{inputProps.question}</p>
+        {inputProps.help && (
+          <p class="helper" id={`${inputProps.name}-help`}>
+            {inputProps.help}
+          </p>
+        )}
+      </div>
+      <div class="answer-slot">
+        <YesNo
+          compact
+          name={inputProps.name}
+          label={inputProps.question}
+          describedBy={inputProps.help ? `${inputProps.name}-help` : undefined}
+          value={inputProps.value}
+          onChange={inputProps.onChange}
+          error={inputProps.error}
+        />
+      </div>
+    </div>
+  )
+}
 export function YesNo(inputProps: {
   name: string
   label: string
+  describedBy?: string
   value?: string
   onChange: (value: string) => void
   compact?: boolean
@@ -720,6 +753,7 @@ export function YesNo(inputProps: {
         class={`yesno ${(inputProps.compact ?? false) ? 'compact' : ''} ${inputProps.class ?? ''}`.trim()}
         name={inputProps.name}
         aria-label={inputProps.label}
+        aria-describedby={inputProps.describedBy}
         value={inputProps.value || null}
         onValueChange={(next) => next !== null && inputProps.onChange(next)}
       >

@@ -72,7 +72,7 @@
 }
 
 /* Owner vs signer explainer: breathing room under the trigger and between each term and its definition. */
-.role-explainer { margin-block-start: 20px; gap: var(--spacing-s-large); }
+.role-explainer { gap: var(--spacing-s-large); }
 .role-explainer > div { display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); }
 .role-explainer p { margin: 0; }
 @media (max-width: 640px) {

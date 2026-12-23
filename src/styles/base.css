@@ -246,7 +246,22 @@ legend { padding: 0; }
 .ready-list { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .consent-intro { display: flex; flex-direction: column; gap: 8px; }
 .legal-placeholder { border: 1px dashed var(--color-grey500); } /* prototype placeholder: the only dashed callout */
-.tax-country-row { padding: var(--spacing-s-medium) 0 0; border-top: 1px solid var(--color-divider); }
+.screen-07-1-tax-residency .error-summary > svg { flex: none; }
+.tax-card { container: tax-card / inline-size; }
+.tax-us { display: flex; flex-direction: column; gap: var(--spacing-s-normal); }
+.tax-us > .question-row { padding: 0; border: 0; }
+.tax-countries { padding-block: 0; gap: 0; }
+.tax-countries > .row-between { min-block-size: 56px; padding-block: 6px; row-gap: 0; }
+.tax-countries > .row-between > .link { min-block-size: 44px; }
+.tax-countries > .row-between > .link::after { content: none; }
+.tax-country-row { padding-block: var(--spacing-s-normal); border-block-start: 1px solid var(--color-divider); }
+.tax-country-row > .row-between { row-gap: var(--spacing-s-xxsmall); }
+.tax-country-row .form-row { display: grid; grid-template-columns: 2fr 3fr; align-items: end; }
+@container tax-card (width < 36rem) {
+  .tax-card .question-row { flex-direction: column; align-items: stretch; gap: var(--spacing-s-small); }
+  .tax-card .answer-slot { width: auto; justify-content: flex-start; }
+  .tax-country-row .form-row { grid-template-columns: minmax(0, 1fr); }
+}
 :is(.helper, p.small, .status-card > p, .address-lookup .small > p) > svg { vertical-align: -2px; }
 .side-panel-body > h3 { font-family: var(--font-body); font-size: var(--type-subsection-size); line-height: var(--type-subsection-leading); font-weight: var(--font-weight-semibold); }
 .signer-invitation .alert { gap: 16px; }
@@ -501,6 +516,7 @@ legend { padding: 0; }
 .help-contact strong, .help-contact .link { font-size: 14px; line-height: 20px; font-weight: 600; }
 .inline-disclosure { border: 0; background: none; padding: 0; color: var(--color-primary); display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
 .inline-disclosure[data-open] svg { rotate: 180deg; }
+.inline-answer { margin-block-start: 20px; }
 
 .data-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
 .data-table th { padding: 12px 16px; background: var(--color-grey050); text-align: left; font-weight: var(--font-weight-semibold); }
@@ -1696,9 +1712,6 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
    into spacer pseudo-elements so a 0px height really is 0px (padding cannot be clipped away). */
 .disclosure-body { padding-bottom: 0; }
 .disclosure-body::after { content: ''; display: block; height: 16px; }
-.inline-disclosure + .panel[data-slot='collapsible-panel'] { padding-block: 0; }
-.inline-disclosure + .panel[data-slot='collapsible-panel']::before,
-.inline-disclosure + .panel[data-slot='collapsible-panel']::after { content: ''; flex: 0 0 8px; } /* 8 + the 8px gap = the 16px padding it replaces */
 @media (prefers-reduced-motion: no-preference) {
   .disclosure-body[data-slot='accordion-panel'],
   :is(.disclosure-body, .inline-disclosure + *)[data-slot='collapsible-panel'] { overflow: clip; transition: height var(--motion-feedback) var(--ease-move), opacity var(--motion-feedback) var(--ease-move); }

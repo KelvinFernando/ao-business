@@ -30,6 +30,7 @@ import {
   LinkButton,
   OtpInput,
   YesNo,
+  YesNoRow,
 } from '../components/ui'
 import { chosenPackage, isIdentityLocked, personMaskedPhone, text, useApp } from '../state/AppState'
 import { BEFORE_LABEL } from '../flow/sections'
@@ -310,22 +311,14 @@ export function PrequalScreen() {
         {prequalGroups.map((group) => (
           <Card class="question-card" title={group.title}>
             {group.gates.map(({ key, question, help }) => (
-              <div class="question-row" id={key}>
-                <div class="question-copy">
-                  <p class="question">{question}</p>
-                  {help && <p class="helper">{help}</p>}
-                </div>
-                <div class="answer-slot">
-                  <YesNo
-                    compact
-                    name={key}
-                    label={question}
-                    value={text(_App3.state.data[key])}
-                    onChange={(value) => set(key, value)}
-                    error={attempted() && !text(_App3.state.data[key]) ? 'Select an answer.' : undefined}
-                  />
-                </div>
-              </div>
+              <YesNoRow
+                name={key}
+                question={question}
+                help={help}
+                value={text(_App3.state.data[key])}
+                onChange={(value) => set(key, value)}
+                error={attempted() && !text(_App3.state.data[key]) ? 'Select an answer.' : undefined}
+              />
             ))}
           </Card>
         ))}
