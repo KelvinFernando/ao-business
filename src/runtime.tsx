@@ -1,4 +1,4 @@
-import { createSignal, createTrackedEffect, untrack, type Element } from 'solid-js'
+import { createSignal, createTrackedEffect, onCleanup, untrack, type Element } from 'solid-js'
 import { Portal, type JSX } from '@solidjs/web'
 export { createContext, useContext, createUniqueId as useId } from 'solid-js'
 export type ViewContent = Element
@@ -38,6 +38,19 @@ export function useEffect(fn: () => void | (() => void), deps?: () => unknown[])
   })
 }
 export const useLayoutEffect = useEffect
+/** Timers by key that stop with their component. Starting a key again replaces its timer. */
+export function useTimers() {
+  const timers = new Map<number, number>()
+  const clear = (key: number) => window.clearTimeout(timers.get(key))
+  onCleanup(() => timers.forEach((timer) => window.clearTimeout(timer)))
+  return {
+    clear,
+    start(key: number, fn: () => void, ms: number) {
+      clear(key)
+      timers.set(key, window.setTimeout(fn, ms))
+    },
+  }
+}
 export function createPortal(children: Element, mount: HTMLElement) {
   return <Portal mount={mount}>{children}</Portal>
 }

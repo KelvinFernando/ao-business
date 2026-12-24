@@ -18,7 +18,6 @@ const IndustryScreen = lazy(() => import('./Business'), { export: 'IndustryScree
 const PeopleScreen = lazy(() => import('./Business'), { export: 'PeopleScreen' })
 const PersonScreen = lazy(() => import('./Business'), { export: 'PersonScreen' })
 const SigningScreen = lazy(() => import('./Business'), { export: 'SigningScreen' })
-const DeclarationsScreen = lazy(() => import('./IdentityTax'), { export: 'DeclarationsScreen' })
 const IdvAnotherWayScreen = lazy(() => import('./IdentityTax'), { export: 'IdvAnotherWayScreen' })
 const IdvVerifiedScreen = lazy(() => import('./IdentityTax'), { export: 'IdvVerifiedScreen' })
 const PersonalInfoScreen = lazy(() => import('./IdentityTax'), { export: 'PersonalInfoScreen' })
@@ -30,8 +29,6 @@ const SafeIdLandingScreen = lazy(() => import('./SafeId'), { export: 'SafeIdLand
 const SafeIdPhotoScreen = lazy(() => import('./SafeId'), { export: 'SafeIdPhotoScreen' })
 const SignerSafeIdScreen = lazy(() => import('./SafeId'), { export: 'SignerSafeIdScreen' })
 const AgreementForm = lazy(() => import('./PackageReview'), { export: 'AgreementForm' })
-const CompareScreen = lazy(() => import('./PackageReview'), { export: 'CompareScreen' })
-const EditBusinessScreen = lazy(() => import('./PackageReview'), { export: 'EditBusinessScreen' })
 const NeedsScreen = lazy(() => import('./PackageReview'), { export: 'NeedsScreen' })
 const RecommendationScreen = lazy(() => import('./PackageReview'), { export: 'RecommendationScreen' })
 const ReviewScreen = lazy(() => import('./PackageReview'), { export: 'ReviewScreen' })
@@ -44,13 +41,13 @@ const DeclinedStatusScreen = lazy(() => import('./StatusSigner'), { export: 'Dec
 const ExpiredLinkScreen = lazy(() => import('./StatusSigner'), { export: 'ExpiredLinkScreen' })
 const InvitationEmailScreen = lazy(() => import('./StatusSigner'), { export: 'InvitationEmailScreen' })
 const NotExpectingScreen = lazy(() => import('./StatusSigner'), { export: 'NotExpectingScreen' })
-const ResumeScreen = lazy(() => import('./StatusSigner'), { export: 'ResumeScreen' })
 const ReviewStatusScreen = lazy(() => import('./StatusSigner'), { export: 'ReviewStatusScreen' })
 const SavedScreen = lazy(() => import('./StatusSigner'), { export: 'SavedScreen' })
 const SignerDoneScreen = lazy(() => import('./StatusSigner'), { export: 'SignerDoneScreen' })
 const SignerOverviewScreen = lazy(() => import('./StatusSigner'), { export: 'SignerOverviewScreen' })
 const SignerPersonalInfoScreen = lazy(() => import('./StatusSigner'), { export: 'SignerPersonalInfoScreen' })
 const SubmittedScreen = lazy(() => import('./StatusSigner'), { export: 'SubmittedScreen' })
+/* Ids in screenRedirects never reach this switch: App sends them to their replacement first. */
 export function ScreenRenderer(inputProps: { screen: ScreenDef }) {
   switch (inputProps.screen.id) {
     case '01-0-overview':
@@ -117,28 +114,14 @@ export function ScreenRenderer(inputProps: { screen: ScreenDef }) {
       return <IdvAnotherWayScreen />
     case '07-1-tax-residency':
       return <TaxResidencyScreen />
-    case '07-2-declarations':
-      return <DeclarationsScreen />
-    case '07-3-declarations-error':
-      return <DeclarationsScreen />
     case '07-4-purpose-funds':
       return <PurposeFundsScreen />
     case '08-1-needs':
       return <NeedsScreen />
-    case '08-1b-use-case-opener':
-      return <NeedsScreen />
     case '08-2-recommendation':
       return <RecommendationScreen />
-    case '08-2b-suggest-hybrid':
-      return <RecommendationScreen hybrid />
-    case '08-3-compare':
-      return <CompareScreen />
     case '09-1-review':
       return <ReviewScreen />
-    case '09-2-edit-business':
-      return <EditBusinessScreen />
-    case '09-3-review-dependency':
-      return <ReviewScreen dependency />
     case '09-7-change-impact':
       return <IndustryScreen impact />
     case '09-6-agreement':
@@ -173,13 +156,13 @@ export function ScreenRenderer(inputProps: { screen: ScreenDef }) {
     case '11-3-signer-overview':
       return <SignerOverviewScreen />
     case '11-4-signer-consent':
-      return <ConsentForm signer />
+      return <ConsentForm />
     case '11-5-signer-personal-info':
       return <SignerPersonalInfoScreen />
     case '11-6-signer-identity':
       return <SignerSafeIdScreen />
     case '11-7-signer-agreement':
-      return <AgreementForm signer />
+      return <AgreementForm />
     case '11-8-signer-done':
       return <SignerDoneScreen />
     case '12-1-leave-dialog':
@@ -190,8 +173,6 @@ export function ScreenRenderer(inputProps: { screen: ScreenDef }) {
       return <CancelledScreen />
     case '12-7-help-panel':
       return <BusinessDetailsScreen />
-    case '12-9-resume-welcome-back':
-      return <ResumeScreen />
     default:
       return <StartScreen />
   }

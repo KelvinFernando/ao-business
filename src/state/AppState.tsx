@@ -898,14 +898,13 @@ interface AppContextValue {
   saveExit: () => void
   cancelApplication: () => void
   markSaved: () => void
-  discardChanges: () => void
   reset: () => void
   overlay: Overlay
   setOverlay: (overlay: Overlay) => void
   showToast: (message: string) => void
   setSubmitFailNext: (value: boolean) => void
   setIdvResult: (value: IdvResult, signer?: boolean) => void
-  /** Changes whenever state is replaced wholesale (preset, reset, discard), so motion can render those silently. */
+  /** Changes whenever state is replaced wholesale (preset, reset), so motion can render those silently. */
   presetEpoch: number
 }
 const AppContext = createContext<AppContextValue | null>(null)
@@ -918,14 +917,17 @@ const savedTime = () =>
 export function AppStateProvider(inputProps: { children: ViewContent }) {
   const [state, dispatch] = useReducer(appReducer, freshState(), loadState)
   const stateRef = useRef(state())
-  const checkpoint = useRef<DemoState>(state())
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [presetEpoch, setPresetEpoch] = useState(0)
   const navigate = useNavigate()
   useEffect(
     () => {
       stateRef.current = state()
-      sessionStorage.setItem(STATE_KEY, JSON.stringify(state()))
+      try {
+        sessionStorage.setItem(STATE_KEY, JSON.stringify(state()))
+      } catch {
+        // Storage can be full or blocked. The application keeps working from memory.
+      }
     },
     () => [state()],
   )
@@ -974,7 +976,6 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
     })
   const applyPreset = (preset: DemoPreset) => {
     identityProvider.reset()
-    checkpoint.current = createDemoPreset(preset)
     setPresetEpoch((epoch) => epoch + 1)
     update({
       type: 'apply-preset',
@@ -986,7 +987,6 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
       type: 'mark-saved',
       at: savedTime(),
     })
-    checkpoint.current = stateRef.current
   }
   useEffect(
     () => {
@@ -1011,16 +1011,6 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
     },
     () => [markSaved],
   )
-  const discardChanges = () => {
-    setPresetEpoch((epoch) => epoch + 1)
-    update({
-      type: 'replace',
-      state: {
-        ...checkpoint.current,
-        dirty: false,
-      },
-    })
-  }
   const routePath = (route: string, variant = 'default') => {
     const clean = new URLSearchParams(window.location.hash.split('?')[1]).get('clean') === '1'
     return `/${route}?v=${variant}${clean ? '&clean=1' : ''}`
@@ -1057,8 +1047,11 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
   const clearDraft = () => {
     const next = freshState()
     identityProvider.reset()
-    sessionStorage.removeItem(STATE_KEY)
-    checkpoint.current = next
+    try {
+      sessionStorage.removeItem(STATE_KEY)
+    } catch {
+      /* storage unavailable */
+    }
     setPresetEpoch((epoch) => epoch + 1)
     update({
       type: 'replace',
@@ -1122,7 +1115,6 @@ export function AppStateProvider(inputProps: { children: ViewContent }) {
     saveExit,
     cancelApplication,
     markSaved,
-    discardChanges,
     reset,
     get overlay() {
       return overlay()

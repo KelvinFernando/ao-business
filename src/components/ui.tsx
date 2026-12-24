@@ -1,4 +1,4 @@
-import { omit } from 'solid-js'
+import { For, omit } from 'solid-js'
 import {
   createContext,
   useContext,
@@ -321,8 +321,13 @@ export function Alert(inputProps: {
     </div>
   )
 }
+const FIRST_CONTROL = ':is(input, button, select, textarea, [tabindex]):not([tabindex="-1"], :disabled)'
+/** Focus a control after the current update has rendered it. */
+export const focusControl = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
+/** `attempt` changes on each failed submit, so the summary takes focus again when it is already open. */
 export function ErrorSummary(inputProps: {
   title?: string
+  attempt?: number
   items: {
     id: string
     label: string
@@ -333,7 +338,7 @@ export function ErrorSummary(inputProps: {
     () => {
       ref.current?.focus()
     },
-    () => [],
+    () => [inputProps.attempt],
   )
   return (
     <div
@@ -351,22 +356,28 @@ export function ErrorSummary(inputProps: {
           {inputProps.title ?? 'There’s 1 thing to fix'}
         </p>
         <ul>
-          {inputProps.items.map((item) => (
-            <li>
-              <a
-                href={`#${item.id}`}
-                onClick={(event) => {
-                  event.preventDefault()
-                  document.getElementById(item.id)?.focus()
-                  document.getElementById(item.id)?.scrollIntoView({
-                    block: 'center',
-                  })
-                }}
-              >
-                {item.label}
-              </a>
-            </li>
-          ))}
+          {/* Keyed, so a save on blur keeps the link that is being pressed. */}
+          <For each={inputProps.items} keyed={(item) => item.id}>
+            {(item) => (
+              <li>
+                <a
+                  href={`#${item().id}`}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    const target = document.getElementById(item().id)
+                    target?.focus()
+                    // Cards and fieldsets take no focus themselves, so go to their first control.
+                    if (document.activeElement !== target) target?.querySelector<HTMLElement>(FIRST_CONTROL)?.focus()
+                    target?.scrollIntoView({
+                      block: 'center',
+                    })
+                  }}
+                >
+                  {item().label}
+                </a>
+              </li>
+            )}
+          </For>
         </ul>
       </div>
     </div>
@@ -663,6 +674,7 @@ export function ChoiceTiles(inputProps: {
   columns?: 1 | 2 | 3 | 4
   type?: 'radio' | 'checkbox'
   disabledOptions?: string[]
+  describedBy?: string
 }) {
   const items = () => inputProps.options.map(normalize)
   const tiles = () =>
@@ -680,6 +692,7 @@ export function ChoiceTiles(inputProps: {
         style={gridStyle(items())}
         name={inputProps.name}
         aria-label={inputProps.label}
+        aria-describedby={inputProps.describedBy}
         value={typeof inputProps.value === 'string' && inputProps.value ? inputProps.value : null}
         onValueChange={(next) => next !== null && inputProps.onChange(next)}
       >
@@ -877,11 +890,12 @@ export function MonthYearField(inputProps: {
   onYear: (value: string) => void
   error?: string
 }) {
+  const errorId = useId()
   return (
-    <FieldSet class="field full month-year-field">
+    <FieldSet class="field full month-year-field" aria-describedby={inputProps.error ? errorId : undefined}>
       <FieldLegend class="field-label">{inputProps.label}</FieldLegend>
       {inputProps.error && (
-        <div class="field-error">
+        <div class="field-error" id={errorId}>
           <AlertCircle size={16} aria-hidden="true" />
           <span>{inputProps.error}</span>
         </div>
@@ -889,6 +903,7 @@ export function MonthYearField(inputProps: {
       <div class="month-year-row">
         <SelectList
           class={`select ${inputProps.error ? 'error' : ''}`}
+          aria-invalid={inputProps.error ? 'true' : undefined}
           aria-label={`${inputProps.label} month`}
           value={inputProps.month}
           onChange={inputProps.onMonth}
@@ -897,6 +912,7 @@ export function MonthYearField(inputProps: {
         />
         <Input
           class={`input ${inputProps.error ? 'error' : ''}`}
+          aria-invalid={inputProps.error ? 'true' : undefined}
           aria-label={`${inputProps.label} year`}
           inputmode="numeric"
           maxlength={4}
@@ -974,6 +990,7 @@ export function StructuredAddressFields(inputProps: {
   noResults?: boolean
 }) {
   const [internalOpen, setInternalOpen] = useState(false)
+  const streetErrorId = useId()
   const isOpen = () => inputProps.open ?? internalOpen()
   const setIsOpen = () => inputProps.onOpenChange ?? setInternalOpen
   const queryLower = () => inputProps.street.trim().toLowerCase()
@@ -1021,7 +1038,7 @@ export function StructuredAddressFields(inputProps: {
             )}
             {inputProps.guidance}
             {(inputProps.errors ?? {}).street && (
-              <div class="field-error">
+              <div class="field-error" id={streetErrorId}>
                 <AlertCircle size={16} aria-hidden="true" />
                 <span>{(inputProps.errors ?? {}).street}</span>
               </div>
@@ -1031,6 +1048,8 @@ export function StructuredAddressFields(inputProps: {
                 id={`${inputProps.idPrefix}-street`}
                 autocomplete={`section-${inputProps.idPrefix} address-line1`}
                 class={`input ${(inputProps.errors ?? {}).street ? 'error' : ''}`}
+                aria-invalid={(inputProps.errors ?? {}).street ? 'true' : undefined}
+                aria-describedby={(inputProps.errors ?? {}).street ? streetErrorId : undefined}
                 placeholder="Start typing an address"
               />
               <Search size={18} aria-hidden="true" />

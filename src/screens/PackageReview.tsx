@@ -12,10 +12,8 @@ import {
   DialogButton,
   Checkbox,
   ChoiceTiles,
-  Field,
   LinkButton,
   Modal,
-  SelectField,
   StatusIcon,
 } from '../components/ui'
 import { statusWord } from '../components/status'
@@ -287,15 +285,14 @@ function PackageCompareModal(inputProps: { open: boolean; onClose: () => void })
     </Modal>
   )
 }
-export function RecommendationScreen(inputProps: { hybrid?: boolean }) {
+export function RecommendationScreen() {
   const _App3 = useApp()
   const { set, go, showToast, setSection } = _App3
   const location = useLocation()
   const variant = new URLSearchParams(location.search).get('v')
-  const isHybrid = () => (inputProps.hybrid ?? false) || variant === 'suggest-hybrid'
-  const suggested = () => (isHybrid() ? 'hybrid' : 'digital')
+  const suggested = () => (variant === 'suggest-hybrid' ? 'hybrid' : 'digital')
   const [startingName] = packageInfo[_App3.state.startingPackage]
-  const [chosenName] = packageInfo[chosenPackage(_App3.state)]
+  const chosenName = () => packageInfo[chosenPackage(_App3.state)][0]
   const [manualCompare, setManualCompare] = useState(false)
   useEffect(
     () => {
@@ -325,7 +322,7 @@ export function RecommendationScreen(inputProps: { hybrid?: boolean }) {
       </>
     )
   const continueLabel = () =>
-    chosenPackage(_App3.state) === _App3.state.startingPackage ? `Keep ${chosenName}` : `Choose ${chosenName}`
+    chosenPackage(_App3.state) === _App3.state.startingPackage ? `Keep ${chosenName()}` : `Choose ${chosenName()}`
   return (
     <>
       <PageHeader eyebrow="Package and services · Part 2 of 2" title={title()} lead={lead()} />
@@ -396,96 +393,6 @@ export function RecommendationScreen(inputProps: { hybrid?: boolean }) {
     </>
   )
 }
-export function CompareScreen() {
-  const _App4 = useApp()
-  const { setPackage, go } = _App4
-  const [name, fee] = packageInfo[chosenPackage(_App4.state)]
-  const rows = [
-    ['Monthly fee', '$7', '$10', '$100'],
-    ['Monthly fee reduction', '$0 with eligible card', '—', '$0 with $80,000+ balance; $80 with eligible card'],
-    ['Digital transactions', 'Unlimited', '10 digital or assisted', 'Unlimited'],
-    ['Assisted transactions', 'Not included', 'Included in the 10', '100'],
-    ['Cheque deposits', 'Unlimited (ABM, mobile, scanner)', 'Unlimited', 'Unlimited'],
-    ['Interac e-Transfers', '12', '2', 'Unlimited'],
-    ['Cash deposits', 'Not included (fees apply)', 'Not included', 'Included'],
-    ['Clover batch deposits', 'Included', '—', '—'],
-  ]
-  return (
-    <>
-      <PageHeader
-        eyebrow="Package and services · Part 2 of 2"
-        title="Compare business packages"
-        lead="See what each package includes side by side. Your recommended package is selected, but you can pick any of them."
-      />
-      <Card
-        style={{
-          'overflow-x': 'auto',
-        }}
-      >
-        <RadioGroup
-          aria-label="Select a package"
-          value={chosenPackage(_App4.state)}
-          onValueChange={(next) => next && setPackage(next as PackageId)}
-          class="compare-radio-group"
-        >
-          <table class="data-table compare-table">
-            <thead>
-              <tr>
-                <th>Select a package</th>
-                {(['digital', 'hybrid', 'premium'] as const).map((id) => (
-                  <th class={chosenPackage(_App4.state) === id ? 'selected' : ''}>
-                    <label class="stack-sm">
-                      <Radio value={id} class="radio-dot" />
-                      <span>{packageInfo[id][0]}</span>
-                      {id === chosenPackage(_App4.state) && <Badge tone="primary">Your chosen package</Badge>}
-                    </label>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr>
-                  {row.map((cell, i) => (
-                    <td
-                      class={
-                        i > 0 && chosenPackage(_App4.state) === (['digital', 'hybrid', 'premium'] as const)[i - 1]
-                          ? 'selected'
-                          : ''
-                      }
-                    >
-                      {cell}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-              <tr>
-                <td />
-                {[0, 1, 2].map((_i) => (
-                  <td>
-                    <a href="about:blank" target="_blank" rel="noopener">
-                      Full details and fees
-                    </a>
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </RadioGroup>
-      </Card>
-      <p class="small muted">
-        Source: nbc.ca. Other fees may apply. Partner solutions aren’t included in any package. Nothing is charged now.
-        Fees start after approval and you can change package later.
-      </p>
-      <ActionBar
-        back="08-2-recommendation"
-        continueLabel={`Continue with ${name} – ${fee}/month`}
-        onContinue={() => go('09-1-review')}
-      />
-    </>
-  )
-}
-
 /* Review and submit stays locked until every application section is complete. The page says how many are left,
    in a full sentence, and lists each one. Sections that are open link to their first open question;
    later sections open in order and show “Not started”, the same as the overview (audit F2). */
@@ -561,11 +468,10 @@ function ReviewLocked() {
 }
 
 /* Review and submit is two steps: 09-1 Review your answers (Part 1 of 2), 09-6 Sign and submit your application (Part 2 of 2). */
-export function ReviewScreen(inputProps: { dependency?: boolean }) {
+export function ReviewScreen() {
   const _App6 = useApp()
   const { go } = _App6
   const location = useLocation()
-  void (inputProps.dependency ?? false)
   // Old links to the embedded agreement (#sign) now open the sign step.
   if (location.hash === '#sign') return <Navigate to="/09-6-agreement" replace />
   if (reviewLocked(_App6.state)) return <ReviewLocked />
@@ -602,91 +508,5 @@ export function SignScreen(inputProps: { failed?: boolean }) {
   if (Object.keys(activityErrors(_App7.state.data)).length)
     return <Navigate to="/04-4-industry?v=edit-review&checkActivities=1" replace />
   return <SignAndSubmitForm failed={inputProps.failed ?? false} />
-}
-export function EditBusinessScreen() {
-  const _App8 = useApp()
-  const { set, go } = _App8
-  const [showNumber, setShowNumber] = useState(false)
-  const [form, setForm] = useState({
-    legalBusinessName: text(_App8.state.data.legalBusinessName),
-    operatingName: text(_App8.state.data.operatingName),
-    structure: 'Corporation (Québec)',
-    industry: 'Full-service restaurants (722511)',
-    businessAddress: '1250 boul. Saint-Martin O, Laval QC H7S 1M9',
-  })
-  const update = (key: keyof ReturnType<typeof form>, value: string) =>
-    setForm((current) => ({
-      ...current,
-      [key]: value,
-    }))
-  const save = () => {
-    Object.entries(form()).forEach(([key, value]) => set(key, value))
-    go(
-      form().industry === 'Bakeries and pastry shops' ? '09-1-review' : '09-3-review-dependency',
-      form().industry === 'Bakeries and pastry shops' ? 'default' : 'dependency',
-    )
-  }
-  return (
-    <>
-      <PageHeader
-        eyebrow="Review and submit · Editing"
-        title="Edit business information"
-        lead="Make your changes, then save. You’ll go straight back to the review page."
-      />
-      <Card>
-        <div class="form-row">
-          <Field
-            label="Legal business name"
-            value={form().legalBusinessName}
-            onChange={(v) => update('legalBusinessName', v)}
-          />
-          <Field
-            label="Trade name (optional)"
-            value={form().operatingName}
-            onChange={(v) => update('operatingName', v)}
-          />
-        </div>
-        <div class="form-row">
-          <SelectField
-            label="Business structure"
-            value={form().structure}
-            onChange={(v) => update('structure', v)}
-            options={['Corporation (Québec)', 'Partnership', 'Sole proprietorship']}
-          />
-          <Field
-            label="Business number"
-            value={showNumber() ? '117 123 789' : '*** *** 789'}
-            onChange={() => {}}
-            readonly
-            trailing={
-              <LinkButton
-                aria-label={showNumber() ? 'Hide business number' : 'Show business number'}
-                onClick={() => setShowNumber(!showNumber())}
-              >
-                {showNumber() ? 'Hide' : 'Show'}
-              </LinkButton>
-            }
-          />
-        </div>
-        <Field
-          label="Industry"
-          value={form().industry}
-          onChange={(v) => update('industry', v)}
-          helper="Start typing and choose the closest match."
-        />
-        <Alert>
-          Changing your industry can change the questions we need to ask. If it does, we’ll show you what to update when
-          you return to the review page.
-        </Alert>
-        <Field label="Business address" value={form().businessAddress} onChange={(v) => update('businessAddress', v)} />
-      </Card>
-      <div class="action-bar">
-        <Button variant="secondary" onClick={() => go('09-1-review')}>
-          Cancel
-        </Button>
-        <Button onClick={save}>Save and return to review</Button>
-      </div>
-    </>
-  )
 }
 export { AgreementForm }

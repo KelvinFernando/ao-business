@@ -11,12 +11,12 @@ import {
   Badge,
   Button,
   Card,
-  Checkbox,
   ChoiceTiles,
   DateField,
   EditLink,
   ErrorSummary,
   Field,
+  focusControl,
   LinkButton,
   MonthYearField,
   SelectField,
@@ -25,68 +25,60 @@ import {
   YesNoRow,
   type AddressSuggestion,
 } from '../components/ui'
-import { array, bool, isIdentityLocked, reviewLocked, text, useApp } from '../state/AppState'
+import { array, isIdentityLocked, reviewLocked, text, useApp } from '../state/AppState'
 import { PageHeader } from './shared'
 import { sectionConfigs } from '../flow/sections'
+import { isMonthYear, isPostalCode, POSTAL_CODE_ERROR } from '../flow/validation'
 import { ADVISOR_HOURS, APPLICATION_KEPT_DAYS } from '../config/placeholders'
-export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
+export function PersonalInfoScreen() {
   const _App = useApp()
   const { set, setSection, go, setOverlay } = _App
   const [attempted, setAttempted] = useState(false)
   const [postalTouched, setPostalTouched] = useState(false)
   const location = useLocation()
-  const editingReview = () =>
-    !(inputProps.signer ?? false) && new URLSearchParams(location.search).get('v') === 'edit-review'
-  const idLocked = () => !(inputProps.signer ?? false) && isIdentityLocked(_App.state)
-  const key = (name: string) =>
-    (inputProps.signer ?? false) ? `signer${name}` : `${name.charAt(0).toLowerCase()}${name.slice(1)}`
-  const street = () => text(_App.state.data[key('HomeStreet')])
-  const city = () => text(_App.state.data[key('HomeCity')])
-  const province = () => text(_App.state.data[key('HomeProvince')])
-  const postal = () => text(_App.state.data[key('HomePostal')])
-  const moveMonth = () => text(_App.state.data[key('HomeMoveMonth')])
-  const moveYear = () => text(_App.state.data[key('HomeMoveYear')])
+  const editingReview = () => new URLSearchParams(location.search).get('v') === 'edit-review'
+  const idLocked = () => isIdentityLocked(_App.state)
+  const street = () => text(_App.state.data.homeStreet)
+  const city = () => text(_App.state.data.homeCity)
+  const province = () => text(_App.state.data.homeProvince)
+  const postal = () => text(_App.state.data.homePostal)
+  const moveMonth = () => text(_App.state.data.homeMoveMonth)
+  const moveYear = () => text(_App.state.data.homeMoveYear)
   const syncHomeAddress = (s: string, c: string, p: string, pc: string) =>
-    set(key('HomeAddress'), [s, c, p, pc].filter(Boolean).join(', '))
-  const updateHomePart = (part: 'HomeStreet' | 'HomeCity' | 'HomeProvince' | 'HomePostal', value: string) => {
-    set(key(part), value)
+    set('homeAddress', [s, c, p, pc].filter(Boolean).join(', '))
+  const updateHomePart = (part: 'homeStreet' | 'homeCity' | 'homeProvince' | 'homePostal', value: string) => {
+    set(part, value)
     syncHomeAddress(
-      part === 'HomeStreet' ? value : street(),
-      part === 'HomeCity' ? value : city(),
-      part === 'HomeProvince' ? value : province(),
-      part === 'HomePostal' ? value : postal(),
+      part === 'homeStreet' ? value : street(),
+      part === 'homeCity' ? value : city(),
+      part === 'homeProvince' ? value : province(),
+      part === 'homePostal' ? value : postal(),
     )
   }
   const chooseHomeAddress = (option: AddressSuggestion) => {
-    set(key('HomeStreet'), option.street)
-    set(key('HomeCity'), option.city)
-    set(key('HomeProvince'), option.province)
-    set(key('HomePostal'), option.postal)
+    set('homeStreet', option.street)
+    set('homeCity', option.city)
+    set('homeProvince', option.province)
+    set('homePostal', option.postal)
     syncHomeAddress(option.street, option.city, option.province, option.postal)
   }
-  const badPostal = () => !/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(postal())
+  const badPostal = () => !isPostalCode(postal())
   const validation = createMemo(() => {
     const errors: Record<string, string> = {}
     if (_App.state.data.homeMailingSame === 'No') Object.assign(errors, addressErrors(_App.state.data, 'homeMailing'))
     if (!street().trim()) errors['home-street'] = 'Enter your street address.'
     if (!city().trim()) errors['home-city'] = 'Enter your city.'
     if (!province().trim()) errors['home-province'] = 'Choose a province or territory.'
-    if (badPostal()) errors['home-postal'] = 'Enter a postal code in the format A1A 1A1'
-    if (!moveMonth() || !/^\d{4}$/.test(moveYear().trim()))
+    if (badPostal()) errors['home-postal'] = POSTAL_CODE_ERROR
+    if (!isMonthYear(moveMonth(), moveYear()))
       errors.homeMoveDate = 'Enter the month and year you moved to this address.'
     return { errors }
   })
-  const signerIncomplete = () =>
-    (inputProps.signer ?? false) &&
-    ['signerDobDay', 'signerDobMonth', 'signerDobYear', 'signerMobile', 'signerOccupation', 'signerEmployment'].some(
-      (field) => !text(_App.state.data[field]).trim(),
-    )
   const next = () => {
     setAttempted(true)
     if (Object.keys(validation().errors).length) return
-    if ((inputProps.signer ?? false) && (signerIncomplete() || !bool(_App.state.data.signerConfirm))) return
     if (editingReview()) return go('09-1-review')
-    if (!(inputProps.signer ?? false) && !idLocked())
+    if (!idLocked())
       setSection('you_id', {
         status: 'in_progress',
         progress: {
@@ -94,10 +86,9 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
           total: 2,
         },
       })
-    go((inputProps.signer ?? false) ? '11-6-signer-identity' : idLocked() ? '01-0-overview' : '06-1-idv-get-ready')
+    go(idLocked() ? '01-0-overview' : '06-1-idv-get-ready')
   }
-  const postalError = () =>
-    (postalTouched() || attempted()) && badPostal() ? 'Enter a postal code in the format A1A 1A1' : undefined
+  const postalError = () => ((postalTouched() || attempted()) && badPostal() ? POSTAL_CODE_ERROR : undefined)
   const lockedDob = () =>
     formatDateParts(
       text(_App.state.data.dobDay),
@@ -107,65 +98,37 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
     )
   return (
     <>
-      {(inputProps.signer ?? false) && (
-        <Alert tone="warning" title="There’s no separate review step">
-          Check each answer carefully before you continue. You won’t see a summary of your information before you sign.
-        </Alert>
+      {attempted() && Object.keys(validation().errors).length > 0 && (
+        <ErrorSummary
+          title="There’s information to fix"
+          items={Object.entries(validation().errors).map(([id, label]) => ({
+            id,
+            label,
+          }))}
+        />
       )}
-      {attempted() &&
-        (Object.keys(validation().errors).length > 0 ||
-          ((inputProps.signer ?? false) && (signerIncomplete() || !bool(_App.state.data.signerConfirm)))) && (
-          <ErrorSummary
-            title="There’s information to fix"
-            items={[
-              ...Object.entries(validation().errors).map(([id, label]) => ({
-                id,
-                label,
-              })),
-              ...(signerIncomplete()
-                ? [
-                    {
-                      id: 'signerFirstName',
-                      label:
-                        'Complete all required personal information, including date of birth, mobile phone, and occupation.',
-                    },
-                  ]
-                : []),
-              ...((inputProps.signer ?? false) && !bool(_App.state.data.signerConfirm)
-                ? [
-                    {
-                      id: 'signerConfirm',
-                      label: 'Confirm that the information on this page is accurate and complete.',
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        )}
       <PageHeader
-        eyebrow={(inputProps.signer ?? false) ? 'Step 2 of 4' : `${sectionConfigs.you_id.label} · Part 1 of 2`}
+        eyebrow={`${sectionConfigs.you_id.label} · Part 1 of 2`}
         title="Your personal information"
         lead={
-          (inputProps.signer ?? false)
-            ? 'We need this to confirm who you are. It must match your government-issued ID.'
-            : idLocked()
-              ? 'Your legal name and date of birth are locked after identity verification. You can still update your contact, address, and employment details.'
-              : 'As the person opening this account, we need to confirm who you are. Enter your details exactly as they appear on your government-issued ID.'
+          idLocked()
+            ? 'Your legal name and date of birth are locked after identity verification. You can still update your contact, address, and employment details.'
+            : 'As the person opening this account, we need to confirm who you are. Enter your details exactly as they appear on your government-issued ID.'
         }
       />
       <Card title="Your personal details">
         <div class="form-row">
           <Field
             label="First name"
-            value={text(_App.state.data[key('FirstName')])}
-            onChange={(v) => set(key('FirstName'), v)}
+            value={text(_App.state.data.firstName)}
+            onChange={(v) => set('firstName', v)}
             readonly={idLocked()}
             trailing={idLocked() ? <LockKeyhole size={16} aria-hidden="true" /> : undefined}
           />
           <Field
             label="Last name"
-            value={text(_App.state.data[key('LastName')])}
-            onChange={(v) => set(key('LastName'), v)}
+            value={text(_App.state.data.lastName)}
+            onChange={(v) => set('lastName', v)}
             readonly={idLocked()}
             trailing={idLocked() ? <LockKeyhole size={16} aria-hidden="true" /> : undefined}
           />
@@ -191,12 +154,12 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
         ) : (
           <DateField
             label="Date of birth"
-            day={text(_App.state.data[key('DobDay')])}
-            month={text(_App.state.data[key('DobMonth')], (inputProps.signer ?? false) ? 'January' : 'March')}
-            year={text(_App.state.data[key('DobYear')])}
-            onDay={(v) => set(key('DobDay'), v)}
-            onMonth={(v) => set(key('DobMonth'), v)}
-            onYear={(v) => set(key('DobYear'), v)}
+            day={text(_App.state.data.dobDay)}
+            month={text(_App.state.data.dobMonth, 'March')}
+            year={text(_App.state.data.dobYear)}
+            onDay={(v) => set('dobDay', v)}
+            onMonth={(v) => set('dobMonth', v)}
+            onYear={(v) => set('dobYear', v)}
           />
         )}
       </Card>
@@ -205,44 +168,37 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
           label="Personal mobile number"
           type="tel"
           prefix="+1"
-          value={(inputProps.signer ?? false) ? text(_App.state.data.signerMobile) : text(_App.state.data.mobile)}
-          onChange={(v) => set(key('Mobile'), v)}
-          readonly={!(inputProps.signer ?? false)}
+          value={text(_App.state.data.mobile)}
+          onChange={(v) => set('mobile', v)}
+          readonly
           trailing={
-            !(inputProps.signer ?? false) ? (
-              <Badge tone="success">
-                <Check size={14} />
-                Verified
-              </Badge>
-            ) : undefined
+            <Badge tone="success">
+              <Check size={14} />
+              Verified
+            </Badge>
           }
-          helper={
-            (inputProps.signer ?? false)
-              ? 'We’ll use this to send application updates and security codes.'
-              : 'You confirmed this number with a code. To change it, contact us.'
-          }
+          helper="You confirmed this number with a code. To change it, contact us."
         />
         <Field
           label="Email address"
           type="email"
-          value={(inputProps.signer ?? false) ? 'luc@boulangerielaval.ca' : text(_App.state.data.email)}
-          onChange={(v) => set((inputProps.signer ?? false) ? 'signerEmail' : 'email', v)}
-          readonly={inputProps.signer ?? false}
+          value={text(_App.state.data.email)}
+          onChange={(v) => set('email', v)}
         />
       </Card>
       <Card title="Home address" subtitle="Fill in the address where you live.">
         <StructuredAddressFields
           idPrefix="home"
           street={street()}
-          unit={text(_App.state.data[key('HomeUnit')])}
+          unit={text(_App.state.data.homeUnit)}
           city={city()}
           province={province()}
           postal={postal()}
-          onStreetChange={(v) => updateHomePart('HomeStreet', v)}
-          onUnitChange={(v) => set(key('HomeUnit'), v)}
-          onCityChange={(v) => updateHomePart('HomeCity', v)}
-          onProvinceChange={(v) => updateHomePart('HomeProvince', v)}
-          onPostalChange={(v) => updateHomePart('HomePostal', v)}
+          onStreetChange={(v) => updateHomePart('homeStreet', v)}
+          onUnitChange={(v) => set('homeUnit', v)}
+          onCityChange={(v) => updateHomePart('homeCity', v)}
+          onProvinceChange={(v) => updateHomePart('homeProvince', v)}
+          onPostalChange={(v) => updateHomePart('homePostal', v)}
           onSelectSuggestion={chooseHomeAddress}
           suggestions={addressOptions}
           guidance={
@@ -264,8 +220,8 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
             label="When did you move to this location?"
             month={moveMonth()}
             year={moveYear()}
-            onMonth={(v) => set(key('HomeMoveMonth'), v)}
-            onYear={(v) => set(key('HomeMoveYear'), v)}
+            onMonth={(v) => set('homeMoveMonth', v)}
+            onYear={(v) => set('homeMoveYear', v)}
             error={attempted() ? validation().errors.homeMoveDate : undefined}
           />
         </div>
@@ -273,10 +229,10 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
         <div class="address-choice">
           <p class="field-label">Is your mailing address the same as your home address?</p>
           <YesNo
-            name={key('HomeMailingSame')}
+            name="homeMailingSame"
             label="Is your mailing address the same as your home address?"
             value={text(_App.state.data.homeMailingSame, 'Yes')}
-            onChange={(v) => set(key('HomeMailingSame'), v)}
+            onChange={(v) => set('homeMailingSame', v)}
           />
           {text(_App.state.data.homeMailingSame) === 'No' && (
             <AdditionalAddress name="homeMailing" attempted={attempted()} />
@@ -287,83 +243,50 @@ export function PersonalInfoScreen(inputProps: { signer?: boolean }) {
         <SelectField
           id="occupation"
           label="Occupation"
-          value={text(_App.state.data[key('Occupation')])}
-          onChange={(v) => set(key('Occupation'), v)}
+          value={text(_App.state.data.occupation)}
+          onChange={(v) => set('occupation', v)}
           options={['Business owner', 'Manager', 'Professional', 'Employee', 'Other']}
         />
         <p class="helper">
           <Info size={14} /> Why we ask: Canadian law requires us to know how our clients are employed. It protects all
           of us against fraud.
         </p>
-        {(inputProps.signer ?? false) ? (
-          <>
-            <SelectField
-              label="Are you employed or self-employed?"
-              value={text(_App.state.data[key('Employment')])}
-              onChange={(v) => set(key('Employment'), v)}
-              options={['Employed', 'Self-employed', 'Not employed']}
+        <div class="employment-details-wrap">
+          <div class="employment-details">
+            <Field
+              label="Employment status"
+              width="w296"
+              value={
+                text(_App.state.data.occupation) === 'Business owner'
+                  ? 'Self-employed'
+                  : text(_App.state.data.employment)
+              }
+              readonly
+              helper={
+                <span>
+                  Business owners are considered to be self-employed.{' '}
+                  <LinkButton
+                    aria-label="Change occupation"
+                    onClick={() => document.getElementById('occupation')?.focus()}
+                  >
+                    Change
+                  </LinkButton>
+                </span>
+              }
+              helperPosition="after"
             />
             <MonthYearField
               label="When did you start this occupation?"
-              month={text(_App.state.data[key('OccupationMonth')], 'June')}
-              year={text(_App.state.data[key('OccupationYear')], '2016')}
-              onMonth={(v) => set(key('OccupationMonth'), v)}
-              onYear={(v) => set(key('OccupationYear'), v)}
+              month={text(_App.state.data.occupationMonth, 'June')}
+              year={text(_App.state.data.occupationYear, '2016')}
+              onMonth={(v) => set('occupationMonth', v)}
+              onYear={(v) => set('occupationYear', v)}
             />
-          </>
-        ) : (
-          <div class="employment-details-wrap">
-            <div class="employment-details">
-              <Field
-                label="Employment status"
-                width="w296"
-                value={
-                  text(_App.state.data.occupation) === 'Business owner'
-                    ? 'Self-employed'
-                    : text(_App.state.data.employment)
-                }
-                readonly
-                helper={
-                  <span>
-                    Business owners are considered to be self-employed.{' '}
-                    <LinkButton
-                      aria-label="Change occupation"
-                      onClick={() => document.getElementById('occupation')?.focus()}
-                    >
-                      Change
-                    </LinkButton>
-                  </span>
-                }
-                helperPosition="after"
-              />
-              <MonthYearField
-                label="When did you start this occupation?"
-                month={text(_App.state.data[key('OccupationMonth')], 'June')}
-                year={text(_App.state.data[key('OccupationYear')], '2016')}
-                onMonth={(v) => set(key('OccupationMonth'), v)}
-                onYear={(v) => set(key('OccupationYear'), v)}
-              />
-            </div>
           </div>
-        )}
+        </div>
       </Card>
-      {(inputProps.signer ?? false) && (
-        <Card title="Confirm your information">
-          <Alert>
-            We’ll use the information on this page to process the application. Once you continue, changing it may
-            require help from an advisor.
-          </Alert>
-          <Checkbox
-            id="signerConfirm"
-            checked={bool(_App.state.data.signerConfirm)}
-            onChange={(v) => set('signerConfirm', v)}
-            label="I confirm that the information on this page is accurate and complete."
-            error={attempted() && !bool(_App.state.data.signerConfirm) ? 'Check this box to continue.' : undefined}
-          />
-        </Card>
-      )}
       <ActionBar
-        back={(inputProps.signer ?? false) ? '11-4-signer-consent' : editingReview() ? '09-1-review' : '01-0-overview'}
+        back={editingReview() ? '09-1-review' : '01-0-overview'}
         continueLabel={editingReview() ? 'Save and return to review' : idLocked() ? 'Save changes' : 'Continue'}
         onContinue={next}
       />
@@ -515,7 +438,6 @@ export function TaxResidencyScreen() {
   const answerError = (key: string) => (attempted() && validation().errors[key] ? 'Choose Yes or No.' : undefined)
   const updateCountry = (index: number, field: 'country' | 'tin', value: string) =>
     set('taxCountries', countries().map((entry, i) => (i === index ? { ...entry, [field]: value } : entry)))
-  const focusControl = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
   const editCountry = (index: number) => {
     setEditingCountry(index)
     focusControl(`country-${index}`)
@@ -743,9 +665,6 @@ export function TaxResidencyScreen() {
       />
     </>
   )
-}
-export function DeclarationsScreen() {
-  return <TaxResidencyScreen />
 }
 export function PurposeFundsScreen() {
   const _App5 = useApp()

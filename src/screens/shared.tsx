@@ -299,15 +299,14 @@ export function PackageRecommendation(inputProps: { suggested?: PackageId }) {
     </RadioGroup>
   )
 }
-export function ConsentForm(inputProps: { signer?: boolean }) {
+export function ConsentForm() {
   const _App3 = useApp()
   const { set, go } = _App3
-  const key = () => ((inputProps.signer ?? false) ? 'signerConsents' : 'consents')
-  const checks = () => boolArray(_App3.state.data[key()], (inputProps.signer ?? false) ? 3 : 5)
+  const checks = () => boolArray(_App3.state.data.signerConsents, 3)
   const [attempted, setAttempted] = useState(false)
   const update = (index: number, value: boolean) =>
     set(
-      key(),
+      'signerConsents',
       checks().map((check, i) => (i === index ? value : check)),
     )
   type ConsentCard = {
@@ -319,45 +318,7 @@ export function ConsentForm(inputProps: { signer?: boolean }) {
     privacy?: string
     check: string
   }
-  const applicant: ConsentCard[] = [
-    {
-      title: 'How we use your information',
-      body: 'We collect information about you, your business, and the people who own and run it. We use it to open and manage the account, verify identities, and meet our legal obligations.',
-      privacy: 'Read our privacy policy',
-      legal:
-        '{Full consent text: purposes of collection, sharing with credit bureaus and service providers, retention, how to withdraw consent.}',
-      check: 'I agree that National Bank can collect, use and share my information as described.',
-    },
-    {
-      title: 'Verifying your identity',
-      body: 'Later in the application, you’ll take a photo of your ID and a selfie. A trusted partner compares them to confirm it’s really you. We may also check your information with a credit bureau. This won’t affect your credit score.',
-      legal: '{Biometric consent wording, IDV vendor name, credit-bureau check type (soft/hard), retention of images.}',
-      check: 'I agree that National Bank can verify my identity this way.',
-    },
-    {
-      title: 'Receiving documents electronically',
-      body: 'We’ll send your agreements, disclosures and account documents by email and online banking instead of by mail.',
-      check: 'I agree to receive documents electronically.',
-    },
-    {
-      title: 'Checks we’ll do',
-      body: 'To confirm the business and the people behind it, we’ll check:',
-      bullets: [
-        'the business registry, to confirm the business exists and who runs it',
-        'your personal credit file, with a credit bureau',
-        'the business’s credit file, with a business credit bureau',
-      ],
-      legal: '{Bureau names, soft vs. hard inquiry, effect on credit score, retention.}',
-      check: 'I authorize National Bank to do these checks.',
-    },
-    {
-      title: 'Agreements that apply',
-      body: 'Each link opens in a new tab. You’ll sign the final agreement at the end.',
-      links: ['Business Account and Banking Services Agreement', 'Privacy Policy', 'Fee Guide for business services'],
-      check: 'I confirm I’ve read these documents and I’m authorized to apply for the business.',
-    },
-  ]
-  const signerCards: ConsentCard[] = [
+  const cards: ConsentCard[] = [
     {
       title: 'How we use your information',
       body: 'We collect information about you as an owner and signer of the business. We use it to verify your identity, open and manage the account, and meet our legal obligations.',
@@ -377,7 +338,6 @@ export function ConsentForm(inputProps: { signer?: boolean }) {
       check: 'I agree to receive documents electronically.',
     },
   ]
-  const cards = () => ((inputProps.signer ?? false) ? signerCards : applicant)
   const missing = () =>
     checks()
       .map((check, index) => (!check ? index : -1))
@@ -385,31 +345,23 @@ export function ConsentForm(inputProps: { signer?: boolean }) {
   const next = () => {
     setAttempted(true)
     if (missing().length) return
-    go((inputProps.signer ?? false) ? '11-5-signer-personal-info' : '04-1-business-details')
+    go('11-5-signer-personal-info')
   }
   return (
     <>
       {attempted() && missing().length > 0 && (
         <ErrorSummary
-          title={
-            (inputProps.signer ?? false) ? 'Check all three boxes to continue' : 'Check all five boxes to continue'
-          }
+          title="Check all three boxes to continue"
           items={missing().map((index) => ({
             id: `consent-${index}`,
-            label: cards()[index].title,
+            label: cards[index].title,
           }))}
         />
       )}
       <PageHeader
-        eyebrow={(inputProps.signer ?? false) ? 'Step 1 of 4' : 'Before you apply · Part 4 of 4'}
-        title={
-          (inputProps.signer ?? false) ? 'Before you share your information' : 'Before we collect your information'
-        }
-        lead={
-          (inputProps.signer ?? false)
-            ? 'As a signer for Boulangerie Laval inc., we need your consent on how we collect, use and verify your personal information.'
-            : 'To open an account for your business, we need your consent on how we collect, use and verify your information. Read each section, then check the boxes to continue.'
-        }
+        eyebrow="Step 1 of 4"
+        title="Before you share your information"
+        lead="As a signer for Boulangerie Laval inc., we need your consent on how we collect, use and verify your personal information."
       />
       <div
         class="stack"
@@ -417,7 +369,7 @@ export function ConsentForm(inputProps: { signer?: boolean }) {
           gap: '16px',
         }}
       >
-        {cards().map((card, index) => (
+        {cards.map((card, index) => (
           <Card class="compact">
             <div class="row-between">
               <h2>{card.title}</h2>
@@ -453,7 +405,7 @@ export function ConsentForm(inputProps: { signer?: boolean }) {
             )}
             {card.links && (
               <div class="consent-documents">
-                {(inputProps.signer ?? false) && <span class="small muted">Read before you agree</span>}
+                <span class="small muted">Read before you agree</span>
                 <div class="consent-links">
                   {card.links.map((link) => (
                     <a href="about:blank" target="_blank" rel="noopener">
@@ -477,28 +429,17 @@ export function ConsentForm(inputProps: { signer?: boolean }) {
         ))}
       </div>
       <Alert>
-        You need to agree to all {(inputProps.signer ?? false) ? 'three' : 'five'} to{' '}
-        {(inputProps.signer ?? false) ? 'sign' : 'apply'} online. If you’d rather not, an advisor can{' '}
-        {(inputProps.signer ?? false) ? 'help you sign in person' : 'open the account with you'}.{' '}
-        <LinkButton onClick={() => go('02-3-assistance')}>
-          {(inputProps.signer ?? false) ? 'Contact an advisor' : 'Book a meeting with an advisor'}
-        </LinkButton>
+        You need to agree to all three to sign online. If you’d rather not, an advisor can help you sign in person.{' '}
+        <LinkButton onClick={() => go('02-3-assistance')}>Contact an advisor</LinkButton>
       </Alert>
       <div class="action-bar">
-        <Button
-          variant="secondary"
-          onClick={() => go((inputProps.signer ?? false) ? '11-3-signer-overview' : '03-1-prepare')}
-        >
+        <Button variant="secondary" onClick={() => go('11-3-signer-overview')}>
           Back
         </Button>
         <div class="action-group">
           <Button
             onClick={next}
-            data-agent-confirm={
-              (inputProps.signer ?? false)
-                ? 'Gives the signer’s consent to the privacy terms and identity checks'
-                : 'Gives the applicant’s consent to the privacy terms and identity checks'
-            }
+            data-agent-confirm="Gives the signer’s consent to the privacy terms and identity checks"
           >
             Agree and continue
           </Button>
@@ -507,14 +448,12 @@ export function ConsentForm(inputProps: { signer?: boolean }) {
     </>
   )
 }
-export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; embedded?: boolean }) {
+export function AgreementForm() {
   const _App4 = useApp()
-  const { set, go, showToast, setSubmitFailNext, markSubmitted } = _App4
-  const key = () => ((inputProps.signer ?? false) ? 'signerAgreementChecks' : 'agreementChecks')
-  const checks = () => boolArray(_App4.state.data[key()], 3)
-  const signatureKey = () => ((inputProps.signer ?? false) ? 'signerSignature' : 'signature')
-  const signature = () => text(_App4.state.data[signatureKey()])
-  const expected = () => ((inputProps.signer ?? false) ? 'Luc Gagnon' : 'Marie Tremblay')
+  const { set, go, showToast } = _App4
+  const checks = () => boolArray(_App4.state.data.signerAgreementChecks, 3)
+  const signature = () => text(_App4.state.data.signerSignature)
+  const expected = 'Luc Gagnon'
   const accountName = () => PACKAGE_NAMES[chosenPackage(_App4.state)]
   const luc = () => _App4.state.people.find((person) => person.id === 'luc')
   const [attempted, setAttempted] = useState(false)
@@ -528,32 +467,22 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
     checks()
       .map((check, index) => (!check ? index : -1))
       .filter((i) => i >= 0)
-  const signatureValid = () => signature().trim().toLowerCase() === expected().toLowerCase()
+  const signatureValid = () => signature().trim().toLowerCase() === expected.toLowerCase()
   const submit = () => {
     setAttempted(true)
     if (missing().length || !signatureValid()) return
     setBusy(true)
+    const { presetEpoch } = _App4
     window.setTimeout(() => {
+      // The application was cancelled or reset while saving, so there is nothing left to sign.
+      if (_App4.presetEpoch !== presetEpoch) return
       setBusy(false)
-      if (!(inputProps.signer ?? false) && _App4.state.submitFailNext) {
-        setSubmitFailNext(false)
-        go('09-5-submit-failed', 'failed')
-      } else {
-        if (inputProps.signer) set('lucSigned', true)
-        else markSubmitted()
-        go((inputProps.signer ?? false) ? '11-8-signer-done' : '09-4-submitted')
-      }
+      set('lucSigned', true)
+      go('11-8-signer-done')
     }, 1200)
   }
   return (
     <>
-      {(inputProps.failed ?? false) && (
-        <Alert tone="error" title="We couldn’t submit your application">
-          Your answers are still here. Check your connection and select {SIGNING_BUTTON_LABELS.applicant} again.
-          <br />
-          If it still doesn’t work, call us at 1 888 XXX-XXXX and give this code: {'{Error reference}'}.
-        </Alert>
-      )}
       {attempted() && (missing().length > 0 || !signatureValid()) && (
         <ErrorSummary
           title="There’s information to confirm"
@@ -566,93 +495,70 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
               ? [
                   {
                     id: 'signature',
-                    label: `Type your full legal name exactly as shown: ${expected()}.`,
+                    label: `Type your full legal name exactly as shown: ${expected}.`,
                   },
                 ]
               : []),
           ]}
         />
       )}
-      {!(inputProps.embedded ?? false) && (
-        <PageHeader
-          eyebrow={(inputProps.signer ?? false) ? 'Step 4 of 4' : 'Review and sign'}
-          title={(inputProps.signer ?? false) ? 'Review and sign' : 'Review and accept the account agreement'}
-          lead={
-            (inputProps.signer ?? false)
-              ? 'Check your details and what you’re agreeing to, then sign.'
-              : 'Read the 3 documents, confirm each one, then sign with your full legal name.'
-          }
+      <PageHeader
+        eyebrow="Step 4 of 4"
+        title="Review and sign"
+        lead="Check your details and what you’re agreeing to, then sign."
+      />
+      <Card title="Your details and package">
+        <DefinitionGrid
+          items={[
+            ['Name', `${text(_App4.state.data.signerFirstName)} ${text(_App4.state.data.signerLastName)}`],
+            [
+              'Date of birth',
+              formatDateParts(
+                text(_App4.state.data.signerDobDay),
+                text(_App4.state.data.signerDobMonth),
+                text(_App4.state.data.signerDobYear),
+                _App4.dateLanguage,
+              ),
+            ],
+            [
+              'Home address',
+              [text(_App4.state.data.signerHomeUnit), text(_App4.state.data.signerHomeAddress)]
+                .filter(Boolean)
+                .join(', '),
+            ],
+            [
+              'Occupation',
+              `${text(_App4.state.data.signerOccupation)} · ${text(_App4.state.data.signerEmployment)} since ${text(_App4.state.data.signerOccupationYear, '2016')}`,
+            ],
+            ['Business', _App4.state.legalName],
+            ['Your role', `Owner (${luc()?.ownership ?? 40}%) and authorized signer`],
+            ['Account', accountName()],
+          ]}
         />
-      )}
-      {(inputProps.signer ?? false) && (
-        <Card title="Your details and package">
-          <DefinitionGrid
-            items={[
-              ['Name', `${text(_App4.state.data.signerFirstName)} ${text(_App4.state.data.signerLastName)}`],
-              [
-                'Date of birth',
-                formatDateParts(
-                  text(_App4.state.data.signerDobDay),
-                  text(_App4.state.data.signerDobMonth),
-                  text(_App4.state.data.signerDobYear),
-                  _App4.dateLanguage,
-                ),
-              ],
-              [
-                'Home address',
-                [text(_App4.state.data.signerHomeUnit), text(_App4.state.data.signerHomeAddress)]
-                  .filter(Boolean)
-                  .join(', '),
-              ],
-              [
-                'Occupation',
-                `${text(_App4.state.data.signerOccupation)} · ${text(_App4.state.data.signerEmployment)} since ${text(_App4.state.data.signerOccupationYear, '2016')}`,
-              ],
-              ['Business', _App4.state.legalName],
-              ['Your role', `Owner (${luc()?.ownership ?? 40}%) and authorized signer`],
-              ['Account', accountName()],
-            ]}
-          />
-          {_App4.state.data.signerBranchVerification === true ? (
-            <Alert title="Verify your identity at a branch after signing">Bring valid photo ID.</Alert>
-          ) : (
-            <Badge tone="success">
-              <Check size={14} />
-              Identity verification step completed
-            </Badge>
-          )}
-          <div class="row">
-            <LinkButton onClick={() => go('11-5-signer-personal-info')}>Edit your details</LinkButton>
-            <span class="small muted">
-              Package chosen by Marie. Ask {pronounsOf(_App4.state.people.find((person) => person.primary)).object} if
-              it should change.
-            </span>
-          </div>
-        </Card>
-      )}
-      <Card
-        title="What signing means"
-        subtitle={
-          (inputProps.signer ?? false)
-            ? 'In plain language, when you sign you confirm that:'
-            : 'When you sign, you confirm that:'
-        }
-      >
+        {_App4.state.data.signerBranchVerification === true ? (
+          <Alert title="Verify your identity at a branch after signing">Bring valid photo ID.</Alert>
+        ) : (
+          <Badge tone="success">
+            <Check size={14} />
+            Identity verification step completed
+          </Badge>
+        )}
+        <div class="row">
+          <LinkButton onClick={() => go('11-5-signer-personal-info')}>Edit your details</LinkButton>
+          <span class="small muted">
+            Package chosen by Marie. Ask {pronounsOf(_App4.state.people.find((person) => person.primary)).object} if it
+            should change.
+          </span>
+        </div>
+      </Card>
+      <Card title="What signing means" subtitle="In plain language, when you sign you confirm that:">
         <ul class="check-list">
-          {((inputProps.signer ?? false)
-            ? [
-                'The information you gave us is accurate and complete.',
-                'National Bank will verify your identity and may share information with fraud-prevention services.',
-                'The account terms and fees in these documents apply.',
-                'Your electronic signature has the same effect as a handwritten one.',
-              ]
-            : [
-                'The information you gave is accurate and complete, and you’re authorized to open this account for Boulangerie Laval inc.',
-                'National Bank will verify your identity and may share information with fraud-prevention services.',
-                'The account terms and fees in the documents below apply.',
-                'Your typed e-signature has the same legal effect as a handwritten one.',
-              ]
-          ).map((item) => (
+          {[
+            'The information you gave us is accurate and complete.',
+            'National Bank will verify your identity and may share information with fraud-prevention services.',
+            'The account terms and fees in these documents apply.',
+            'Your electronic signature has the same effect as a handwritten one.',
+          ].map((item) => (
             <li>
               <Check size={16} />
               {item}
@@ -691,7 +597,7 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
             checked={checks()[index]}
             onChange={(value) =>
               set(
-                key(),
+                'signerAgreementChecks',
                 checks().map((check, i) => (i === index ? value : check)),
               )
             }
@@ -702,7 +608,7 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
       </Card>
       <Card title="Electronic signature">
         <div class="form-row">
-          <Field label="Full legal name" value={expected()} onChange={() => {}} readonly />
+          <Field label="Full legal name" value={expected} onChange={() => {}} readonly />
           <Field label="Date" value={formatDate(new Date(), _App4.dateLanguage)} onChange={() => {}} readonly />
         </div>
         <Field
@@ -711,9 +617,9 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
           helper="Type your full legal name exactly as shown above."
           placeholder="Your full legal name"
           value={signature()}
-          onChange={(value) => set(signatureKey(), value)}
+          onChange={(value) => set('signerSignature', value)}
           error={
-            attempted() && !signatureValid() ? `Type your full legal name exactly as shown: ${expected()}.` : undefined
+            attempted() && !signatureValid() ? `Type your full legal name exactly as shown: ${expected}.` : undefined
           }
         />
         <Alert>
@@ -721,39 +627,9 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
           above.
         </Alert>
       </Card>
-      {(inputProps.signer ?? false) ? (
-        <Alert>
-          After you sign, you can’t change your information. We’ll email you a copy of the signed documents.
-        </Alert>
-      ) : (
-        <Card title="Before you submit" class="primary-outline">
-          <p>Once you submit, you won’t be able to change your answers online. Here’s what happens next:</p>
-          <ol class="number-list">
-            <li>
-              <span class="number-circle">1</span>We email Luc Gagnon a secure link to verify identity and sign.
-            </li>
-            <li>
-              <span class="number-circle">2</span>We review your application. This usually takes {REVIEW_TIME}.
-            </li>
-            <li>
-              <span class="number-circle">3</span>You can follow every step on your application status page.
-            </li>
-          </ol>
-        </Card>
-      )}
+      <Alert>After you sign, you can’t change your information. We’ll email you a copy of the signed documents.</Alert>
       <div class="action-bar">
-        <Button
-          variant="secondary"
-          onClick={() =>
-            go(
-              (inputProps.signer ?? false)
-                ? '11-6-signer-identity'
-                : (inputProps.embedded ?? false)
-                  ? '01-0-overview'
-                  : '09-1-review',
-            )
-          }
-        >
+        <Button variant="secondary" onClick={() => go('11-6-signer-identity')}>
           Back
         </Button>
         <div class="action-group">
@@ -761,17 +637,9 @@ export function AgreementForm(inputProps: { signer?: boolean; failed?: boolean; 
             onClick={submit}
             disabled={busy()}
             aria-busy={busy() ? 'true' : 'false'}
-            data-agent-confirm={
-              (inputProps.signer ?? false)
-                ? 'Signs the account agreement and submits it to the bank'
-                : 'Signs the business account application and submits it to the bank'
-            }
+            data-agent-confirm="Signs the account agreement and submits it to the bank"
           >
-            {busy()
-              ? 'Saving…'
-              : (inputProps.signer ?? false)
-                ? SIGNING_BUTTON_LABELS.signer
-                : SIGNING_BUTTON_LABELS.applicant}
+            {busy() ? 'Saving…' : SIGNING_BUTTON_LABELS.signer}
           </Button>
         </div>
       </div>
@@ -1214,7 +1082,10 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
     setAttempts((count) => count + 1)
     if (missing().length || !signatureValid()) return
     setBusy(true)
+    const { presetEpoch } = _App6
     window.setTimeout(() => {
+      // The application was cancelled or reset while saving, so there is nothing left to submit.
+      if (_App6.presetEpoch !== presetEpoch) return
       setBusy(false)
       if (_App6.state.submitFailNext) {
         setSubmitFailNext(false)
@@ -1254,7 +1125,7 @@ export function SignAndSubmitForm(inputProps: { failed?: boolean }) {
   return (
     <>
       {attempted() && errorItems().length > 0 && (
-        <ErrorSummary title="There’s information to confirm" items={errorItems()} />
+        <ErrorSummary title="There’s information to confirm" items={errorItems()} attempt={attempts()} />
       )}
       <PageHeader
         eyebrow="Review and submit · Part 2 of 2"

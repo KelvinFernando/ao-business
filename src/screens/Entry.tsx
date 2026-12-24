@@ -26,6 +26,7 @@ import {
   Card,
   Checkbox,
   ErrorSummary,
+  focusControl,
   Field,
   LinkButton,
   OtpInput,
@@ -34,6 +35,7 @@ import {
 } from '../components/ui'
 import { chosenPackage, isIdentityLocked, personMaskedPhone, text, useApp } from '../state/AppState'
 import { BEFORE_LABEL } from '../flow/sections'
+import { EMAIL_ERROR, isEmail, isMobile, MOBILE_ERROR } from '../flow/validation'
 import { PackageSelector, PageHeader } from './shared'
 import {
   ADVISOR_HOURS,
@@ -473,9 +475,8 @@ export function AboutYouScreen() {
     const errors: Record<string, string> = {}
     if (!idLocked() && !text(_App6.state.data.firstName).trim()) errors.firstName = 'Enter your first name.'
     if (!idLocked() && !text(_App6.state.data.lastName).trim()) errors.lastName = 'Enter your last name.'
-    if (!/^\S+@\S+\.\S+$/.test(text(_App6.state.data.email))) errors.email = 'Enter a valid email address.'
-    if (!editing && text(_App6.state.data.mobile).replace(/\D/g, '').length !== 10)
-      errors.mobile = 'Enter a valid 10-digit mobile phone number.'
+    if (!isEmail(text(_App6.state.data.email))) errors.email = EMAIL_ERROR
+    if (!editing && !isMobile(text(_App6.state.data.mobile))) errors.mobile = MOBILE_ERROR
     if (!privacy()) errors.privacyPolicyAgreed = 'Check the box to continue.'
     if (!verification()) errors.verificationConsent = 'Check the box to continue.'
     return { errors }
@@ -692,13 +693,13 @@ export function PhoneScreen(inputProps: { wrong?: boolean; signer?: boolean }) {
   const value = () =>
     text(_App7.state.data[key()], (inputProps.wrong ?? false) && !(inputProps.signer ?? false) ? '381904' : '123456')
   const sendToNewMobile = () => {
-    if (mobileDraft().replace(/\D/g, '').length !== 10)
-      return setMobileError('Enter a valid 10-digit mobile phone number.')
+    if (!isMobile(mobileDraft())) return setMobileError(MOBILE_ERROR)
     setMobileError(undefined)
     set('mobile', mobileDraft())
     set(key(), '')
     setSeconds(30)
     setEditingMobile(false)
+    focusControl('edit-mobile')
     showToast('A new code was sent')
   }
   useEffect(
@@ -828,6 +829,7 @@ export function PhoneScreen(inputProps: { wrong?: boolean; signer?: boolean }) {
                   setEditingMobile(false)
                   setMobileDraft(text(_App7.state.data.mobile))
                   setMobileError(undefined)
+                  focusControl('edit-mobile')
                 }}
               >
                 Cancel
@@ -846,7 +848,14 @@ export function PhoneScreen(inputProps: { wrong?: boolean; signer?: boolean }) {
             </div>
             <p class="small">
               Wrong number?{' '}
-              <LinkButton onClick={() => (CHANGE_MOBILE_INLINE ? setEditingMobile(true) : go('02-5-about-you'))}>
+              <LinkButton
+                id="edit-mobile"
+                onClick={() => {
+                  if (!CHANGE_MOBILE_INLINE) return go('02-5-about-you')
+                  setEditingMobile(true)
+                  focusControl('changeMobile')
+                }}
+              >
                 Change it
               </LinkButton>
             </p>

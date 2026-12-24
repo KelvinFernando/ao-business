@@ -1,8 +1,8 @@
 import { AdditionalAddress, addressErrors, addressOptions } from '../components/AdditionalAddress'
-import { createMemo } from 'solid-js'
+import { createMemo, For } from 'solid-js'
 import { industryTree, industryPath, type IndustryPick } from '../flow/industries'
 import { activitiesOf, activityErrors, activityPair, type Activity } from '../flow/activities'
-import { useEffect, useRef, useState, type ViewContent } from '../runtime'
+import { useEffect, useRef, useState, useTimers, type ViewContent } from '../runtime'
 import { Button as UiButton } from '@ui-sdk/solid/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid/collapsible'
 import { Field as UiField, FieldError, FieldLabel } from '@ui-sdk/solid/field'
@@ -30,6 +30,7 @@ import {
   DialogButton,
   EditLink,
   ErrorSummary,
+  focusControl,
   Field,
   FileRow,
   LinkButton,
@@ -46,6 +47,7 @@ import { MAX_OWNERS } from '../config/placeholders'
 import { registrationsOf, type Registration } from '../flow/registrations'
 import { REVIEW_LABEL, routeForSection, sectionConfigs } from '../flow/sections'
 import { documentsFor, structureNoun } from '../flow/documents'
+import { EMAIL_ERROR, isEmail, isMonthYear, isPostalCode, POSTAL_CODE_ERROR } from '../flow/validation'
 import { PageHeader, SigningAuthorityLater } from './shared'
 import { calendarDate, formatDateParts, isUnderSixMonths } from '../components/dates'
 import { ChangeImpactDialog } from './ChangeImpactDialog'
@@ -53,9 +55,9 @@ import { CASH_QUESTION, isCashIntensiveIndustry } from '../flow/dependencies'
 const businessPart = (n: number) => `${sectionConfigs.business.label} · Part ${n} of 4`
 const peoplePart = (n: number) => `${sectionConfigs.people.label} · Part ${n} of 2`
 const errorTitle = (count: number) => `There ${count === 1 ? 'is 1 thing' : `are ${count} things`} to fix`
-function ErrorLine(inputProps: { children: string }) {
+function ErrorLine(inputProps: { id?: string; children: string }) {
   return (
-    <p class="field-error">
+    <p class="field-error" id={inputProps.id}>
       <AlertCircle size={16} aria-hidden="true" />
       {inputProps.children}
     </p>
@@ -276,7 +278,7 @@ export function BusinessDetailsScreen(inputProps: { editing?: boolean }) {
             <fieldset class="field full" id="structure">
               <legend class="field-label">What ownership structure does your business have?</legend>
               {attempted() && validation().errors.structure && (
-                <div class="field-error">
+                <div class="field-error" id="structure-error">
                   <AlertCircle size={16} />
                   {validation().errors.structure}
                 </div>
@@ -285,6 +287,7 @@ export function BusinessDetailsScreen(inputProps: { editing?: boolean }) {
                 columns={3}
                 name="structure"
                 label="What ownership structure does your business have?"
+                describedBy={attempted() && validation().errors.structure ? 'structure-error' : undefined}
                 value={structure()}
                 onChange={(v) => set('structure', v)}
                 options={[
@@ -488,7 +491,10 @@ function RegistrationsCard(inputProps: { attempted: boolean; errors: Record<stri
         bn: '',
       },
     ])
-  const remove = (index: number) => save(registrations().filter((_, i) => i !== index))
+  const remove = (index: number) => {
+    save(registrations().filter((_, i) => i !== index))
+    focusControl('add-registration')
+  }
   const block = (index: number, legend: string) => (
     <RegistrationBlock
       index={index}
@@ -543,10 +549,11 @@ function RegistrationsCard(inputProps: { attempted: boolean; errors: Record<stri
           </fieldset>
           {elsewhere() === 'Yes' && (
             <div class="registration-list">
-              {registrations()
-                .slice(1)
-                .map((_, i) => block(i + 1, `Additional registration ${i + 1}`))}
-              <UiButton type="button" class="add-person add-registration" onClick={add}>
+              {/* Kept by position, so typing or a save on blur does not rebuild the block and drop focus. */}
+              <For each={registrations().slice(1)} keyed={false}>
+                {(_, i) => block(i + 1, `Additional registration ${i + 1}`)}
+              </For>
+              <UiButton id="add-registration" type="button" class="add-person add-registration" onClick={add}>
                 <Plus />
                 Add another registration
               </UiButton>
@@ -565,10 +572,10 @@ function RegistrationBlock(inputProps: {
   onRemove?: () => void
   errors: Record<string, string>
 }) {
-  const { jurisdiction } = inputProps.registration
+  const jurisdiction = () => inputProps.registration.jurisdiction
   const fieldError = (key: string) =>
     inputProps.errors[key]?.replace(/^Registration \d+: /, '').replace(/^./, (c) => c.toUpperCase())
-  const extraLabel = extraNumberLabel(jurisdiction)
+  const extraLabel = () => extraNumberLabel(jurisdiction())
   const suffix = () => (inputProps.index > 0 ? ' (optional)' : '')
   return (
     <fieldset class="registration-block">
@@ -588,12 +595,12 @@ function RegistrationBlock(inputProps: {
       <SelectField
         id={`reg-${inputProps.index}-jurisdiction`}
         label="Jurisdiction"
-        value={jurisdiction}
+        value={jurisdiction()}
         onChange={(value) =>
           inputProps.onChange({
             jurisdiction: value,
-            number: value === jurisdiction ? inputProps.registration.number : '',
-            bn: value === jurisdiction ? inputProps.registration.bn : '',
+            number: value === jurisdiction() ? inputProps.registration.number : '',
+            bn: value === jurisdiction() ? inputProps.registration.bn : '',
           })
         }
         placeholder="Select"
@@ -601,7 +608,7 @@ function RegistrationBlock(inputProps: {
         width="w296"
         error={fieldError(`reg-${inputProps.index}-jurisdiction`)}
       />
-      {jurisdiction && (
+      {jurisdiction() && (
         <Field
           id={`reg-${inputProps.index}-bn`}
           label={`Business number (BN)${suffix()}`}
@@ -613,17 +620,17 @@ function RegistrationBlock(inputProps: {
             })
           }
           helper={
-            jurisdiction === 'Federally (Canada)'
+            jurisdiction() === 'Federally (Canada)'
               ? '9 digits, given by the Canada Revenue Agency (CRA).'
-              : `9 digits, given by the Canada Revenue Agency (CRA) for ${jurisdiction}.`
+              : `9 digits, given by the Canada Revenue Agency (CRA) for ${jurisdiction()}.`
           }
           error={fieldError(`reg-${inputProps.index}-bn`)}
         />
       )}
-      {jurisdiction && extraLabel && (
+      {jurisdiction() && extraLabel() && (
         <Field
           id={`reg-${inputProps.index}-number`}
-          label={`${extraLabel}${suffix()}`}
+          label={`${extraLabel()}${suffix()}`}
           width="w296"
           value={inputProps.registration.number}
           onChange={(value) =>
@@ -631,11 +638,11 @@ function RegistrationBlock(inputProps: {
               number: value,
             })
           }
-          helper={extraNumberHelper(jurisdiction)}
+          helper={extraNumberHelper(jurisdiction())}
           error={fieldError(`reg-${inputProps.index}-number`)}
         />
       )}
-      {inputProps.index === 0 && jurisdiction && (
+      {inputProps.index === 0 && jurisdiction() && (
         <div class="date-question">
           <DateField
             label="Date of registration"
@@ -693,7 +700,7 @@ export function AddressScreen(inputProps: { manual?: boolean }) {
     },
     () => [],
   )
-  const badPostal = () => !/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(postalValue())
+  const badPostal = () => !isPostalCode(postalValue())
   const mailingSame = () => text(_App4.state.data.mailingSame)
   const ownRent = () => (text(_App4.state.data.ownLease) === 'Lease' ? 'Rent' : text(_App4.state.data.ownLease))
   const moveMonth = () => text(_App4.state.data.businessMoveMonth)
@@ -704,19 +711,17 @@ export function AddressScreen(inputProps: { manual?: boolean }) {
     if (!text(_App4.state.data.street).trim()) errors['business-street'] = 'Enter the street address.'
     if (!text(_App4.state.data.city).trim()) errors['business-city'] = 'Enter the city.'
     if (!text(_App4.state.data.province).trim()) errors['business-province'] = 'Choose a province or territory.'
-    if (badPostal()) errors['business-postal'] = 'Enter a postal code in the format A1A 1A1'
+    if (badPostal()) errors['business-postal'] = POSTAL_CODE_ERROR
     if (!mailingSame()) errors.mailingSame = 'Choose Yes or No.'
     else if (mailingSame() === 'No') Object.assign(errors, addressErrors(_App4.state.data, 'mailingAddress'))
     if (!ownRent()) errors.ownLease = 'Choose Own or Rent.'
-    if (!moveMonth() || !/^\d{4}$/.test(moveYear().trim()))
+    if (!isMonthYear(moveMonth(), moveYear()))
       errors.businessMoveDate = 'Enter the month and year the business moved to this location.'
     return { errors }
   })
   const shown = (key: string) => (attempted() ? validation().errors[key] : undefined)
   const postalError = () =>
-    ((inputProps.manual ?? false) || touched() || attempted()) && badPostal()
-      ? 'Enter a postal code in the format A1A 1A1'
-      : undefined
+    ((inputProps.manual ?? false) || touched() || attempted()) && badPostal() ? POSTAL_CODE_ERROR : undefined
   const next = () => {
     setAttempted(true)
     if (Object.keys(validation().errors).length) return
@@ -1169,11 +1174,12 @@ export function IndustryScreen(inputProps: { impact?: boolean }) {
             <p class="helper">
               Because full-service restaurants handle regular cash sales, Canadian AML rules require a monthly estimate.
             </p>
-            {shown('monthlyCash') && <ErrorLine>{validation().errors.monthlyCash}</ErrorLine>}
+            {shown('monthlyCash') && <ErrorLine id="monthlyCash-error">{validation().errors.monthlyCash}</ErrorLine>}
             <ChoiceTiles
               columns={3}
               name="monthlyCash"
               label={CASH_QUESTION}
+              describedBy={shown('monthlyCash') ? 'monthlyCash-error' : undefined}
               value={text(_App5.state.data.monthlyCash)}
               onChange={(v) => set('monthlyCash', v)}
               options={['Less than $5,000', '$5,000 to $9,999', '$10,000 or more']}
@@ -1294,6 +1300,7 @@ export function DocumentsScreen(inputProps: { missing?: boolean }) {
   )
   const [names, setNames] = useState(() => slots().map((slot) => slot.sample))
   const [duplicate, setDuplicate] = useState<number | null>(null)
+  const uploads = useTimers()
   useEffect(
     () => {
       const simulate = (event: Event) => {
@@ -1314,6 +1321,7 @@ export function DocumentsScreen(inputProps: { missing?: boolean }) {
     }
     setDuplicate(null)
     if (file) setNames((current) => current.map((name, j) => (j === i ? file.name : name)))
+    uploads.clear(i)
     const next = [...files()]
     if (file && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
       next[i] = 'error'
@@ -1322,7 +1330,8 @@ export function DocumentsScreen(inputProps: { missing?: boolean }) {
     }
     next[i] = 'uploading'
     setFiles(next)
-    window.setTimeout(
+    uploads.start(
+      i,
       () =>
         setFiles((current) => {
           const n = [...current]
@@ -1331,6 +1340,11 @@ export function DocumentsScreen(inputProps: { missing?: boolean }) {
         }),
       1500,
     )
+  }
+  const removeFile = (i: number) => {
+    uploads.clear(i)
+    setFiles((current) => current.map((f, j) => (j === i ? 'empty' : f)))
+    focusControl(`document-${i}`)
   }
   const missingDocuments = () =>
     slots()
@@ -1389,7 +1403,7 @@ export function DocumentsScreen(inputProps: { missing?: boolean }) {
             <FileRow
               name={names()[i]}
               state={files()[i] as 'done' | 'uploading' | 'error'}
-              onRemove={() => setFiles((current) => current.map((f, j) => (j === i ? 'empty' : f)))}
+              onRemove={() => removeFile(i)}
               onRetry={() => upload(i)}
             />
           )}
@@ -1856,21 +1870,24 @@ export function PersonScreen() {
     </>
   )
   if (_App8.state.data.editingPerson === 'marie') {
-    const selfErrors: Record<string, string> = {}
-    if (!idLocked() && !text(_App8.state.data.firstName).trim()) selfErrors.firstName = 'Enter your first name.'
-    if (!idLocked() && !text(_App8.state.data.lastName).trim()) selfErrors.lastName = 'Enter your last name.'
-    if (!/^\S+@\S+\.\S+$/.test(text(_App8.state.data.email))) selfErrors.email = 'Enter a valid email address.'
+    const selfErrors = createMemo(() => {
+      const errors: Record<string, string> = {}
+      if (!idLocked() && !text(_App8.state.data.firstName).trim()) errors.firstName = 'Enter your first name.'
+      if (!idLocked() && !text(_App8.state.data.lastName).trim()) errors.lastName = 'Enter your last name.'
+      if (!isEmail(text(_App8.state.data.email))) errors.email = EMAIL_ERROR
+      return errors
+    })
     const saveSelf = () => {
       setAttempted(true)
-      if (Object.keys(selfErrors).length) return
+      if (Object.keys(selfErrors()).length) return
       go(returnTo)
     }
     return (
       <>
-        {attempted() && Object.keys(selfErrors).length > 0 && (
+        {attempted() && Object.keys(selfErrors()).length > 0 && (
           <ErrorSummary
-            title={errorTitle(Object.keys(selfErrors).length)}
-            items={Object.entries(selfErrors).map(([id, label]) => ({
+            title={errorTitle(Object.keys(selfErrors()).length)}
+            items={Object.entries(selfErrors()).map(([id, label]) => ({
               id,
               label,
             }))}
@@ -1896,7 +1913,7 @@ export function PersonScreen() {
                 onChange={(v) => set('firstName', v)}
                 readonly={idLocked()}
                 trailing={idLocked() ? <LockKeyhole size={16} aria-hidden="true" /> : undefined}
-                error={attempted() ? selfErrors.firstName : undefined}
+                error={attempted() ? selfErrors().firstName : undefined}
               />
               <Field
                 id="lastName"
@@ -1906,7 +1923,7 @@ export function PersonScreen() {
                 onChange={(v) => set('lastName', v)}
                 readonly={idLocked()}
                 trailing={idLocked() ? <LockKeyhole size={16} aria-hidden="true" /> : undefined}
-                error={attempted() ? selfErrors.lastName : undefined}
+                error={attempted() ? selfErrors().lastName : undefined}
               />
             </div>
             <p class="helper">
@@ -1927,7 +1944,7 @@ export function PersonScreen() {
             autocomplete="email"
             value={text(_App8.state.data.email)}
             onChange={(v) => set('email', v)}
-            error={attempted() ? selfErrors.email : undefined}
+            error={attempted() ? selfErrors().email : undefined}
           />
           <Field
             label="Personal mobile number"
@@ -2190,6 +2207,7 @@ export function SigningScreen() {
     }
     return { errors }
   })
+  const peopleError = (key: ActivityKey) => attempted() && !!validation().errors[`signing-people-${key}`]
   const toggle = (key: ActivityKey, id: string, on: boolean) => {
     const activity = plan().find((item) => item.key === key)
     const current = activity ? activity.checked : (picked()[key] ?? [])
@@ -2236,45 +2254,55 @@ export function SigningScreen() {
           ? 'You’re the only signer. You can approve each activity on your own. Two approvals are available only when there are at least two signers.'
           : 'For any activity you set to two signers, two eligible people must approve it before it can go ahead.'}
       </Alert>
-      {plan().map((activity) => (
-        <>
-          <Card title={activity.title} subtitle={activity.helper} class="signing-card">
+      {/* Keyed, so changing an answer keeps the control and its keyboard focus. */}
+      <For each={plan()} keyed={(activity) => activity.key}>
+        {(activity) => (
+          <Card title={activity().title} subtitle={activity().helper} class="signing-card">
             <ChoiceTiles
               columns={2}
-              name={activity.title}
-              label={activity.title}
-              value={activity.value}
-              onChange={(v) => set(activity.dataKey, v)}
+              name={activity().title}
+              label={activity().title}
+              value={activity().value}
+              onChange={(v) => set(activity().dataKey, v)}
               options={signerOptions}
               disabledOptions={signerOptions.filter(
-                (option) => signersNeeded(option) > Math.max(1, activity.eligible.length),
+                (option) => signersNeeded(option) > Math.max(1, activity().eligible.length),
               )}
             />
             {!solo() && (
               <>
-                <div class="signing-people" role="group" aria-labelledby={`signing-people-${activity.key}`}>
-                  <p id={`signing-people-${activity.key}`} tabindex={-1} class="field-label">
+                <div
+                  class="signing-people"
+                  role="group"
+                  aria-labelledby={`signing-people-${activity().key}`}
+                  aria-describedby={peopleError(activity().key) ? `signing-people-${activity().key}-error` : undefined}
+                >
+                  <p id={`signing-people-${activity().key}`} tabindex={-1} class="field-label">
                     Select all the people who can sign for this activity
                   </p>
                   <div class="signing-people-grid">
-                    {activity.eligible.map((person) => (
-                      <Checkbox
-                        checked={activity.checked.includes(person.id)}
-                        onChange={(on) => toggle(activity.key, person.id, on)}
-                        label={
-                          <>
-                            {personName(person)}
-                            <span class="sr-only">, {activity.noun}</span>
-                          </>
-                        }
-                      />
-                    ))}
+                    <For each={activity().eligible} keyed={(person) => person.id}>
+                      {(person) => (
+                        <Checkbox
+                          checked={activity().checked.includes(person().id)}
+                          onChange={(on) => toggle(activity().key, person().id, on)}
+                          label={
+                            <>
+                              {personName(person())}
+                              <span class="sr-only">, {activity().noun}</span>
+                            </>
+                          }
+                        />
+                      )}
+                    </For>
                   </div>
                 </div>
-                {attempted() && validation().errors[`signing-people-${activity.key}`] ? (
-                  <ErrorLine>{`Select at least ${signersNeeded(activity.value)} ${signersNeeded(activity.value) === 1 ? 'signer' : 'signers'} who can approve ${activity.noun}.`}</ErrorLine>
+                {peopleError(activity().key) ? (
+                  <ErrorLine
+                    id={`signing-people-${activity().key}-error`}
+                  >{`Select at least ${signersNeeded(activity().value)} ${signersNeeded(activity().value) === 1 ? 'signer' : 'signers'} who can approve ${activity().noun}.`}</ErrorLine>
                 ) : (
-                  activity.checked.length < signersNeeded(activity.value) && (
+                  activity().checked.length < signersNeeded(activity().value) && (
                     <p class="helper">
                       The number you choose can’t be more than the people who can approve that activity.
                     </p>
@@ -2283,8 +2311,8 @@ export function SigningScreen() {
               </>
             )}
           </Card>
-        </>
-      ))}
+        )}
+      </For>
       <Card class="signing-summary-card">
         <div class="row-between">
           <h2 id="signing-summary-title" class="card-title">

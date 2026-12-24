@@ -1,3 +1,4 @@
+import { For, Show } from 'solid-js'
 import {
   useEffect,
   useLayoutEffect,
@@ -409,28 +410,35 @@ function ApplicationRail(inputProps: {
       </RailTip>
       <nav class="section-rail" aria-label={inputProps.spine ? 'Steps' : 'Application sections'}>
         <ol class="section-rail-list">
-          {inputProps.entries.map((entry, index) =>
-            inputProps.spine ? (
-              <StepRow
-                entry={entry}
-                connector={index < inputProps.entries.length - 1}
-                collapsed={inputProps.spine.collapsed}
-              />
-            ) : (
-              <RailItem
-                label={entry.label}
-                status={entry.status}
-                reason={entry.reason}
-                waitingOn={entry.waitingOn}
-                current={entry.current}
-                connector={index < inputProps.entries.length - 1}
-                ready={entry.ready}
-                gate={entry.key === 'review'}
-                onClick={entry.onClick}
-                substeps={entry.substeps}
-              />
-            ),
-          )}
+          {/* Keyed, so a save on blur keeps the step that is being pressed. Folding still draws a new list. */}
+          <Show when={inputProps.spine?.collapsed ? 'folded' : 'open'} keyed>
+            {(_fold) => (
+              <For each={inputProps.entries} keyed={(entry) => entry.key}>
+                {(entry, index) =>
+                  inputProps.spine ? (
+                    <StepRow
+                      entry={entry()}
+                      connector={index() < inputProps.entries.length - 1}
+                      collapsed={inputProps.spine.collapsed}
+                    />
+                  ) : (
+                    <RailItem
+                      label={entry().label}
+                      status={entry().status}
+                      reason={entry().reason}
+                      waitingOn={entry().waitingOn}
+                      current={entry().current}
+                      connector={index() < inputProps.entries.length - 1}
+                      ready={entry().ready}
+                      gate={entry().key === 'review'}
+                      onClick={entry().onClick}
+                      substeps={entry().substeps}
+                    />
+                  )
+                }
+              </For>
+            )}
+          </Show>
         </ol>
       </nav>
     </>
@@ -822,8 +830,22 @@ export function Shell(inputProps: { screen: ScreenDef; children: ViewContent }) 
   useEffect(
     () => {
       document.title = `${inputProps.screen.title}${isSigner() ? `: Step ${signerStep()} of 4` : ''} — National Bank`
-      const timer = window.setTimeout(() => document.querySelector<HTMLElement>('#main-content h1')?.focus(), 0)
-      return () => window.clearTimeout(timer)
+      const heading = () => document.querySelector<HTMLElement>('#main-content h1')
+      // A screen loads its code on the first visit, so its heading can arrive after the shell.
+      const late = new MutationObserver(() => {
+        if (!heading()) return
+        late.disconnect()
+        if (document.activeElement === document.body) heading()?.focus()
+      })
+      const timer = window.setTimeout(() => {
+        const main = document.getElementById('main-content')
+        if (heading()) heading()?.focus()
+        else if (main) late.observe(main, { childList: true, subtree: true })
+      }, 0)
+      return () => {
+        window.clearTimeout(timer)
+        late.disconnect()
+      }
     },
     () => [location.pathname, inputProps.screen.title, isSigner(), signerStep()],
   )

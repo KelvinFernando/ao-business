@@ -1,3 +1,4 @@
+import { isPostalCode, POSTAL_CODE_ERROR } from '../flow/validation'
 import { useState } from '../runtime'
 import { text, useApp } from '../state/AppState'
 import { StructuredAddressFields, type AddressSuggestion } from './ui'
@@ -56,8 +57,7 @@ export function addressErrors(data: Record<string, unknown>, key: AddressKey) {
   if (!value.street.trim()) errors[key + '-street'] = 'Enter the street address.'
   if (!value.city.trim()) errors[key + '-city'] = 'Enter the city.'
   if (!value.province) errors[key + '-province'] = 'Choose a province or territory.'
-  if (!/^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i.test(value.postal))
-    errors[key + '-postal'] = 'Enter a postal code in the format A1A 1A1'
+  if (!isPostalCode(value.postal)) errors[key + '-postal'] = POSTAL_CODE_ERROR
   return errors
 }
 

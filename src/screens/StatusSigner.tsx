@@ -9,8 +9,6 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
-  CircleCheck,
-  Clock3,
   Download,
   FileText,
   Info,
@@ -30,6 +28,7 @@ import {
   DateField,
   EditLink,
   ErrorSummary,
+  focusControl,
   Field,
   FileRow,
   LinkButton,
@@ -58,13 +57,14 @@ import {
 } from '../config/placeholders'
 import { DefinitionGrid, PageHeader, SigningAuthorityLater } from './shared'
 import {
-  applicationSectionOrder,
-  BEFORE_LABEL,
-  REVIEW_LABEL,
-  REVIEW_LOCKED_REASON,
-  routeForSection,
-  sectionConfigs,
-} from '../flow/sections'
+  EMAIL_ERROR,
+  isEmail,
+  isMobile,
+  isMonthYear,
+  isPostalCode,
+  MOBILE_ERROR,
+  POSTAL_CODE_ERROR,
+} from '../flow/validation'
 import logo from '../assets/nbc-logo.svg'
 
 /* Board S: the sub line carries the business, reference and last update. Sample times stand in until real ones exist. */
@@ -180,9 +180,8 @@ export function SubmittedScreen(inputProps: { reminder?: boolean }) {
   const firstName = () => text(_App3.state.data.firstName, 'Marie')
   const [emailDraft, setEmailDraft] = useState(lucEmail())
   const [mobileDraft, setMobileDraft] = useState(lucMobile())
-  const emailError = () => (!/^\S+@\S+\.\S+$/.test(emailDraft()) ? 'Enter a valid email address.' : undefined)
-  const mobileError = () =>
-    mobileDraft().replace(/\D/g, '').length !== 10 ? 'Enter a valid 10-digit mobile phone number.' : undefined
+  const emailError = () => (!isEmail(emailDraft()) ? EMAIL_ERROR : undefined)
+  const mobileError = () => (!isMobile(mobileDraft()) ? MOBILE_ERROR : undefined)
   const saveContact = () => {
     setAttempted(true)
     if (emailError() || mobileError()) return
@@ -191,12 +190,14 @@ export function SubmittedScreen(inputProps: { reminder?: boolean }) {
     setEditing(false)
     setResent(true)
     setAttempted(false)
+    focusControl('edit-signer-contact')
   }
   const cancelEdit = () => {
     setEditing(false)
     setEmailDraft(lucEmail())
     setMobileDraft(lucMobile())
     setAttempted(false)
+    focusControl('edit-signer-contact')
   }
   const sent = () => submittedAt(_App3.state.submitted)
   const expires = () => addDays(SIGNER_LINK_DAYS, sent())
@@ -275,7 +276,15 @@ export function SubmittedScreen(inputProps: { reminder?: boolean }) {
               {APPLICANT_CAN_CORRECT_SIGNER_CONTACT ? (
                 <p class="small muted">
                   Wrong email or mobile number?{' '}
-                  <LinkButton onClick={() => setEditing(true)}>Update Luc’s contact details</LinkButton>
+                  <LinkButton
+                    id="edit-signer-contact"
+                    onClick={() => {
+                      setEditing(true)
+                      focusControl('lucEmailFix')
+                    }}
+                  >
+                    Update Luc’s contact details
+                  </LinkButton>
                 </p>
               ) : (
                 <p class="small muted">Wrong email address? Call us at {PHONE}</p>
@@ -799,7 +808,7 @@ export function SignerPersonalInfoScreen() {
     set('signerHomePostal', option.postal)
     syncSignerHome(option.street, option.city, option.province, option.postal)
   }
-  const badPostal = () => !/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(postal())
+  const badPostal = () => !isPostalCode(postal())
   const validation = createMemo(() => {
     const errors: Record<string, string> = {}
     if (!text(_App10.state.data.signerDobDay).trim()) errors.signerDobDay = 'Enter your date of birth.'
@@ -808,8 +817,8 @@ export function SignerPersonalInfoScreen() {
     if (!street().trim()) errors['signer-home-street'] = 'Enter your street address.'
     if (!city().trim()) errors['signer-home-city'] = 'Enter your city.'
     if (!province().trim()) errors['signer-home-province'] = 'Choose a province or territory.'
-    if (badPostal()) errors['signer-home-postal'] = 'Enter a postal code in the format A1A 1A1'
-    if (!moveMonth() || !/^\d{4}$/.test(moveYear().trim()))
+    if (badPostal()) errors['signer-home-postal'] = POSTAL_CODE_ERROR
+    if (!isMonthYear(moveMonth(), moveYear()))
       errors.signerHomeMoveDate = 'Enter the month and year you moved to this location.'
     if (!text(_App10.state.data.signerOccupation).trim()) errors.signerOccupation = 'Enter your occupation.'
     if (!text(_App10.state.data.signerEmployment).trim()) errors.signerEmployment = 'Choose your employment status.'
@@ -817,8 +826,7 @@ export function SignerPersonalInfoScreen() {
       errors.signerConfirm = 'Confirm that the information on this page is accurate and complete.'
     return { errors }
   })
-  const postalError = () =>
-    (postalTouched() || attempted()) && badPostal() ? 'Enter a postal code in the format A1A 1A1' : undefined
+  const postalError = () => ((postalTouched() || attempted()) && badPostal() ? POSTAL_CODE_ERROR : undefined)
   const next = () => {
     setAttempted(true)
     if (Object.keys(validation().errors).length) return
@@ -848,15 +856,30 @@ export function SignerPersonalInfoScreen() {
           </div>
           {INVITEE_CAN_EDIT_ENTERED_DETAILS &&
             (editing() ? (
-              <LinkButton onClick={() => setEditing(false)}>Done</LinkButton>
+              <LinkButton
+                onClick={() => {
+                  setEditing(false)
+                  focusControl('edit-entered-details')
+                }}
+              >
+                Done
+              </LinkButton>
             ) : (
-              <EditLink aria-label="Edit entered details" onClick={() => setEditing(true)} />
+              <EditLink
+                id="edit-entered-details"
+                aria-label="Edit entered details"
+                onClick={() => {
+                  setEditing(true)
+                  focusControl('signerFirstName')
+                }}
+              />
             ))}
         </div>
         {editing() ? (
           <div class="stack-sm">
             <div class="form-row">
               <Field
+                id="signerFirstName"
                 label="First name"
                 value={text(_App10.state.data.signerFirstName)}
                 onChange={(value) => set('signerFirstName', value)}
@@ -1234,80 +1257,5 @@ function ProgressCard() {
         Last saved today at 10:47 · Kept until {formatDate(addDays(APPLICATION_KEPT_DAYS), _App14.dateLanguage)}
       </p>
     </Card>
-  )
-}
-export function ResumeScreen() {
-  const _App15 = useApp()
-  const { go } = _App15
-  const steps = [BEFORE_LABEL, ...applicationSectionOrder.map((section) => sectionConfigs[section].label), REVIEW_LABEL]
-  const applicantFirst = () =>
-    _App15.state.people.find((person) => person.primary)?.firstName || text(_App15.state.data.firstName, 'Marie')
-  return (
-    <>
-      <PageHeader
-        title={`Welcome back, ${applicantFirst()}`}
-        lead={`Your application for ${_App15.state.legalName} is saved. Nothing has been submitted to the bank yet.`}
-      />
-      <Card>
-        <span class="muted">Business account application</span>
-        <div class="row-between">
-          <h2>{_App15.state.legalName}</h2>
-          <Badge tone="warning">Application in progress</Badge>
-        </div>
-        <div class="file-progress">
-          <div
-            style={
-              {
-                '--progress': 2 / steps.length,
-              } as import('@solidjs/web').JSX.CSSProperties
-            }
-          />
-        </div>
-        <p class="small muted">
-          Last saved today at {_App15.state.lastSavedAt} · Kept until{' '}
-          {formatDate(addDays(APPLICATION_KEPT_DAYS), _App15.dateLanguage)}
-        </p>
-        <ol class="status-list">
-          {steps.map((step, i) => (
-            <li
-              class="row-between"
-              style={{
-                padding: '12px 0',
-                'border-bottom': '1px solid var(--color-divider)',
-              }}
-            >
-              <span>
-                {i < 2 ? (
-                  <CircleCheck class="text-success" size={20} />
-                ) : i === steps.length - 1 ? (
-                  <LockKeyhole size={18} />
-                ) : (
-                  <Clock3 size={18} />
-                )}{' '}
-                {step}
-              </span>
-              <span class="small muted">
-                {i < 2
-                  ? 'Done'
-                  : i === 2
-                    ? 'You’ll pick up here'
-                    : i === steps.length - 1
-                      ? REVIEW_LOCKED_REASON
-                      : 'Not started'}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </Card>
-      <NotContactedYet />
-      <Button
-        style={{
-          'align-self': 'flex-start',
-        }}
-        onClick={() => go(routeForSection(_App15.state, 'people'))}
-      >
-        Continue where you left off
-      </Button>
-    </>
   )
 }
