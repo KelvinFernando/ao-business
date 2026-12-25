@@ -1,23 +1,14 @@
-import { act, render, screen, within } from './solid'
+import { screen, within } from './solid'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
-import App from '../App'
+import { currentRouteId, jump, openScreen, settle } from './app'
 import { createDemoPreset, STATE_KEY } from '../state/AppState'
-
-const settle = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 30))
-  })
-const currentRouteId = () => window.location.hash.replace(/^#\//, '').split('?')[0]
 
 async function open(route: string, data?: Record<string, unknown>, ready = false) {
   sessionStorage.clear()
   if (ready) sessionStorage.setItem(STATE_KEY, JSON.stringify(createDemoPreset('ready')))
   else if (data) sessionStorage.setItem(STATE_KEY, JSON.stringify({ data }))
-  window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?clean=1`)
-  const view = render(() => <App />)
-  await settle()
-  return view
+  return openScreen(route)
 }
 
 test('02-1 prequal confirms business ownership in one click and routes No to advisor', async () => {
@@ -155,23 +146,9 @@ test('04-5 partnership uses Master Business Licence (no Certificate of incorpora
 test('05-1 sole proprietorship shows 1-tap fast track with live applicant name and skips 05-3', async () => {
   const user = userEvent.setup()
   sessionStorage.clear()
-  window.history.replaceState(
-    { usr: { prototypeJump: true }, key: 'overview-midway', idx: 0 },
-    '',
-    '#/01-0-overview?v=midway&clean=1',
-  )
-  const view = render(() => <App />)
-  await settle()
+  const view = await openScreen('01-0-overview', 'v=midway&clean=1')
 
-  window.history.pushState(
-    { usr: { prototypeJump: true }, key: '04-1-sp', idx: 1 },
-    '',
-    '#/04-1-business-details?clean=1',
-  )
-  act(() => {
-    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
-  })
-  await settle()
+  await jump('04-1-business-details')
 
   const legal = screen.getByLabelText('Legal business name')
   await user.clear(legal)
@@ -179,11 +156,7 @@ test('05-1 sole proprietorship shows 1-tap fast track with live applicant name a
   await user.click(screen.getByRole('radio', { name: /Sole proprietorship/i }))
   await settle()
 
-  window.history.pushState({ usr: { prototypeJump: true }, key: '05-1-sp', idx: 2 }, '', '#/05-1-people-under?clean=1')
-  act(() => {
-    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
-  })
-  await settle()
+  await jump('05-1-people-under')
 
   expect(screen.getByRole('heading', { name: 'Confirm you’re the sole owner and signer' })).toBeInTheDocument()
   expect(screen.getByText(/Amélie Bouchard Design is a sole proprietorship/)).toBeInTheDocument()
@@ -312,19 +285,9 @@ test('04-3 manual address keeps Own/Rent and move-in date parity with 04-2', asy
 test('09-1 collapses all review cards by default, shows registrations cleanly, and locks structure on Edit', async () => {
   const user = userEvent.setup()
   sessionStorage.clear()
-  window.history.replaceState(
-    { usr: { prototypeJump: true }, key: 'overview-ready', idx: 0 },
-    '',
-    '#/01-0-overview?v=ready&clean=1',
-  )
-  const view = render(() => <App />)
-  await settle()
+  const view = await openScreen('01-0-overview', 'v=ready&clean=1')
 
-  window.history.pushState({ usr: { prototypeJump: true }, key: '09-1', idx: 1 }, '', '#/09-1-review?clean=1')
-  act(() => {
-    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
-  })
-  await settle()
+  await jump('09-1-review')
 
   await user.click(screen.getByRole('button', { name: 'Business details' }))
   expect(screen.getByText('Business number (Quebec)')).toBeInTheDocument()

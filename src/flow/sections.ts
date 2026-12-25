@@ -18,7 +18,6 @@ export interface SectionConfig {
 
 /* Dec 2026 merge (board 01, P14): package is out of the flow. Its config stays so the module can be re-inserted later. */
 export const applicationSectionOrder: ApplicationSectionId[] = ['business', 'people', 'you_id', 'tax']
-export const isInFlow = (section: ApplicationSectionId) => applicationSectionOrder.includes(section)
 
 export const beforeYouApplyParts: SectionPart[] = [
   { label: 'Tell us about your business', routes: ['02-1-prequal', '02-3-assistance', '02-4-not-supported'] },

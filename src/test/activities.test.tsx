@@ -1,33 +1,10 @@
-import { act, render, screen, waitFor, within } from './solid'
+import { screen, waitFor, within } from './solid'
 import { createAgent } from '@ui-sdk/solid/agent'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
-import App from '../App'
+import { currentRouteId, jump, openScreen, settle } from './app'
 import { STATE_KEY, createDemoPreset } from '../state/AppState'
 import { activitiesOf, activityErrors } from '../flow/activities'
-
-const settle = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 30))
-  })
-const currentRouteId = () => window.location.hash.replace(/^#\//, '').split('?')[0]
-
-async function open(route: string) {
-  window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?clean=1`)
-  const view = render(() => <App />)
-  await screen.findByRole('heading', { level: 1 }, { timeout: 3000 })
-  await settle()
-  return view
-}
-
-// Same app, same answers: a prototype jump passes the section guard the way the prototype nav does.
-async function jump(route: string) {
-  window.history.pushState({ usr: { prototypeJump: true }, key: `${route}-jump`, idx: 1 }, '', `#/${route}?clean=1`)
-  act(() => {
-    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
-  })
-  await settle()
-}
 
 beforeEach(() => sessionStorage.clear())
 
@@ -62,7 +39,7 @@ const savedRows = () => JSON.parse(sessionStorage.getItem(STATE_KEY)!).data.acti
 
 test('only two activities fit and switching to No saves one at 100%', async () => {
   const user = userEvent.setup()
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   expect(screen.queryByText('Add another activity')).not.toBeInTheDocument()
   expect(secondField('Industry')).toHaveTextContent('Limited-service eating places (722512)')
   await user.click(answer('No'))
@@ -89,7 +66,7 @@ test('only two activities fit and switching to No saves one at 100%', async () =
 
 test('changing a second parent clears the saved NAICS code and focuses the next required dropdown', async () => {
   const user = userEvent.setup()
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   await chooseSecond(user, 'Sector', 'Manufacturing')
   expect(secondField('Subsector')).toHaveTextContent('Choose a subsector')
   expect(secondField('Industry')).toBeDisabled()
@@ -113,7 +90,7 @@ test('changing a second parent clears the saved NAICS code and focuses the next 
 
 test('the three dropdowns restore the selected industry and the calculated split', async () => {
   const user = userEvent.setup()
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   const professional = 'Professional, scientific and technical services'
   await chooseSecond(user, 'Sector', professional)
   await chooseSecond(user, 'Subsector', professional)
@@ -139,7 +116,7 @@ test('the three dropdowns restore the selected industry and the calculated split
 test('changing the main industry to the second clears its saved selection and allows recovery', async () => {
   const user = userEvent.setup()
   sessionStorage.setItem(STATE_KEY, JSON.stringify(createDemoPreset('fresh')))
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   const duplicate = 'Limited-service eating places (722512)'
   const replacement = 'Caterers (722320)'
   expect(mainField('Industry')).toHaveTextContent('311811')
@@ -191,7 +168,7 @@ test('a conflict in a single-industry subsector clears the subsector and does no
     { name: postal, percent: '20' },
   ]
   sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   expect(secondField('Industry')).toHaveTextContent(postal)
 
   await chooseMain(user, 'Transportation and warehousing', 'Postal service', postal)
@@ -222,7 +199,7 @@ test('a conflict in a single-industry subsector clears the subsector and does no
 
 test('a main change while second activity is off invalidates the cached second without losing its share', async () => {
   const user = userEvent.setup()
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   const duplicate = 'Limited-service eating places (722512)'
   await user.click(answer('No'))
   await chooseMain(user, 'Accommodation and food services', 'Food services and drinking places', duplicate)
@@ -245,7 +222,7 @@ test('a pending cash-intensive main change clears the second only when confirmed
     { name: restaurant, percent: '20' },
   ]
   sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
 
   await chooseMain(user, 'Accommodation and food services', 'Food services and drinking places', restaurant)
   await user.click(screen.getByRole('button', { name: 'Keep my old answer' }))
@@ -265,7 +242,7 @@ test('a pending cash-intensive main change clears the second only when confirmed
 
 test('out-of-range percentages block progress', async () => {
   const user = userEvent.setup()
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   for (const value of ['-1', '100.01']) {
     await user.clear(share())
     await user.type(share(), value)
@@ -283,7 +260,7 @@ test('legacy drafts keep at most two activities and require a new split before s
     { percent: '10' },
   ]
   sessionStorage.setItem(STATE_KEY, JSON.stringify(state))
-  await open('09-6-agreement')
+  await openScreen('09-6-agreement')
   expect(currentRouteId()).toBe('04-4-industry')
   expect(document.querySelector('.error-summary')).toHaveTextContent('Enter a percentage from 0 to 100.')
   expect(savedRows()).toHaveLength(2)
@@ -302,7 +279,7 @@ test('a changed main activity cannot duplicate the second, and invalid labels ca
 test('search stays in the selected subsector, supports code and keyboard, and saves a single activity', async () => {
   const user = userEvent.setup()
   sessionStorage.setItem(STATE_KEY, JSON.stringify(createDemoPreset('midway')))
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   const trigger = screen.getByRole('button', { name: 'Industry for main activity' })
   await user.click(trigger)
   const input = screen.getByPlaceholderText('Search or select your business activity')
@@ -329,7 +306,7 @@ test('search stays in the selected subsector, supports code and keyboard, and sa
 
 test('secondary search, decimal shares and both endpoints', async () => {
   const user = userEvent.setup()
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   await user.click(secondField('Industry'))
   await user.type(screen.getByPlaceholderText('Search or select your business activity'), '722511')
   await user.click(screen.getByRole('option', { name: /Full-service restaurants/ }))
@@ -351,7 +328,7 @@ test('secondary search, decimal shares and both endpoints', async () => {
 
 test('header cancellation preserves the draft until confirmed and restores focus on dismissal', async () => {
   const user = userEvent.setup()
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   await user.click(answer('No'))
   const header = within(screen.getByRole('banner'))
   const cancel = header.getByRole('button', { name: 'Cancel application' })
@@ -390,14 +367,14 @@ test('header cancellation preserves the draft until confirmed and restores focus
 test('previewing the cancellation page does not delete a draft', async () => {
   const draft = createDemoPreset('midway')
   sessionStorage.setItem(STATE_KEY, JSON.stringify(draft))
-  await open('12-3-application-cancelled')
+  await openScreen('12-3-application-cancelled')
   expect(screen.getByRole('heading', { name: 'Application cancelled' })).toBeVisible()
   expect(savedRows()).toEqual(draft.data.activities)
 })
 
 test('an agent needs approval to clear a draft', async () => {
   const user = userEvent.setup()
-  await open('04-4-industry')
+  await openScreen('04-4-industry')
   await user.click(screen.getByRole('button', { name: 'Cancel application' }))
   await screen.findByRole('dialog')
   const prompts: string[] = []
@@ -416,17 +393,17 @@ test('an agent needs approval to clear a draft', async () => {
 })
 
 test('person edits and submitted applications do not offer draft cancellation', async () => {
-  const view = await open('05-2-person')
+  const view = await openScreen('05-2-person')
   expect(screen.queryByRole('button', { name: 'Cancel application' })).toBeNull()
   view.unmount()
   sessionStorage.setItem(STATE_KEY, JSON.stringify({ ...createDemoPreset('ready'), submitted: { at: '12:00' } }))
-  await open('01-0-overview')
+  await openScreen('01-0-overview')
   expect(screen.queryByRole('button', { name: 'Cancel application' })).toBeNull()
 })
 
 test('invitation through consent keeps applicant activities and offers no cancellation', async () => {
   const user = userEvent.setup()
-  await open('11-1-invitation-email')
+  await openScreen('11-1-invitation-email')
   const rows = savedRows()
   for (const name of ['Continue my application', 'Confirm', 'Start']) {
     await user.click(screen.getByRole('button', { name }))

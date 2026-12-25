@@ -1,4 +1,4 @@
-import { Home } from '@lucide/solid'
+import { Home } from '../icons'
 import { Button, Card, EditLink, LinkButton, StatusIcon } from '../components/ui'
 import { statusWord } from '../components/status'
 import {

@@ -17,7 +17,7 @@ import {
   Mail,
   Phone,
   X,
-} from '@lucide/solid'
+} from '../icons'
 import {
   ActionBar,
   Alert,
@@ -25,22 +25,24 @@ import {
   Button,
   Card,
   Checkbox,
-  DateField,
   EditLink,
   ErrorSummary,
   focusControl,
   Field,
-  FileRow,
   LinkButton,
+  YesNo,
+} from '../components/ui'
+import {
+  DateField,
   MonthYearField,
   SelectField,
-  StatusTracker,
   StructuredAddressFields,
-  YesNo,
   type AddressSuggestion,
-} from '../components/ui'
+} from '../components/fields'
+import { FileRow } from '../components/uploads'
+import { StatusTracker } from '../components/StatusTracker'
 import { addDays, formatDate, formatTime, submittedAt } from '../components/dates'
-import { bool, chosenPackage, pronounsOf, text, useApp } from '../state/AppState'
+import { bool, boolArray, chosenPackage, pronounsOf, text, useApp } from '../state/AppState'
 import {
   ADVISOR_HOURS,
   APPLICANT_CAN_CORRECT_SIGNER_CONTACT,
@@ -1257,5 +1259,154 @@ function ProgressCard() {
         Last saved today at 10:47 · Kept until {formatDate(addDays(APPLICATION_KEPT_DAYS), _App14.dateLanguage)}
       </p>
     </Card>
+  )
+}
+export function ConsentForm() {
+  const _App3 = useApp()
+  const { set, go } = _App3
+  const checks = () => boolArray(_App3.state.data.signerConsents, 3)
+  const [attempted, setAttempted] = useState(false)
+  const update = (index: number, value: boolean) =>
+    set(
+      'signerConsents',
+      checks().map((check, i) => (i === index ? value : check)),
+    )
+  type ConsentCard = {
+    title: string
+    body: string
+    legal?: string
+    bullets?: string[]
+    links?: string[]
+    privacy?: string
+    check: string
+  }
+  const cards: ConsentCard[] = [
+    {
+      title: 'How we use your information',
+      body: 'We collect information about you as an owner and signer of the business. We use it to verify your identity, open and manage the account, and meet our legal obligations.',
+      legal:
+        '{Full consent text: purposes of collection, sharing with credit bureaus and service providers, retention, how to withdraw consent.}',
+      check: 'I agree that National Bank can collect, use and share my information as described.',
+    },
+    {
+      title: 'Verifying your identity',
+      body: 'In a few steps, you’ll take a photo of your ID and a selfie. A trusted partner compares them to confirm it’s really you. We may also check your information with a credit bureau. This won’t affect your credit score.',
+      legal: '{Biometric consent wording, IDV vendor name, credit-bureau check type (soft/hard), retention of images.}',
+      check: 'I agree that National Bank can verify my identity this way.',
+    },
+    {
+      title: 'Receiving documents electronically',
+      body: 'We’ll send your agreements, disclosures and account documents by email and online banking instead of by mail.',
+      check: 'I agree to receive documents electronically.',
+    },
+  ]
+  const missing = () =>
+    checks()
+      .map((check, index) => (!check ? index : -1))
+      .filter((index) => index >= 0)
+  const next = () => {
+    setAttempted(true)
+    if (missing().length) return
+    go('11-5-signer-personal-info')
+  }
+  return (
+    <>
+      {attempted() && missing().length > 0 && (
+        <ErrorSummary
+          title="Check all three boxes to continue"
+          items={missing().map((index) => ({
+            id: `consent-${index}`,
+            label: cards[index].title,
+          }))}
+        />
+      )}
+      <PageHeader
+        eyebrow="Step 1 of 4"
+        title="Before you share your information"
+        lead="As a signer for Boulangerie Laval inc., we need your consent on how we collect, use and verify your personal information."
+      />
+      <div
+        class="stack"
+        style={{
+          gap: '16px',
+        }}
+      >
+        {cards.map((card, index) => (
+          <Card class="compact">
+            <div class="row-between">
+              <h2>{card.title}</h2>
+              {card.legal && <ChevronDown size={18} color="var(--color-primary)" />}
+            </div>
+            <p>{card.body}</p>
+            {card.bullets && (
+              <ul
+                style={{
+                  'padding-left': '24px',
+                }}
+              >
+                {card.bullets.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            )}
+            {card.legal && (
+              <div
+                class="panel"
+                style={{
+                  border: '1px dashed var(--color-grey500)',
+                }}
+              >
+                <strong class="xsmall text-warning">LEGAL-APPROVED COPY REQUIRED</strong>
+                <p class="small">{card.legal}</p>
+              </div>
+            )}
+            {card.privacy && (
+              <a href="about:blank" target="_blank" rel="noopener">
+                {card.privacy}
+              </a>
+            )}
+            {card.links && (
+              <div class="consent-documents">
+                <span class="small muted">Read before you agree</span>
+                <div class="consent-links">
+                  {card.links.map((link) => (
+                    <a href="about:blank" target="_blank" rel="noopener">
+                      <FileText size={16} />
+                      {link}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div class="consent-check">
+              <Checkbox
+                id={`consent-${index}`}
+                checked={checks()[index]}
+                onChange={(value) => update(index, value)}
+                label={card.check}
+                error={attempted() && !checks()[index] ? 'Check this box to continue.' : undefined}
+              />
+            </div>
+          </Card>
+        ))}
+      </div>
+      <Alert>
+        You need to agree to all three to sign online. If you’d rather not, an advisor can help you sign in person.{' '}
+        <LinkButton onClick={() => go('02-3-assistance')}>Contact an advisor</LinkButton>
+      </Alert>
+      <div class="action-bar">
+        <Button variant="secondary" onClick={() => go('11-3-signer-overview')}>
+          Back
+        </Button>
+        <div class="action-group">
+          <Button
+            onClick={next}
+            data-agent-confirm="Gives the signer’s consent to the privacy terms and identity checks"
+          >
+            Agree and continue
+          </Button>
+        </div>
+      </div>
+    </>
   )
 }

@@ -1,23 +1,9 @@
-import { act, render } from './solid'
 import { createAgent } from '@ui-sdk/solid/agent'
 import { expect, test } from 'vitest'
-import App from '../App'
+import { openScreen } from './app'
 import { screens } from '../flow/registry'
 
 const agent = createAgent()
-
-const settle = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 30))
-  })
-
-async function open(route: string, variant: string) {
-  const query = variant === 'default' ? 'clean=1' : `v=${variant}&clean=1`
-  window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?${query}`)
-  const view = render(() => <App />)
-  await settle()
-  return view
-}
 
 const onPage = () =>
   agent.snapshot().filter((entry) => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed')
@@ -31,8 +17,9 @@ const allowed: Record<string, string[]> = {
 test.each(screens.map((screen) => [screen.id, screen.variant] as const))(
   'every control on %s (%s) has a unique name',
   async (route, variant) => {
-    const view = await open(route, variant)
+    const view = await openScreen(route, variant === 'default' ? 'clean=1' : `v=${variant}&clean=1`)
     const entries = onPage().filter((entry) => entry.component !== 'field')
+    expect(entries).not.toHaveLength(0)
     for (const entry of entries) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy()
     const labels = entries.map((entry) => entry.label as string)
     const clashes = labels.filter(

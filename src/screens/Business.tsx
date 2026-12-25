@@ -18,30 +18,31 @@ import {
 import { Radio, RadioGroup } from '@ui-sdk/solid/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/solid/select'
 import { useLocation } from '../runtime'
-import { AlertCircle, Check, ChevronDown, LockKeyhole, Mail, Plus, Search, Trash2, X } from '@lucide/solid'
+import { AlertCircle, Check, ChevronDown, LockKeyhole, Mail, Plus, Search, Trash2, X } from '../icons'
 import {
   ActionBar,
   Alert,
   Badge,
   Card,
   Checkbox,
-  ChoiceTiles,
-  DateField,
   DialogButton,
   EditLink,
   ErrorSummary,
   focusControl,
   Field,
-  FileRow,
   LinkButton,
   Modal,
+  YesNo,
+} from '../components/ui'
+import {
+  ChoiceTiles,
+  DateField,
   MonthYearField,
   SelectField,
   StructuredAddressFields,
-  UploadDrop,
-  YesNo,
   type AddressSuggestion,
-} from '../components/ui'
+} from '../components/fields'
+import { FileRow, UploadDrop } from '../components/uploads'
 import { isIdentityLocked, pronounsOf, text, useApp, type Person } from '../state/AppState'
 import { MAX_OWNERS } from '../config/placeholders'
 import { registrationsOf, type Registration } from '../flow/registrations'

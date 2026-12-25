@@ -1,30 +1,12 @@
-import { act, render, screen, within } from './solid'
+import { screen, within } from './solid'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
-import App from '../App'
-
-const settle = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 30))
-  })
-const currentRouteId = () => window.location.hash.replace(/^#\//, '').split('?')[0]
+import { currentRouteId, jump, openScreen, settle } from './app'
 
 async function openPreset(preset: 'midway' | 'ready', route: string) {
   sessionStorage.clear()
-  window.history.replaceState(
-    { usr: { prototypeJump: true }, key: `preset-${preset}`, idx: 0 },
-    '',
-    `#/01-0-overview?v=${preset}&clean=1`,
-  )
-  const view = render(() => <App />)
-  await settle()
-  if (route !== '01-0-overview') {
-    window.history.pushState({ usr: { prototypeJump: true }, key: route, idx: 1 }, '', `#/${route}?clean=1`)
-    act(() => {
-      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
-    })
-    await settle()
-  }
+  const view = await openScreen('01-0-overview', `v=${preset}&clean=1`)
+  if (route !== '01-0-overview') await jump(route)
   return view
 }
 
@@ -100,15 +82,7 @@ test('After IDV is complete, legal name is hard-locked in About you, 05-2-person
   expect(screen.getByText(/To change your legal name/i)).toBeInTheDocument()
 
   // 2) 05-2-person for primary applicant locks name after IDV
-  window.history.pushState(
-    { usr: { prototypeJump: true }, key: '05-1-ready', idx: 2 },
-    '',
-    '#/05-1-people-exact?clean=1',
-  )
-  act(() => {
-    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
-  })
-  await settle()
+  await jump('05-1-people-exact')
   await user.click(screen.getByRole('button', { name: 'Edit details for Marie Tremblay (you)' }))
   await settle()
   expect(screen.getByLabelText('First name')).toHaveAttribute('readonly')
@@ -116,15 +90,7 @@ test('After IDV is complete, legal name is hard-locked in About you, 05-2-person
   expect(screen.getByLabelText('Job title')).not.toHaveAttribute('readonly')
 
   // 3) 06-0-personal-info locks name and DOB after IDV
-  window.history.pushState(
-    { usr: { prototypeJump: true }, key: '06-0-ready', idx: 3 },
-    '',
-    '#/06-0-personal-info?v=edit-review&clean=1',
-  )
-  act(() => {
-    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
-  })
-  await settle()
+  await jump('06-0-personal-info', 'v=edit-review&clean=1')
   expect(await screen.findByLabelText('First name')).toHaveAttribute('readonly')
   expect(screen.getByLabelText('Last name')).toHaveAttribute('readonly')
   expect(screen.getByLabelText('Date of birth')).toHaveAttribute('readonly')

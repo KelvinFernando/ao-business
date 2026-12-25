@@ -34,7 +34,7 @@ const RecommendationScreen = lazy(() => import('./PackageReview'), { export: 'Re
 const ReviewScreen = lazy(() => import('./PackageReview'), { export: 'ReviewScreen' })
 const SignScreen = lazy(() => import('./PackageReview'), { export: 'SignScreen' })
 import { OverviewScreen } from './Overview'
-import { ConsentForm } from './shared'
+const ConsentForm = lazy(() => import('./StatusSigner'), { export: 'ConsentForm' })
 const ActionStatusScreen = lazy(() => import('./StatusSigner'), { export: 'ActionStatusScreen' })
 const ApprovedStatusScreen = lazy(() => import('./StatusSigner'), { export: 'ApprovedStatusScreen' })
 const DeclinedStatusScreen = lazy(() => import('./StatusSigner'), { export: 'DeclinedStatusScreen' })

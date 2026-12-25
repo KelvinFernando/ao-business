@@ -1,7 +1,7 @@
-import wasmUrl from '@rive-app/webgl2/rive.wasm?url'
-import fallbackUrl from '@rive-app/webgl2/rive_fallback.wasm?url'
+import wasmUrl from '@rive-app/canvas-lite/rive.wasm?url'
+import fallbackUrl from '@rive-app/canvas-lite/rive_fallback.wasm?url'
 import { createSignal, createTrackedEffect } from 'solid-js'
-import type { Rive, RiveParameters } from '@rive-app/webgl2'
+import type { Rive, RiveParameters } from '@rive-app/canvas-lite'
 export function useRive(options: Omit<RiveParameters, 'canvas'>) {
   const [instance, set] = createSignal<Rive | undefined>(undefined, {
     ownedWrite: true,
@@ -10,9 +10,12 @@ export function useRive(options: Omit<RiveParameters, 'canvas'>) {
     let canvas!: HTMLCanvasElement
     createTrackedEffect(() => {
       let gone = false
+      let loading = false
+      let loaded = false
       let animation: Rive | undefined
-      const observer = new ResizeObserver(() => animation?.resizeDrawingSurfaceToCanvas())
-      import('@rive-app/webgl2').then(({ Rive, RuntimeLoader, Layout, Fit }) => {
+      const load = async () => {
+        loading = true
+        const { Rive, RuntimeLoader, Layout, Fit } = await import('@rive-app/canvas-lite')
         if (gone) return
         RuntimeLoader.setWasmUrl(wasmUrl)
         RuntimeLoader.setWasmFallbackUrl(fallbackUrl)
@@ -23,13 +26,19 @@ export function useRive(options: Omit<RiveParameters, 'canvas'>) {
             fit: Fit.Contain,
           }),
           onLoad() {
-            if (!gone) {
-              observer.observe(canvas)
-              set(animation)
-            }
+            if (gone) return
+            loaded = true
+            animation?.resizeDrawingSurfaceToCanvas()
+            set(animation)
           },
         })
+      }
+      // Phones hide the badge, so the runtime downloads only once the canvas has a size.
+      const observer = new ResizeObserver(() => {
+        if (loaded) animation?.resizeDrawingSurfaceToCanvas()
+        else if (!loading && canvas.clientWidth) load()
       })
+      observer.observe(canvas)
       return () => {
         gone = true
         observer.disconnect()

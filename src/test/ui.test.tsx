@@ -4,8 +4,9 @@ import { createAgent } from '@ui-sdk/solid/agent'
 import { useState } from '../runtime'
 import { HashRouter as MemoryRouter } from '../runtime'
 import { describe, expect, test, vi } from 'vitest'
-import { Checkbox, ChoiceTiles, DialogButton, Field, Modal, NumberStepper, SelectField, YesNo } from '../components/ui'
-import { ReviewCards } from '../screens/shared'
+import { Checkbox, DialogButton, Field, Modal, YesNo } from '../components/ui'
+import { ChoiceTiles, NumberStepper, SelectField } from '../components/fields'
+import { ReviewCards } from '../screens/ReviewForms'
 import { AppStateProvider } from '../state/AppState'
 
 let approve = false

@@ -2,7 +2,7 @@ import { activityErrors } from '../flow/activities'
 import { useEffect, useState } from '../runtime'
 import { Radio, RadioGroup } from '@ui-sdk/solid/radio'
 import { Navigate, useLocation } from '../runtime'
-import { Check } from '@lucide/solid'
+import { Check } from '../icons'
 import {
   ActionBar,
   Alert,
@@ -11,11 +11,11 @@ import {
   Card,
   DialogButton,
   Checkbox,
-  ChoiceTiles,
   LinkButton,
   Modal,
   StatusIcon,
 } from '../components/ui'
+import { ChoiceTiles } from '../components/fields'
 import { statusWord } from '../components/status'
 import {
   array,
@@ -29,7 +29,8 @@ import {
   useApp,
   type PackageId,
 } from '../state/AppState'
-import { AgreementForm, PackageRecommendation, PageHeader, ReviewCards, SignAndSubmitForm } from './shared'
+import { AgreementForm, PackageRecommendation, ReviewCards, SignAndSubmitForm } from './ReviewForms'
+import { PageHeader } from './shared'
 import {
   applicationSectionOrder,
   REVIEW_LABEL,

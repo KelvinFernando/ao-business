@@ -1,6 +1,6 @@
 # AO Business on Solid 2
 
-This sibling preserves the original application routes, design tokens, fixtures, identity simulator and prototype controls. It runs on Solid 2.0.6 with Vite, UI SDK for Solid and the WebGL2 Rive runtime. The renderer loads later application sections on demand. The badge loads its own runtime and local WASM assets.
+This sibling preserves the original application routes, design tokens, fixtures, identity simulator and prototype controls. It runs on Solid 2.0.6 with Vite, UI SDK for Solid and the Rive canvas runtime. The renderer loads later application sections on demand. The badge loads its own runtime and local WASM assets.
 
 ## Run locally
 

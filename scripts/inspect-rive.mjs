@@ -9,7 +9,7 @@ const browser = await chromium.launch({ executablePath: '/Applications/Google Ch
 const page = await browser.newPage()
 await page.goto('http://127.0.0.1:4185/')
 const result = await page.evaluate(async () => {
-  const { Rive } = await import('/node_modules/@rive-app/webgl2/rive.js')
+  const { Rive } = await import('/node_modules/@rive-app/canvas-lite/rive.js')
   const canvas = document.createElement('canvas')
   canvas.width = 320
   canvas.height = 200

@@ -1,26 +1,17 @@
-import { act, fireEvent, render, screen, within } from './solid'
+import { act, fireEvent, screen, within } from './solid'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import App from '../App'
+import { currentRouteId, openScreen, settle } from './app'
 import { createDemoPreset, STATE_KEY } from '../state/AppState'
 
 /* Leaving a field saves the application. None of that may lose what the person is typing, pressing or focused on. */
 
-const settle = (ms = 30) =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, ms))
-  })
-const currentRouteId = () => window.location.hash.replace(/^#\//, '').split('?')[0]
 const byId = (id: string) => document.getElementById(id) as HTMLElement
 
 async function open(route: string, data: Record<string, unknown> = {}, stage: 'midway' | 'ready' = 'ready') {
   const preset = createDemoPreset(stage)
   sessionStorage.setItem(STATE_KEY, JSON.stringify({ ...preset, data: { ...preset.data, ...data } }))
-  window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?clean=1`)
-  const view = render(() => <App />)
-  await screen.findByRole('heading', { level: 1 }, { timeout: 3000 })
-  await settle()
-  return view
+  return openScreen(route)
 }
 
 afterEach(() => {

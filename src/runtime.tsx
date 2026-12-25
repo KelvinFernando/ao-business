@@ -2,7 +2,6 @@ import { createSignal, createTrackedEffect, onCleanup, untrack, type Element } f
 import { Portal, type JSX } from '@solidjs/web'
 export { createContext, useContext, createUniqueId as useId } from 'solid-js'
 export type ViewContent = Element
-export type ViewElement = Element
 export type CSSProperties = JSX.CSSProperties
 export type PointerEvent<T> = globalThis.PointerEvent & {
   currentTarget: T
@@ -37,7 +36,6 @@ export function useEffect(fn: () => void | (() => void), deps?: () => unknown[])
     return dispose
   })
 }
-export const useLayoutEffect = useEffect
 /** Timers by key that stop with their component. Starting a key again replaces its timer. */
 export function useTimers() {
   const timers = new Map<number, number>()

@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@lucide/solid": "1.94.0",
-    "@rive-app/webgl2": "2.45.1",
+    "@rive-app/canvas-lite": "2.45.1",
     "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.6",
     "@ui-sdk/core": "0.1.0-beta.26",

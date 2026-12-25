@@ -1,14 +1,12 @@
 import { For, Show } from 'solid-js'
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
-  type ViewElement,
   type ViewContent,
   type TransitionEvent,
 } from '../runtime'
-import { Check, ChevronDown, ChevronLeft, CircleCheck, CircleHelp, Home, Phone } from '@lucide/solid'
+import { Check, ChevronDown, ChevronLeft, CircleCheck, CircleHelp, Home, Phone } from '../icons'
 import { useLocation, useNavigationType } from '../runtime'
 import logo from '../assets/nbc-logo.svg'
 import { type ScreenDef } from '../flow/registry'
@@ -210,7 +208,7 @@ function SignerStepper(inputProps: { current: number }) {
 
 /* Rail tooltips show only while the rail is folded, where they stand in for the hidden labels. They name the control,
    so the trigger carries no aria-label of its own. */
-function RailTip(inputProps: { text: string; enabled: boolean; children: ViewElement }) {
+function RailTip(inputProps: { text: string; enabled: boolean; children: ViewContent }) {
   if (!inputProps.enabled) return inputProps.children
   /* 500ms before the first tip; once one is open, the library opens siblings at once ([data-instant], no fade). */
   return (
@@ -565,7 +563,7 @@ function useRunningTotal(screenId: string, complete: boolean[]) {
     from: number
     message: string
   } | null>(null)
-  useLayoutEffect(() => {
+  useEffect(() => {
     const before = last.current
     last.current = {
       key,
@@ -626,7 +624,7 @@ function useMilestoneArrival(screenId: string) {
         inApp?: boolean
       } | null
     )?.inApp === true
-  useLayoutEffect(
+  useEffect(
     () => {
       if (!inApp || !MILESTONES.has(screenId)) return
       celebrate(document.querySelector('#main-content .icon-circle.success.large'))
@@ -668,7 +666,7 @@ function useFolding(collapsed: () => boolean) {
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(stop, motionMs('state') + 50)
   }
-  useLayoutEffect(
+  useEffect(
     () => {
       const from = prevColumnLeft.current
       if (from === null) return

@@ -1,7 +1,7 @@
 import { isPostalCode, POSTAL_CODE_ERROR } from '../flow/validation'
 import { useState } from '../runtime'
 import { text, useApp } from '../state/AppState'
-import { StructuredAddressFields, type AddressSuggestion } from './ui'
+import { StructuredAddressFields, type AddressSuggestion } from './fields'
 
 export const addressOptions: AddressSuggestion[] = [
   {

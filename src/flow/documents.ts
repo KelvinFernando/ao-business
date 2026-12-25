@@ -2,8 +2,6 @@
    Corporation: Build A's upload slots, the only list A had (board Q interim: keep A's lists, P11 names).
    Sole proprietorship and partnership: Build B sample lists from board P4. Sample, pending approval by Compliance. */
 
-export type Structure = 'Sole proprietorship' | 'Partnership' | 'Corporation'
-
 export interface DocumentSlot { name: string; helper: string; sample: string }
 
 const corporation: DocumentSlot[] = [

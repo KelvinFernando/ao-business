@@ -14,11 +14,29 @@ import {
   Plus,
   ShieldCheck,
   Smartphone,
-} from '@lucide/solid'
-import { ActionBar, Alert, Button, Field, LinkButton, Modal, QRCode } from '../components/ui'
+} from '../icons'
+import { ActionBar, Alert, Button, Field, LinkButton, Modal } from '../components/ui'
 import { sectionConfigs } from '../flow/sections'
 import { text, useApp } from '../state/AppState'
 import { PageHeader } from './shared'
+function QRCode() {
+  return (
+    <div class="qr" role="img" aria-label="QR code to continue identity verification on your phone">
+      {Array.from(
+        {
+          length: 121,
+        },
+        (_, i) => (
+          <i
+            style={{
+              opacity: (i * 17 + (i % 7) * 13) % 5 < 2 || i < 20 || i > 100 ? 1 : 0,
+            }}
+          />
+        ),
+      )}
+    </div>
+  )
+}
 function SafeIdMobileHandoffModal(inputProps: {
   defaultPhone: string
   onClose: () => void

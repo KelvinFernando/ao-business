@@ -17,7 +17,7 @@ import {
   Phone,
   UserRound,
   UsersRound,
-} from '@lucide/solid'
+} from '../icons'
 import {
   ActionBar,
   Alert,

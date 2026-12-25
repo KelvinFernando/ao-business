@@ -4,27 +4,29 @@ import { createMemo, For } from 'solid-js'
 import { useState } from '../runtime'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid/collapsible'
 import { useLocation } from '../runtime'
-import { Check, ChevronDown, CircleCheck, Info, Landmark, LockKeyhole, Phone, Plus, Video } from '@lucide/solid'
+import { Check, ChevronDown, CircleCheck, Info, Landmark, LockKeyhole, Phone, Plus, Video } from '../icons'
 import {
   ActionBar,
   Alert,
   Badge,
   Button,
   Card,
-  ChoiceTiles,
-  DateField,
   EditLink,
   ErrorSummary,
   Field,
   focusControl,
   LinkButton,
+  YesNo,
+  YesNoRow,
+} from '../components/ui'
+import {
+  ChoiceTiles,
+  DateField,
   MonthYearField,
   SelectField,
   StructuredAddressFields,
-  YesNo,
-  YesNoRow,
   type AddressSuggestion,
-} from '../components/ui'
+} from '../components/fields'
 import { array, isIdentityLocked, reviewLocked, text, useApp } from '../state/AppState'
 import { PageHeader } from './shared'
 import { sectionConfigs } from '../flow/sections'

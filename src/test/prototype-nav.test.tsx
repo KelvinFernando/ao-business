@@ -4,8 +4,6 @@ import App from '../App'
 import { navigableScreens, nextRoute, screenRedirects, screens } from '../flow/registry'
 
 vi.mock('../devtools/rive', () => ({
-  Fit: { Contain: 'contain' },
-  Layout: class {},
   useRive: () => ({ RiveComponent: () => null, rive: null }),
 }))
 

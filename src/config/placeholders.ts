@@ -15,7 +15,6 @@ export const SIGNER_LINK_DAYS = 14 // PLACEHOLDER: signer link lifetime is not s
 export const ADVISOR_HOURS = '8 a.m. to 8 p.m.' // PLACEHOLDER: advisor phone and callback hours, Monday to Friday, Eastern time
 export const PHONE_WAIT_MINUTES = 5 // PLACEHOLDER: average phone wait
 export const CODE_EXPIRY_MINUTES = 10 // PLACEHOLDER: one-time text code lifetime
-export const IDV_CODE_MINUTES = 15 // PLACEHOLDER: ID-check QR code lifetime
 export const APPLICATION_KEPT_DAYS = 30 // PLACEHOLDER: how long a saved, unsubmitted application is kept
 export const DOCUMENT_DUE_DAYS = 14 // PLACEHOLDER: time to send a requested document
 export const SIGNER_INVITE_SENT = '2025-05-12T09:00:00' // PLACEHOLDER: sample invite date shown in the signer email
@@ -24,7 +23,6 @@ export const SIGNER_INVITE_SENT = '2025-05-12T09:00:00' // PLACEHOLDER: sample i
 export const SIGN_AND_SUBMIT_LABEL = true // applicant button reads “Sign and submit application” instead of “Accept and submit”
 export const COMBINED_AGREEMENT_CHECK = true // one “I’ve read and agree to…” checkbox instead of three “I have read and understand…”
 export const SHORT_SIGNING_STATEMENT = true // one attestation paragraph in the signature card instead of the “What signing means” card
-export const OPEN_ONLY_DOCUMENTS = true // documents offer Open only (copies are emailed); false brings back Download PDF and Print
 
 // Drawn signing wording pending Legal review (OQ-87).
 export const SIGNING_BUTTON_LABELS = {
@@ -32,14 +30,12 @@ export const SIGNING_BUTTON_LABELS = {
   signer: 'Sign and submit', // PLACEHOLDER
 } as const
 
-export const RETURN_LINK_LIFETIME = null // PLACEHOLDER — not specified, never shown in UI
-export const REVERIFY_ON_RETURN = true
-export const SIGNER_REQUIRES_SIN = false // OQ-78: drawn answer is no
 export const INVITEE_CAN_EDIT_ENTERED_DETAILS = true // OQ-115: drawn answer includes Edit
+// OQ-78: do signers need to give a SIN? Drawn answer is no. The prototype has no switch for it.
 
 // Team review, prototype change list (Nov 2026). Flip a flag to compare the alternative.
 export const CHANGE_MOBILE_INLINE = true // 4.1 open question: correct the number on the verify screen instead of going back
-export const COMBINED_CONSENT = true // 5.4 pending Legal/Compliance: one checkbox instead of four
+// 5.4 pending Legal/Compliance: the prototype shows one consent checkbox instead of four. It has no switch for it.
 export const APPLICANT_CAN_CORRECT_SIGNER_CONTACT = true // 20.4 pending NBC fraud/security approval
 // PLACEHOLDER: pending Legal (OQ-87). 08-2 folds “Included with every business account” into one closing sentence (3 of 7 items). false restores the full card.
 export const SHORT_INCLUDED_LIST = true
@@ -49,7 +45,6 @@ export const REVIEW_ROWS_COLLAPSED = true
 // Dec 2026 iteration: one overall duration instead of per-section minute estimates.
 export const APPLICATION_TIME = 'about 20 minutes' // PLACEHOLDER
 export const MAX_OWNERS = 4
-export const MAX_SIGNERS = 2 // Maximum two signers allowed on the signing requirements step.
 
 // Audit N5 (Dec 2026): true opens pre-qualification with every question unanswered.
 // Dec 7, 2026: back to false, so the demo opens with the gates pre-answered (matches the deployed build).

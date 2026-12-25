@@ -5,8 +5,6 @@ import { PrototypeBadge } from '../devtools/PrototypeBadge'
 import source from '../devtools/PrototypeBadge.tsx?raw'
 
 vi.mock('../devtools/rive', () => ({
-  Fit: { Contain: 'contain' },
-  Layout: class {},
   useRive: () => ({ RiveComponent: () => null, rive: null }),
 }))
 

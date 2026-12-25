@@ -1,20 +1,14 @@
 import { act, fireEvent, render, screen } from './solid'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import App from '../App'
+import { settle } from './app'
 
 vi.mock('../devtools/rive', () => ({
-  Fit: { Contain: 'contain' },
-  Layout: class {},
   useRive: () => ({ RiveComponent: () => null, rive: null }),
 }))
 
 /* ao-animation-audit W1: a shell switch must never reuse the column or the sidebar node. A reused node keeps its old
    computed style, so a class flip would tween padding or width on a route change (the 02-0 → 02-1 lurch). */
-
-const settle = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 30))
-  })
 
 function openAt(route: string) {
   window.history.replaceState({ usr: { prototypeJump: true }, key: route, idx: 0 }, '', `#/${route}?v=default`)

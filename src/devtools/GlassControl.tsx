@@ -1,23 +1,19 @@
-import { copyLink } from '../clipboard'
 import { useEffect, useRef, useState } from '../runtime'
 import { createPortal } from '../runtime'
 import { useLocation } from '../runtime'
-import { ArrowLeft, ArrowRight, ChevronDown, Copy, GripHorizontal, RotateCcw, Search, X } from '@lucide/solid'
+import { ArrowLeft, ArrowRight, ChevronDown, GripHorizontal } from '../icons'
 import { Button } from '@ui-sdk/solid/button'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandGroupLabel,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@ui-sdk/solid/command'
-import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/solid/popover'
+import { Popover, PopoverTrigger } from '@ui-sdk/solid/popover'
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/solid/segmented-control'
-import { nextRoute, personaFor, screenGroups, screens, variantsFor, type ScreenDef } from '../flow/registry'
+import { nextRoute, personaFor, screens, variantsFor, type ScreenDef } from '../flow/registry'
 import { useApp } from '../state/AppState'
 import { PrototypeBadge } from './PrototypeBadge'
+
+/* The panel brings in the command menu, so it loads when the presenter reaches for it. Once loaded it stays. */
+let Panel: typeof import('./PrototypePanel').PrototypePanel | undefined
+const loadPanel = async () => {
+  Panel ??= (await import('./PrototypePanel')).PrototypePanel
+}
 
 const badgeSeenKey = 'dco-prototype-badge-seen'
 let seenWithoutStorage = false
@@ -36,13 +32,23 @@ function takeBadgeIntro() {
 
 export function GlassControl(inputProps: { screen: ScreenDef }) {
   const _App = useApp()
-  const { go: goInFlow, reset, showToast, set, setSubmitFailNext, setIdvResult, applyPreset } = _App
+  const { go: goInFlow, showToast, set, setSubmitFailNext, setIdvResult, applyPreset } = _App
   const location = useLocation()
   const go = (route: string, variant = 'default') =>
     goInFlow(route, variant, {
       prototypeJump: true,
     })
-  const [open, setOpen] = useState(false)
+  const [open, showPanel] = useState(false)
+  const [panelReady, setPanelReady] = useState(() => !!Panel)
+  const wantsOpen = useRef(false)
+  const setOpen = async (next: boolean) => {
+    wantsOpen.current = next
+    if (next && !panelReady()) {
+      await loadPanel()
+      setPanelReady(true)
+    }
+    if (wantsOpen.current === next) showPanel(next)
+  }
   const [position, setPosition] = useState<{
     x: number
     y: number
@@ -171,7 +177,6 @@ export function GlassControl(inputProps: { screen: ScreenDef }) {
   )
   if (new URLSearchParams(location.search).get('clean') === '1') return null
   const showBadge = takeBadgeIntro()
-  const personaScreens = () => screens.filter((s) => personaFor(s) === persona())
   const action = (label: string, fn: () => void) => (
     <Button class="glass-btn" onClick={fn}>
       {label}
@@ -312,90 +317,10 @@ export function GlassControl(inputProps: { screen: ScreenDef }) {
           transform: 'none',
         }
       : undefined
-  const copy = async () => {
-    const copied = await copyLink(window.location.href)
-    showToast(copied ? 'Link copied' : 'Copy the link from your address bar.')
-  }
   return createPortal(
     <div data-prototype-control>
       <Popover open={open()} onOpenChange={setOpen}>
-        <PopoverContent
-          class="glass prototype-panel"
-          anchor="#prototype-bar"
-          side="top"
-          sideOffset={12}
-          collisionPadding={16}
-          initialFocus="[data-slot=command-input]"
-        >
-          <div class="row-between">
-            <PopoverTitle render={(part) => <strong {...part} />}>Prototype controls</PopoverTitle>
-            <PopoverClose class="glass-btn" aria-label="Close prototype panel">
-              <X size={16} aria-hidden="true" />
-            </PopoverClose>
-          </div>
-          <Command
-            class="prototype-command"
-            filter="contains"
-            onAction={(value) => {
-              const target = screens.find((item) => item.id === value)
-              if (target) go(target.id, target.variant)
-            }}
-          >
-            <div class="prototype-search-row">
-              <Search size={16} aria-hidden="true" />
-              <CommandInput
-                class="prototype-search"
-                placeholder="Find a screen by code or title"
-                aria-label="Find a screen"
-              />
-            </div>
-            <CommandEmpty class="small muted">No screens match.</CommandEmpty>
-            <CommandList class="prototype-list" aria-label="All screens">
-              {screenGroups.map((group) => {
-                const items = personaScreens().filter((s) => s.group === group)
-                if (!items.length) return null
-                return (
-                  <CommandGroup>
-                    <CommandGroupLabel class="prototype-group">{group}</CommandGroupLabel>
-                    {items.map((item) => (
-                      <CommandItem
-                        value={item.id}
-                        label={`${item.code} ${item.title}`}
-                        class={`prototype-screen ${item.id === inputProps.screen.id ? 'current' : ''}`}
-                        aria-current={item.id === inputProps.screen.id ? 'page' : undefined}
-                      >
-                        <span class="code">{item.code}</span>
-                        <span class="grow">{item.title}</span>
-                        {item.concept && <span class="badge warning">Concept</span>}
-                        {variantsFor(item).length > 1 && <span class="badge">{variantsFor(item).length}</span>}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )
-              })}
-            </CommandList>
-          </Command>
-          {actions.length > 0 && (
-            <div class="prototype-actions">
-              <strong class="small">Screen actions</strong>
-              <div class="prototype-action-row">{actions}</div>
-            </div>
-          )}
-          <div class="prototype-utilities">
-            <Button
-              class="glass-btn"
-              onClick={reset}
-              data-agent-confirm="Clears every answer in the prototype and starts over"
-            >
-              <RotateCcw size={14} aria-hidden="true" />
-              Reset demo data
-            </Button>
-            <Button class="glass-btn" onClick={copy}>
-              <Copy size={14} aria-hidden="true" />
-              Copy link to this state
-            </Button>
-          </div>
-        </PopoverContent>
+        {panelReady() && Panel && <Panel screen={inputProps.screen} actions={actions} go={go} />}
         <div
           ref={(el) => {
             barRef.current = el
@@ -413,6 +338,8 @@ export function GlassControl(inputProps: { screen: ScreenDef }) {
           </Button>
           <PopoverTrigger
             class="glass-btn screen-jump selected"
+            onPointerEnter={loadPanel}
+            onFocus={loadPanel}
             aria-label={`Screen jumper, current screen ${inputProps.screen.code}`}
           >
             <span
