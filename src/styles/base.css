@@ -126,15 +126,6 @@ legend { padding: 0; }
 /* Ready (R-2): the primary ring carries the accent; the caption stays muted, the same as the overview list. */
 .status-line.status-ready { color: var(--color-text-muted); }
 .overview-group { display: flex; flex-direction: column; gap: 12px; }
-.card.next-step-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; border-left: 4px solid var(--color-primary); }
-.next-step-copy { display: flex; flex-direction: column; gap: var(--spacing-s-xsmall); max-width: 440px; }
-.next-step-copy .eyebrow { color: var(--color-primary); font-size: 12px; line-height: 16px; }
-.next-step-copy h2 { font-size: var(--type-heading-lg-size); line-height: var(--type-heading-lg-leading); }
-.card.attention-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
-.attention-row-main { display: flex; align-items: center; gap: 12px; }
-.attention-row-main h3 { font-family: var(--font-body); font-size: 16px; line-height: 24px; font-weight: 600; }
-.attention-row .btn { flex-shrink: 0; }
-.attention-row-meta { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .main-column { flex: 1; min-width: 0; padding: 56px 120px 80px; }
 .content-column { width: 736px; display: flex; flex-direction: column; gap: 24px; }
 .content-column.w560 { width: min(560px, 100%); }
@@ -1205,9 +1196,6 @@ button.spine-glyph:focus-visible { outline: 2px solid var(--color-focus); outlin
   .action-bar > .btn, .action-group > .btn, .action-bar > div:first-child > .btn { width: 100%; }
   .action-group { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
   .action-group > .save-link { justify-content: center; }
-  .card.next-step-card, .card.attention-row { flex-direction: column; align-items: stretch; }
-  .card.next-step-card .btn, .card.attention-row .btn { width: 100%; }
-  .attention-row-meta { white-space: normal; }
   .file-row { flex-wrap: wrap; padding: 16px; }
   .package-row, .package-choice .package-row, .package-choice .package-row.selected { padding: 20px 16px; }
   .package-row.selected { padding: 18px 14px; }

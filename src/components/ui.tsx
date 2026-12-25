@@ -51,7 +51,6 @@ import {
 import { OTPInput, OTPInputGroup, OTPInputSlot } from '@ui-sdk/solid/otp-input'
 import { Radio, RadioGroup } from '@ui-sdk/solid/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/solid/select'
-import { Textarea } from '@ui-sdk/solid/textarea'
 import { useApp, type Status } from '../state/AppState'
 import { REVIEW_TIME, UPLOAD_LIMIT, REMINDER_WAIT_HOURS } from '../config/placeholders'
 import { formatDate, MONTH_NAMES, formatTime, submittedAt } from './dates'
@@ -220,56 +219,6 @@ export function RailItem(inputProps: {
         )}
       </div>
     </li>
-  )
-}
-export function NextStepCard(inputProps: {
-  title: string
-  description: string
-  buttonLabel: string
-  onClick: () => void
-}) {
-  return (
-    <Card class="next-step-card">
-      <div class="next-step-copy">
-        <p class="eyebrow">YOUR NEXT STEP</p>
-        <h2>{inputProps.title}</h2>
-        <p class="small muted">{inputProps.description}</p>
-      </div>
-      <Button onClick={inputProps.onClick}>{inputProps.buttonLabel}</Button>
-    </Card>
-  )
-}
-export function AttentionRow(inputProps: {
-  title: string
-  reason: string
-  status: Status
-  waitingOn?: string[]
-  buttonLabel?: string
-  onClick?: () => void
-  meta?: string
-}) {
-  return (
-    <Card class="attention-row">
-      <div class="attention-row-main">
-        <StatusIcon status={inputProps.status} />
-        <div>
-          <h3>{inputProps.title}</h3>
-          <p class="small muted">
-            {statusWord(inputProps.status, {
-              waitingOn: inputProps.waitingOn,
-            })}{' '}
-            · {inputProps.reason}
-          </p>
-        </div>
-      </div>
-      {inputProps.buttonLabel && inputProps.onClick ? (
-        <Button variant="secondary" onClick={inputProps.onClick}>
-          {inputProps.buttonLabel}
-        </Button>
-      ) : (
-        inputProps.meta && <span class="attention-row-meta small muted">{inputProps.meta}</span>
-      )}
-    </Card>
   )
 }
 export function Card(
@@ -530,33 +479,6 @@ function SelectList(inputProps: {
         ))}
       </SelectContent>
     </Select>
-  )
-}
-export function TextareaField(inputProps: {
-  id?: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  helper?: string
-  maxlength?: number
-  error?: string
-}) {
-  return (
-    <UiField class="field full" invalid={!!inputProps.error}>
-      <FieldLabel class="field-label">{inputProps.label}</FieldLabel>
-      {inputProps.helper && <FieldDescription class="helper">{inputProps.helper}</FieldDescription>}
-      <FieldErrorText>{inputProps.error}</FieldErrorText>
-      <Textarea
-        id={inputProps.id}
-        class={`textarea ${inputProps.error ? 'error' : ''}`}
-        maxlength={inputProps.maxlength ?? 500}
-        value={inputProps.value}
-        onValueChange={inputProps.onChange}
-      />
-      <div class="counter" aria-live="polite">
-        {inputProps.value.length} of {inputProps.maxlength ?? 500} characters
-      </div>
-    </UiField>
   )
 }
 export function Checkbox(inputProps: {
