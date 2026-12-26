@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const server = await createServer({ root, server: { host: '127.0.0.1', port: 4176, strictPort: true }, logLevel: 'error' })
 await server.listen()
-const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--no-sandbox', '--enable-webgl', '--use-gl=angle'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, chromiumSandbox: true, headless: true, args: ['--enable-webgl', '--use-gl=angle'] })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 })
 const errors = []
 page.on('pageerror', error => errors.push(error.message))

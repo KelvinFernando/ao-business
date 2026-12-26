@@ -32,9 +32,10 @@ const out = option('--out', null)
 const settle = 900 / Math.min(slow, 1)
 
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH ?? '/home/kelvin/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome',
+  executablePath: process.env.CHROME_PATH,
+  chromiumSandbox: true,
   headless: true,
-  args: ['--no-sandbox', '--use-angle=swiftshader-webgl'],
+  args: ['--use-angle=swiftshader-webgl'],
 })
 const context = await browser.newContext({
   viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
